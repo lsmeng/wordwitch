@@ -45,6 +45,27 @@ interface ScoreMod {
 > 常用谓词工具放 `src/engine/relics/predicates.ts`:`vowelCount(word)`, `isPalindrome(word)`,
 > `startsWith(word, ch)`, `allConsonants(word)`, `uniqueLetters(word)` 等。
 
+## T13 框架落地(builder 先建这些)
+
+- `src/engine/relics/predicates.ts`:纯谓词工具 `vowelCount(word)`、`consonantCount(word)`、
+  `isPalindrome(word)`、`startsWith(word,ch)`、`allConsonants(word)`、`uniqueLetterCount(word)`、
+  `countPairs(word)`(相同字母成对数)。每个带单测。
+- `src/engine/relics/_template.ts`:遗物模板注释 + 一个示范 relic 的骨架(供 content 照抄)。
+- `src/engine/relics/index.ts`:`RELICS: Record<string, Relic>` 注册表 + `aggregateScoreMods`:
+
+```ts
+// 把一组持有的遗物在 onScore 的修改聚合成 scoreWord 需要的输入。
+export function aggregateScoreMods(
+  owned: Relic[], ctx: ScoreContext
+): { relicFlatBonus: number; relicMult: number } {
+  // relicFlatBonus = Σ flatBonus;relicMult = (1 + Σ multAdd) × Π multTimes
+}
+```
+
+- `src/engine/relics/R01_vowelStorm.ts` … 每遗物一文件,`export default` 一个 Relic 对象,并在 index.ts 注册。
+- 各遗物 2+ 单测(触发 / 不触发);aggregateScoreMods 单测(多遗物叠加:multAdd 相加、multTimes 相乘、flatBonus 累加)。
+- **不改 scoring.ts**:aggregateScoreMods 产出的两个数,由调用方(Round/后续)作为 scoreWord 的 relicFlatBonus/relicMult 传入。
+
 ## 首批 10 个(Week 3,R01–R10)
 
 | id | 名 | 稀有 | 钩子 | 效果 |
