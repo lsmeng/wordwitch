@@ -8,13 +8,13 @@
 
 - [x] T01 脚手架: Vite+TS+Phaser+Vitest+ESLint,CLAUDE.md + 架构铁律(引擎禁 phaser/禁 Math.random 由 ESLint 强制)
       代理: builder | 验收: `npm run build` && `npm test` && `npm run lint` 通过;目录结构与 docs/design.md §4.2 一致
-- [ ] T02 scripts/build-dict.ts: ENABLE → 紧凑 Trie/DAWG 二进制 + SCOWL 分级合并;先能产出可加载文件
+- [x] T02 scripts/build-dict.ts: ENABLE → 前缀压缩二进制(SCOWL 分级后置);先能产出可加载文件
       代理: builder | 验收: 跑通脚本产出 public/assets/dict.bin;含单测验证若干已知词编入/未知词未编入
-- [ ] T03 dict.ts: 加载 + isWord() + 前缀查询 hasPrefix() + 常用度查询 tier()
+- [x] T03 dict.ts: 加载 + isWord() + 前缀查询 hasPrefix() + 常用度查询 tier()
       代理: builder | 验收: isWord('cat')===true、isWord('zzzz')===false;前缀查询单测;查询基准 <0.1ms(注释记录)
-- [ ] T04 tiles.ts: 初始52张字母牌库(词频配比,无 Q/Z/X/J)、洗牌(注入 rng)、抽牌/换牌、牌库状态
+- [x] T04 tiles.ts: 初始52张字母牌库(词频配比,无 Q/Z/X/J)、洗牌(注入 rng)、抽牌/换牌、牌库状态
       代理: builder | 验收: 单测覆盖洗牌可复现性(同种子同序)、抽牌边界(牌库空)、换牌回收
-- [ ] T05 scoring.ts: 计分管线(单牌 (base+bonus)×mult → Chips → 长度/遗物/连击倍率)
+- [x] T05 scoring.ts: 计分管线(单牌 (base+bonus)×mult → Chips → 长度/遗物/连击倍率)
       代理: builder | 验收: docs/scoring.md 全部 21 个手算样例单测通过
 
 ## Phase 2 — 可玩原型(丑但能玩)

@@ -9,3 +9,21 @@
   ESLint 强制引擎层禁 phaser / 禁 Math.random。`npm run build`/`npm test`/`npm run lint` 三绿。
   [决策] scoring.md 的 `lengthFlatBonus` v1 默认 0,长词奖励全走倍率阶梯(见 docs/scoring.md §3)。
   [决策] 连击 streakMult=1+0.25×streakLevel,第1个新词即 1.25、重复词重置为 0(见 docs/scoring.md §4)。
+- T02+T03 词典 · DONE(commit 44d883a)· ENABLE 172,823 词 → dict.bin 733KB(~257KB gzip 估);
+  isWord/hasPrefix 二分查找,基准 ~0.00009ms/次;26 单测绿。
+  [决策] v1 用「排序词表+前缀压缩+二分」而非手写 DAWG(满足体积/速度目标,风险更低,接口不变可后换)。
+  [决策] SCOWL 分级(tier)后置,v1 tier() 占位:isWord→0 否则 -1(不阻塞后续)。
+  [总控修正] builder 初版让 src/engine/dict.ts import scripts/build-dict.ts(会把 process.argv 等 Node 全局
+  带进浏览器包)——已抽出纯编解码到 src/engine/dictCodec.ts,引擎不再依赖 scripts/。
+- T04+T05 牌库+计分 · DONE · Tile 类型 + 52张起始库(元音22/辅音30,无QZXJ)+ Deck(注入rng洗牌/抽/换/重洗);
+  scoring 管线(单牌 (base+bonus)×mult → Chips → 长度×遗物×连击倍率 → round)。
+  验证:66 单测全绿(rng8+dict18+tiles18+scoring22),含 scoring.md 全部 21 手算样例逐条断言;lint/build 绿。
+  [决策] ScoredTile = Tile 类型别名(scoring 只读 letter/baseScore/bonusScore/mult,id/enchants 不参与计分)。
+
+## Phase 1 总结(引擎核心完成)
+
+- 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。
+- 全部走单测门禁,66 项绿;架构铁律(引擎禁 phaser/禁 Math.random)由 ESLint 强制,验证有效。
+- 砍/后置:SCOWL 常用度分级(tier 占位)留到需要时补;DAWG 用前缀压缩+二分替代。
+- 数值疑虑:长度倍率阶梯 + 连击 + 长度加成=0 尚未经平衡模拟检验,留待 Phase 5 的 T20 模拟器压测。
+- 人工验收:Phase 1 无 UI,暂无法手玩;进入 Phase 2(T06 事件总线 + T07 Hand 场景)后第一次可在手机浏览器试玩。
