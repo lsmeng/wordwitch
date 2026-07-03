@@ -27,6 +27,19 @@
   验证:98 单测全绿(+round 25);连击预览与实际 play 得分一致;架构铁律 grep 确认引擎无 Math.random/phaser。
   [决策] redraw 的 tileIds 同时匹配 hand 与 slot 中的牌(UI 混合视图更好用);clearSlot 空槽仍发 onWordCheck(幂等)。
   注:T07/T08(Hand 场景+预览条 UI)在 T09 之后做,UI 只是 Round 的薄视图。
+- T07+T08 Hand 场景 · DONE(commit 42c189b)· PreloadScene 运行期 loadDict + HandScene(手牌/拼词槽/预览条/
+  打出-清空-换牌/胜负覆盖层),程序化牌面零图片。98 单测仍绿;lint/build 绿。
+  总控验证:起 dev server(:5199)手机视口截图确认渲染完整、词典加载、无控制台报错、打出按钮无合法词时正确禁用。
+  [卡限] 预览 harness 在隐藏上下文渲染(canvas 布局 0×0、RAF 被节流),合成指针事件进不了 Phaser 输入管线,
+  故自动化点击穿测无法在此环境完成;交互逻辑已由 Round 25 单测全覆盖,真机/浏览器手玩留给用户(Autopilot 不可自动化的 10%)。
+  [小改] main.ts 加 dev-only window.__game(import.meta.env.DEV,生产 tree-shake)+ src/vite-env.d.ts(commit 2aec49d)。
+
+## Phase 2 阶段小结(可玩原型完成)
+
+- 完成 T06–T09 全部四项,单关"抽牌→拼词→实时判分→打出→过关/失败"闭环可跑。
+- 引擎 98 单测绿;架构分层(engine 纯逻辑 / ui 薄视图订阅事件)落实并经 ESLint 强制。
+- 待人工:用户在手机浏览器亲手玩一关,反馈手感(牌面大小/点击热区/预览条可读性/目标分难度)。
+- 数值:targetScore=60、maxPlays=4、maxRedraws=3 为原型占位,留待 Phase 5 T20 平衡模拟器压测。
 
 ## Phase 1 总结(引擎核心完成)
 
