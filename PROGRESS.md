@@ -123,6 +123,24 @@
 - 待 UI 收尾(归入 Phase 6):统计页、Run→meta 接线、卷轴使用界面、Boss debuff 提示、选中牌抬出、爆分演出/音效。
 - 数值调整基于贪心 bot,非真人;真人 playtest 是最终校准(计划书说的不可自动化的 10%)。
 
+## Phase 6 — 视听打磨(进行中)
+
+- T-UIA UI 接线 · DONE(commit 3b4542a)· 选中牌视觉抬出(修 Phase3 遗留)、Run→meta 累积(onScore/onRunEnd 写生涯统计)、
+  StatsScene 统计页(生涯词汇/最高分/最长词/Tome)、卷轴使用 UI(选目标+提示)+ 商店买卷轴入口、Boss debuff HUD 提示。
+- T22+T23 演出 · DONE(commit fead233)· tileFace.ts 牌面变体(铜/银/金边/双倍角标/wild底色/稀有字母角标);
+  audio.ts ComboBeeper(WebAudio 连击升半音,无 AudioContext 静默降级);HandScene onScore 挂 分数弹跳 tween + 长词粒子迸发 + 高分/高连击震屏。
+  顺手修两处旧显示 bug(wild 显示 asLetter、角标分=base+bonus)。
+  [playtest 限制] 本环境 preview 脚本交互失灵(window.__game 出现 HMR 幽灵实例、canvas 合成事件不达 Phaser);
+  各阶段渲染已由截图确认正确,交互由子代理各自 preview 会话验证无报错,门禁 493 全绿。真人手感/审美仍需用户拍板。
+- 待办:T24(设置页音量/震动/左手模式 + 静音;BGM 资源需获取)、T25(perf:bundle 体积记录 + 真机帧率;字典已运行期懒加载)。
+
+## Phase 6 阶段小结
+
+- 游戏已是"可玩且有打磨"的完整 MVP:40 遗物 + 12 卷轴 + 6 Boss + 4 稀有被动 + 附魔 + 8 关 Run + 盲注 + 商店 +
+  存档 + 元进度 + 新手引导 + 数据驱动平衡 + 牌面变体 + 爆分演出 + 统计页。493 单测绿。
+- 剩余偏"资源获取 + 真人审美":BGM 素材、设置页、真机性能、以及最重要的——**真人 playtest 校准数值与手感**(计划书说的不可自动化 10%)。
+- 建议下一步:用户亲自在手机浏览器玩几局,反馈手感/数值/演出,再据反馈提针对性任务;或直接推进 Phase 7 网页 Demo(itch.io)。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。

@@ -66,18 +66,21 @@
       据数据上调目标分曲线:贪心 bot 胜率 77%→64%(boss-gated)
 - [x] T21 新手引导: 前 3 关渐进教学(拼词→换牌→商店)
       代理: builder | 验收: 引导步骤状态机单测
-      代理: builder | 验收: 引导步骤状态机单测
 
 ## Phase 6 — 视听打磨
 
-- [ ] T22 牌面程序化美术: 字体、描边、金/银/铜/附魔发光变体(零图片素材)
-      代理: builder 定管线 + content 调参 | 验收: build 通过;牌面纹理生成函数存在
-- [ ] T23 爆分演出: 长词粒子、震屏、连击音阶(每 +0.25 升半音)
-      代理: builder | 验收: build 通过;演出触发挂在 onScore 事件
+- [x] T-UIA UI 收尾接线: 选中牌抬出、Run→meta 累积、统计页 StatsScene、卷轴使用 UI、Boss debuff 提示
+      代理: builder | 验收: build/lint 绿;493 不回归;元素存在(commit 3b4542a)
+- [x] T22 牌面程序化美术: 描边、金/银/铜/双倍/wild/稀有字母 变体(零图片素材)
+      代理: builder | 验收: build 通过;tileFace.renderTileFace 生成函数存在(commit fead233)
+- [x] T23 爆分演出: 长词粒子、震屏、连击音阶(WebAudio 程序化 beep)
+      代理: builder | 验收: build 通过;演出挂在 onScore(commit fead233)
 - [ ] T24 BGM/音效接入、设置页(音量/震动/左手模式)
       代理: content | 验收: 设置项持久化单测;build 通过
+      注:SFX 已有程序化 beep(T23);本任务补设置页(音量/震动/左手模式持久化)+ 静音开关;BGM 资源(CC0)需另获取
 - [ ] T25 性能: 中端安卓 60fps 目标,首屏 <3s(字典二进制懒加载)
       代理: builder | 验收: 字典懒加载;bundle 体积记录到 PROGRESS
+      注:字典已运行期 fetch(PreloadScene),非打进 bundle;待记录 bundle 体积 + 真机帧率
 
 ## Phase 7 — 网页 Demo
 
