@@ -26,15 +26,17 @@ export interface LevelDef {
 }
 
 /** 关卡表(8 关),数值为原型占位 [平衡],待 T20 模拟器压测。 */
+// [平衡] 目标分曲线:据 T20 模拟器数据(贪心 bot 原胜率 77%、各关达成/目标中位数 1.47-1.83 偏易)
+// 上调,把中位达成/目标比压到 ~1.3;遗物后期指数放大得分,故后段普通关上调更多。boss 关略保守(自带 debuff)。
 export const LEVELS: LevelDef[] = [
-  { idx: 0, kind: 'normal', baseTarget: 60, name: '普通 章1' },
-  { idx: 1, kind: 'normal', baseTarget: 100, name: '普通 章2' },
-  { idx: 2, kind: 'boss', baseTarget: 150, name: 'Boss 书页守卫' },
-  { idx: 3, kind: 'normal', baseTarget: 220, name: '普通 章3' },
-  { idx: 4, kind: 'normal', baseTarget: 320, name: '普通 章4' },
-  { idx: 5, kind: 'boss', baseTarget: 450, name: 'Boss 沉默图书馆员' },
-  { idx: 6, kind: 'normal', baseTarget: 600, name: '普通 章5' },
-  { idx: 7, kind: 'final', baseTarget: 800, name: '终局 Boss 活字印刷魔' },
+  { idx: 0, kind: 'normal', baseTarget: 85, name: '普通 章1' },
+  { idx: 1, kind: 'normal', baseTarget: 130, name: '普通 章2' },
+  { idx: 2, kind: 'boss', baseTarget: 165, name: 'Boss 书页守卫' },
+  { idx: 3, kind: 'normal', baseTarget: 290, name: '普通 章3' },
+  { idx: 4, kind: 'normal', baseTarget: 425, name: '普通 章4' },
+  { idx: 5, kind: 'boss', baseTarget: 500, name: 'Boss 沉默图书馆员' },
+  { idx: 6, kind: 'normal', baseTarget: 820, name: '普通 章5' },
+  { idx: 7, kind: 'final', baseTarget: 1000, name: '终局 Boss 活字印刷魔' },
 ];
 
 export type BlindKind = 'risky' | 'safe' | 'skip';
