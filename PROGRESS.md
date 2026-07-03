@@ -41,6 +41,16 @@
 - 待人工:用户在手机浏览器亲手玩一关,反馈手感(牌面大小/点击热区/预览条可读性/目标分难度)。
 - 数值:targetScore=60、maxPlays=4、maxRedraws=3 为原型占位,留待 Phase 5 T20 平衡模拟器压测。
 
+## Phase 3 — run 循环 + 商店 + 遗物
+
+- T10+T11+T13 并行 · DONE(commits 578f35f/b9191db/fd55acb)· 三 builder 并行改不同文件,整合门禁一次通过。
+  - T11 附魔:copper/doubler(封顶×4)/wild 改 Tile 字段;silver/gold 仅打标签(下游结算);Tile 加 asLetter。11 测试。
+  - T13 遗物:predicates + aggregateScoreMods(flat累加/multAdd相加/multTimes相乘)+ 模板 + R01-R03。33 测试。不改 scoring.ts。
+  - T10 Run:8关表 + 盲注三选一(Boss关无skip)+ 金钱 + 跨关持续牌库;可复现 seed 验证赢/输。16 测试。
+  验证:全仓 158 单测绿(9 文件),lint/build 绿,引擎无 Math.random/phaser。
+  [决策] 数值均为原型占位([平衡] 标记):关卡目标 60→800、盲注 risky×1.3/safe×1.0/skip$3、clearReward $4-6。待 T20 模拟器压测。
+  [并行] 三 agent 明确"只改自己文件、跨文件报错只报不改",无越界、无冲突;events.ts(T10 加事件)/tiles.ts(T11 加字段)各仅一个 agent 写。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。
