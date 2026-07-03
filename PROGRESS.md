@@ -51,6 +51,30 @@
   [决策] 数值均为原型占位([平衡] 标记):关卡目标 60→800、盲注 risky×1.3/safe×1.0/skip$3、clearReward $4-6。待 T20 模拟器压测。
   [并行] 三 agent 明确"只改自己文件、跨文件报错只报不改",无越界、无冲突;events.ts(T10 加事件)/tiles.ts(T11 加字段)各仅一个 agent 写。
 
+- T12 商店 · DONE(commits 3a6f030 引擎 / c272b1b UI)· 拆两步做:
+  - T12-engine:shop.ts(Shop:offering/buyRelic/buyEnchant/buyRareLetter/reroll + 价格常量);Run 加经济
+    (owned/playedWordsThisRun/spend/addRelic/addTileToDeck);**关键集成**——Round.computeScore 现聚合 owned 遗物修正
+    + silver(+0.5×n 倍率),onScore 带 goldEarned 由 Run 加进 money,currentWord 用 wild 的 asLetter。preview/play 同口径。
+    [总控修正] 接手被中断的 agent:补了缺失的 tests/shop.test.ts(18 项 mock-run 单测),并修正一个「假测试」——
+    原 wild asLetter 用例 select 了不在 hand 的牌(静默忽略),没真正走 asLetter;改为用小牌库把 wild 牌真正发进 hand 验证。
+  - T12-ui:RunScene(流程控制器:bus+Run,按 status 驱动 盲注三选一→Hand→Shop→下一关…→通关/落败)+ ShopScene;
+    HandScene 改为跑在 Run 之上。全仓 213 单测绿,lint/build 绿。
+  [playtest] 总控亲自在手机浏览器(390×844)走通:盲注→拼 MOUTHS(41分,连击x1.25)→拼 BONES→过关→商店
+    (买元音风暴 $6→$1、售罄消失、买不起变暗)→继续→第2关盲注(金钱$6结转)。全链路通。
+  [BUG已修] playtest 发现商店点"继续"进下一关盲注时,ShopScene 未停,残留透出到盲注层背后 →
+    showBlindOverlay() 开头 stop('Hand')/stop('Shop')(停未运行场景是安全 no-op),已修复并复验。
+  [遗留·UI 打磨] 选中的字母牌进拼词槽后,仍显示在手牌网格里(未视觉"抬出"),要到 Phase 6 视听打磨处理(记入下方)。
+
+## Phase 3 总结(Run 循环 + 商店 + 遗物 完成)
+
+- 完成:T10 整局状态机、T11 附魔、T12 商店(引擎+UI+流程)、T13 遗物框架、T14 遗物 R01-R10。
+- 全仓 213 单测绿(11 文件);lint/build 绿;引擎层无 phaser/Math.random。
+- 一局 8 关全链路可玩(Boss 关暂用普通关占位,规则 debuff 待 Phase 4)。
+- 并行开发经验:T10/11/13 三 builder 并行改不同文件、明确"只改自己文件、跨文件报错只报不改",整合一次过;
+  被中断的 agent 由总控接手补齐(缺测试 + 假测试),说明"测试通过≠测试有效",reviewer/总控要查测试是否真断言。
+- **数值全是 [平衡] 占位**(关卡目标 60→…、盲注倍率、商店价格),待 Phase 5 平衡模拟器压测。
+- Phase 6 待办(记此,免遗漏):① 选中牌视觉抬出手牌;② 爆分演出/连击音阶;③ 附魔牌面变体。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。

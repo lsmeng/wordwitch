@@ -34,8 +34,9 @@
       代理: builder | 验收: 单测覆盖关卡推进、盲注三选一、金钱收支、Boss 关标记
 - [x] T11 附魔系统 enchants.ts: 铜/银/金边 + 双倍位 + Wild 牌;作用于 ScoredTile
       代理: builder | 验收: 单测验证铜边+4/银边+0.5倍/双倍位×2/Wild 计分,与 scoring.ts 集成
-- [ ] T12 商店 UI + 逻辑: 遗物3选、附魔服务、稀有字母、刷新、价格
+- [x] T12 商店 UI + 逻辑: 遗物3选、附魔服务、稀有字母、刷新、价格
       代理: builder | 验收: 商店纯逻辑单测(购买扣钱、刷新、库存);UI 场景注册无报错
+      拆分实现:T12-engine(shop.ts + Run 经济 + Round 接遗物/silver/gold 计分)+ T12-ui(RunScene 流程 + ShopScene)
 - [x] T13 遗物框架 + predicates.ts + _template.ts + R01-R03
       代理: builder | 验收: 框架+谓词单测;R01-R03 各 2+ 单测;计分聚合(flatBonus/multAdd/multTimes)正确
 - [x] T14 遗物 R04-R10(每批≤5)
