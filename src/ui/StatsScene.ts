@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { MetaProgress } from '../engine/meta';
 import { careerVocabCount } from '../engine/meta';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from './share';
 
 /**
  * 统计页(T19 收尾,docs/phase6-ui.md T-UIA §3)。一屏只读展示跨局 meta 进度,
@@ -15,6 +16,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
 export class StatsScene extends Phaser.Scene {
   private meta!: MetaProgress;
   private onBack?: () => void;
+  private shareStatusText?: Phaser.GameObjects.Text;
 
   constructor() {
     super('Stats');
@@ -55,10 +57,42 @@ export class StatsScene extends Phaser.Scene {
       y += 40;
     }
 
-    this.buildButton(cx, y + 40, '返回', () => {
+    this.buildButton(cx, y + 40, '分享战绩', () => {
+      this.shareStats();
+    });
+
+    this.shareStatusText = this.add
+      .text(cx, y + 84, '', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#9b7fb0',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 64 },
+      })
+      .setOrigin(0.5);
+
+    this.buildButton(cx, y + 140, '返回', () => {
       this.scene.stop('Stats');
       this.onBack?.();
     });
+  }
+
+  /**
+   * "分享战绩"按钮:用 share.ts 的 buildShareCanvas 画一张竖版战绩图并触发下载。
+   * 全程 try/catch——部分环境(无 canvas 2d/无 DOM download 能力)会抛异常,
+   * 此时降级为在页面上显示一行提示文案,而不是让按钮静默无反应或抛到外层。
+   */
+  private shareStats(): void {
+    try {
+      const lines = buildShareLines(this.meta);
+      const canvas = buildShareCanvas(lines);
+      downloadCanvas(canvas, shareFilename());
+      this.shareStatusText?.setText('战绩图已生成,请查看下载。');
+      this.shareStatusText?.setColor('#4caf50');
+    } catch {
+      this.shareStatusText?.setText('当前环境不支持生成/下载战绩图。');
+      this.shareStatusText?.setColor('#e05a5a');
+    }
   }
 
   private tomeLabel(highestTomeCleared: number): string {

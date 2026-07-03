@@ -18,6 +18,7 @@ import { BOSS_RULES, type BossRule } from './boss';
 import { SAVE_VERSION, type SaveData } from './save';
 import { SCROLLS, type ScrollUseResult } from './scroll';
 import { tomeTargetMult } from './meta';
+import { DEMO_LEVEL_COUNT } from './demo';
 
 export interface LevelDef {
   idx: number;
@@ -102,6 +103,8 @@ export class Run {
   // 这里先不入存档——本任务范围内 save.ts 不改动,scrolls 暂不持久化。
   private readonly scrollsValue: string[] = [];
   private readonly tomeLevelValue: number;
+  private readonly demoValue: boolean;
+  private readonly levels: readonly LevelDef[];
 
   /**
    * @param skipInitialBlindEmit 内部专用(deserialize 用):跳过构造期的首个 onBlind
@@ -110,6 +113,10 @@ export class Run {
    * @param tomeLevel 卷册难度(T19,docs/meta.md 第二节):0=Tome I(默认,基础难度)、
    * 1=Tome II(目标 ×1.35)、2=Tome III(目标 ×1.7 且商店遗物/附魔价 +2)。不传时行为
    * 与之前完全一致(等价于 Tome I)。
+   * @param demo Demo 模式(T26,src/engine/demo.ts 唯一真源):true 时关卡表截断为
+   * 前 DEMO_LEVEL_COUNT 关(第 DEMO_LEVEL_COUNT-1 关即终局,过关直接 status='won')。
+   * 不传时(默认 false)行为与改动前完全一致——8 关不变。商店遗物池的收窄由调用方
+   * (RunScene 构造 Shop 时传 DEMO_RELIC_IDS 过滤后的池)负责,Run 自身不关心遗物池。
    */
   constructor(
     seed: number,
@@ -118,6 +125,7 @@ export class Run {
     bus: EventBus,
     skipInitialBlindEmit = false,
     tomeLevel = 0,
+    demo = false,
   ) {
     this.seed = seed;
     this.masterTiles = masterTiles;
@@ -125,8 +133,10 @@ export class Run {
     this.bus = bus;
     this.rng = makeRng(seed);
     this.tomeLevelValue = tomeLevel;
+    this.demoValue = demo;
+    this.levels = demo ? LEVELS.slice(0, DEMO_LEVEL_COUNT) : LEVELS;
 
-    this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
+    this.blindOptionsValue = blindOptionsFor(this.levels[this.levelIndexValue]);
     if (!skipInitialBlindEmit) {
       this.emitBlind();
     }
@@ -147,7 +157,12 @@ export class Run {
   }
 
   get currentLevel(): LevelDef {
-    return LEVELS[this.levelIndexValue];
+    return this.levels[this.levelIndexValue];
+  }
+
+  /** Demo 模式开关(T26),见构造函数注释。 */
+  get demo(): boolean {
+    return this.demoValue;
   }
 
   get blindOptions(): readonly BlindOption[] {
@@ -248,7 +263,7 @@ export class Run {
       return;
     }
 
-    const level = LEVELS[this.levelIndexValue];
+    const level = this.levels[this.levelIndexValue];
     const targetScore = Math.round(
       level.baseTarget * option.targetMult * tomeTargetMult(this.tomeLevelValue),
     );
@@ -312,13 +327,13 @@ export class Run {
 
   private advanceToNextLevelOrWin(): void {
     this.roundValue = null;
-    if (this.levelIndexValue >= LEVELS.length - 1) {
+    if (this.levelIndexValue >= this.levels.length - 1) {
       this.statusValue = 'won';
       this.bus.emit('onRunEnd', { won: true });
       return;
     }
     this.levelIndexValue += 1;
-    this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
+    this.blindOptionsValue = blindOptionsFor(this.levels[this.levelIndexValue]);
     this.statusValue = 'blind';
     this.emitBlind();
   }
@@ -387,7 +402,7 @@ export class Run {
     const restoredStatus: RunStatus = data.status === 'playing' && !data.round ? 'blind' : data.status;
     run.statusValue = restoredStatus;
     run.roundValue = null;
-    run.blindOptionsValue = blindOptionsFor(LEVELS[run.levelIndexValue]);
+    run.blindOptionsValue = blindOptionsFor(run.levels[run.levelIndexValue]);
 
     if (restoredStatus === 'blind') {
       run.emitBlind();

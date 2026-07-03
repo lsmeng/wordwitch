@@ -11,12 +11,29 @@ import type { TutorialState } from '../engine/tutorial';
 import { emptyMeta, recordRun } from '../engine/meta';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { readMeta, writeMeta, readSettings } from '../save/storage';
+import { RELICS } from '../engine/relics/index';
+import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
 
 /** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
 const RUN_SEED = 12345;
+
+/**
+ * 是否以 Demo 模式运行本局(T26,src/engine/demo.ts 唯一真源)。两种方式二选一即可开启:
+ * 1) 改 demo.ts 里的 DEMO_MODE 常量为 true(整站默认开 demo);
+ * 2) 不改代码,浏览器地址栏加 `?demo=1`(isDemoRequested() 读取,方便临时演示/分享链接)。
+ * 默认(两者都不触发)为 false,行为与改动前完全一致。
+ */
+function resolveDemoMode(): boolean {
+  return DEMO_MODE || isDemoRequested();
+}
+
+/** Demo 模式下商店可供池:仅 DEMO_RELIC_IDS 收录的遗物(过滤掉未知 id,保持健壮)。 */
+function demoRelicPool(): Array<(typeof RELICS)[string]> {
+  return DEMO_RELIC_IDS.map((id) => RELICS[id]).filter((r): r is (typeof RELICS)[string] => r != null);
+}
 
 /**
  * T21 新手引导专用 localStorage key(独立于 src/save/storage.ts,那个文件正被并行任务改动,
@@ -87,6 +104,13 @@ export class RunScene extends Phaser.Scene {
    */
   private pendingTargetScore = 0;
 
+  /**
+   * T26 Demo 模式:本局是否以 demo 方式构造(见 resolveDemoMode())。只读一次(create()
+   * 时定),整局期间不变——Run 内部据此把 LEVELS 截到前 DEMO_LEVEL_COUNT 关,
+   * launchShop() 据此把 Shop 的 relicPool 收窄到 DEMO_RELIC_IDS。
+   */
+  private isDemo = false;
+
   constructor() {
     super('Run');
   }
@@ -97,13 +121,14 @@ export class RunScene extends Phaser.Scene {
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
+    this.isDemo = resolveDemoMode();
 
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
 
     this.bus = makeEventBus();
-    this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus);
+    this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
 
     this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
     this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => {
@@ -258,7 +283,9 @@ export class RunScene extends Phaser.Scene {
 
   private launchShop(): void {
     this.scene.stop('Hand');
-    const shop = new Shop(this.run, makeRng(this.deriveShopSeed()));
+    const shop = this.isDemo
+      ? new Shop(this.run, makeRng(this.deriveShopSeed()), demoRelicPool())
+      : new Shop(this.run, makeRng(this.deriveShopSeed()));
     this.scene.launch('Shop', {
       run: this.run,
       bus: this.bus,
@@ -297,33 +324,61 @@ export class RunScene extends Phaser.Scene {
 
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
+    const isDemoWin = won && this.isDemo;
 
     const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.85);
     const title = this.add
-      .text(cx, cy - 40, won ? '通关!' : '落败', {
+      .text(cx, cy - 40, isDemoWin ? 'Demo 通关!' : won ? '通关!' : '落败', {
         fontFamily: 'Georgia, serif',
-        fontSize: '44px',
+        fontSize: '40px',
         color: won ? '#4caf50' : '#e05a5a',
       })
       .setOrigin(0.5);
     const detail = this.add
-      .text(cx, cy + 10, won ? '你征服了整座图书馆。' : `倒在第 ${this.run.currentLevel.idx + 1} 关`, {
-        fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#e8d5a3',
-      })
+      .text(
+        cx,
+        cy + 10,
+        isDemoWin
+          ? '试玩到此为止——完整版还有 5 关、30 个遗物等你解锁。'
+          : won
+            ? '你征服了整座图书馆。'
+            : `倒在第 ${this.run.currentLevel.idx + 1} 关`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#e8d5a3',
+          align: 'center',
+          wordWrap: { width: GAME_WIDTH - 80 },
+        },
+      )
       .setOrigin(0.5);
-    const retryBtn = this.makeBigButton(cx, cy + 90, '再来一局', () => {
+
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail];
+
+    if (isDemoWin) {
+      // 占位 CTA:不接真实商店/支付,只展示解锁完整版的引导按钮。
+      const unlockBtn = this.makeBigButton(cx, cy + 90, '解锁完整版(即将上线)', () => {
+        // 占位:无真实跳转目标,demo 阶段仅作视觉/文案验证。
+      });
+      children.push(unlockBtn);
+    }
+
+    const retryY = isDemoWin ? cy + 164 : cy + 90;
+    const statsY = isDemoWin ? cy + 238 : cy + 164;
+    const settingsY = isDemoWin ? cy + 312 : cy + 238;
+
+    const retryBtn = this.makeBigButton(cx, retryY, '再来一局', () => {
       this.scene.restart();
     });
-    const statsBtn = this.makeBigButton(cx, cy + 164, '统计', () => {
+    const statsBtn = this.makeBigButton(cx, statsY, '统计', () => {
       this.openStats();
     });
-    const settingsBtn = this.makeBigButton(cx, cy + 238, '设置', () => {
+    const settingsBtn = this.makeBigButton(cx, settingsY, '设置', () => {
       this.openSettings();
     });
+    children.push(retryBtn, statsBtn, settingsBtn);
 
-    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn, statsBtn, settingsBtn]);
+    this.endOverlay = this.add.container(0, 0, children);
   }
 
   /** 从通关/落败覆盖层打开 StatsScene(T19 收尾);meta 已在 onRunEnd 时写入,这里重读展示。 */
