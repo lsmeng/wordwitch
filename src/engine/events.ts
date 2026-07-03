@@ -7,7 +7,7 @@ import type { Tile } from './tiles';
 /** 事件负载定义。新增事件在此登记类型,订阅/发布即获得类型检查。 */
 export interface GameEvents {
   /** 打出一个词并完成计分后 */
-  onScore: { word: string; tiles: Tile[]; score: number; streakLevel: number };
+  onScore: { word: string; tiles: Tile[]; score: number; streakLevel: number; goldEarned: number };
   /** 抽牌后 */
   onDraw: { tiles: Tile[]; remaining: number };
   /** 弃牌/换牌后 */

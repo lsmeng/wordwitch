@@ -8,6 +8,14 @@ import { Deck } from './tiles';
 import type { Dict } from './dict';
 import type { EventBus } from './events';
 import { scoreWord } from './scoring';
+import { hasEnchant } from './enchants';
+import { aggregateScoreMods } from './relics/index';
+import type { Relic, ScoreContext } from './relics/types';
+
+/** silver 附魔:每张追加 relicMult +0.5(docs/enchants.md 注)。 */
+const SILVER_MULT_PER_TILE = 0.5;
+/** gold 附魔:打出时每张 +$2(docs/enchants.md 注)。 */
+const GOLD_MONEY_PER_TILE = 2;
 
 export interface RoundConfig {
   targetScore: number;
@@ -29,6 +37,8 @@ export class Round {
   private readonly deck: Deck;
   private readonly dict: Dict;
   private readonly bus: EventBus;
+  private readonly owned: readonly Relic[];
+  private readonly playedWordsThisRun: Set<string>;
 
   private handTiles: Tile[] = [];
   private slotTiles: Tile[] = [];
@@ -39,11 +49,20 @@ export class Round {
   private statusValue: RoundStatus = 'playing';
   private readonly playedThisRound = new Set<string>();
 
-  constructor(config: RoundConfig, deck: Deck, dict: Dict, bus: EventBus) {
+  constructor(
+    config: RoundConfig,
+    deck: Deck,
+    dict: Dict,
+    bus: EventBus,
+    owned: readonly Relic[] = [],
+    playedWordsThisRun?: Set<string>,
+  ) {
     this.config = config;
     this.deck = deck;
     this.dict = dict;
     this.bus = bus;
+    this.owned = owned;
+    this.playedWordsThisRun = playedWordsThisRun ?? new Set<string>();
 
     this.playsLeftCount = config.maxPlays;
     this.redrawsLeftCount = config.maxRedraws;
@@ -83,7 +102,7 @@ export class Round {
   }
 
   get currentWord(): string {
-    return this.slotTiles.map((t) => t.letter).join('').toUpperCase();
+    return this.slotTiles.map((t) => t.asLetter ?? t.letter).join('').toUpperCase();
   }
 
   // ---- 选牌 / 撤回 ----
@@ -128,8 +147,28 @@ export class Round {
       return { word, legal, previewScore: 0 };
     }
     const prospectiveStreak = this.playedThisRound.has(word) ? 0 : this.streakLevelValue + 1;
-    const previewScore = scoreWord({ tiles: this.slotTiles, streakLevel: prospectiveStreak });
+    const previewScore = this.computeScore(word, this.slotTiles, prospectiveStreak);
     return { word, legal, previewScore };
+  }
+
+  /** 组装 ScoreContext → 聚合遗物修正 + silver 倍率,调 scoreWord。preview/play 共用,保证口径一致。 */
+  private computeScore(word: string, tiles: Tile[], streakLevel: number): number {
+    const ctx: ScoreContext = {
+      word,
+      tiles,
+      playedWordsThisRun: this.playedWordsThisRun,
+      playedWordsThisRound: [...this.playedThisRound],
+    };
+    const mods = aggregateScoreMods(this.owned as Relic[], ctx);
+    const silverCount = tiles.filter((t) => hasEnchant(t, 'silver')).length;
+    const relicMult = mods.relicMult + SILVER_MULT_PER_TILE * silverCount;
+
+    return scoreWord({
+      tiles,
+      streakLevel,
+      relicFlatBonus: mods.relicFlatBonus,
+      relicMult,
+    });
   }
 
   // ---- 打出 ----
@@ -141,11 +180,14 @@ export class Round {
 
     const word = this.currentWord;
     const prospectiveStreak = this.playedThisRound.has(word) ? 0 : this.streakLevelValue + 1;
-    const score = scoreWord({ tiles: this.slotTiles, streakLevel: prospectiveStreak });
+    const score = this.computeScore(word, this.slotTiles, prospectiveStreak);
+    const goldCount = this.slotTiles.filter((t) => hasEnchant(t, 'gold')).length;
+    const goldEarned = GOLD_MONEY_PER_TILE * goldCount;
 
     this.streakLevelValue = prospectiveStreak;
     this.totalScoreValue += score;
     this.playedThisRound.add(word);
+    this.playedWordsThisRun.add(word);
     this.playsLeftCount -= 1;
 
     const playedTiles = this.slotTiles;
@@ -154,7 +196,7 @@ export class Round {
     const drawn = this.deck.draw(this.config.handSize - this.handTiles.length);
     this.handTiles.push(...drawn);
 
-    this.bus.emit('onScore', { word, tiles: playedTiles, score, streakLevel: this.streakLevelValue });
+    this.bus.emit('onScore', { word, tiles: playedTiles, score, streakLevel: this.streakLevelValue, goldEarned });
     this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
 
     if (this.totalScoreValue >= this.config.targetScore) {

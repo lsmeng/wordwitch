@@ -38,7 +38,7 @@
       代理: builder | 验收: 商店纯逻辑单测(购买扣钱、刷新、库存);UI 场景注册无报错
 - [x] T13 遗物框架 + predicates.ts + _template.ts + R01-R03
       代理: builder | 验收: 框架+谓词单测;R01-R03 各 2+ 单测;计分聚合(flatBonus/multAdd/multTimes)正确
-- [ ] T14 遗物 R04-R10(每批≤5)
+- [x] T14 遗物 R04-R10(每批≤5)
       代理: content | 验收: 每个遗物 2+ 单测(触发/不触发),npm test 绿
 
 ## Phase 4 — 内容填充

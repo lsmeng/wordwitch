@@ -12,6 +12,7 @@ import type { Dict } from './dict';
 import type { EventBus } from './events';
 import { Round, type RoundConfig } from './round';
 import { makeRng } from './rng';
+import type { Relic } from './relics/types';
 
 export interface LevelDef {
   idx: number;
@@ -81,7 +82,10 @@ export class Run {
   private blindOptionsValue: readonly BlindOption[];
   private roundValue: Round | null = null;
   private unsubRoundEnd: (() => void) | null = null;
+  private unsubScore: (() => void) | null = null;
   private pendingClearReward = 0;
+  private readonly ownedValue: Relic[] = [];
+  private readonly playedWordsThisRunValue = new Set<string>();
 
   constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus) {
     this.seed = seed;
@@ -119,6 +123,34 @@ export class Run {
     return this.roundValue;
   }
 
+  get owned(): readonly Relic[] {
+    return this.ownedValue;
+  }
+
+  get playedWordsThisRun(): Set<string> {
+    return this.playedWordsThisRunValue;
+  }
+
+  // ---- 经济操作 ----
+
+  /** 钱够则扣返 true;不够返 false 不改变 money。 */
+  spend(n: number): boolean {
+    if (this.moneyValue < n) return false;
+    this.moneyValue -= n;
+    return true;
+  }
+
+  /** 加入 owned(按 id 去重,已持有则忽略)。 */
+  addRelic(r: Relic): void {
+    if (this.ownedValue.some((o) => o.id === r.id)) return;
+    this.ownedValue.push(r);
+  }
+
+  /** 把新字母牌加入跨关牌库(masterTiles),下一关起生效。 */
+  addTileToDeck(tile: Tile): void {
+    this.masterTiles.push(tile);
+  }
+
   // ---- 状态转移 ----
 
   chooseBlind(kind: BlindKind): void {
@@ -143,12 +175,15 @@ export class Run {
 
     const rng = makeRng(levelSeed(this.seed, this.levelIndexValue));
     const deck = new Deck(this.masterTiles, rng);
-    this.roundValue = new Round(config, deck, this.dict, this.bus);
+    this.roundValue = new Round(config, deck, this.dict, this.bus, this.ownedValue, this.playedWordsThisRunValue);
     this.statusValue = 'playing';
     this.pendingClearReward = option.clearReward;
 
     this.unsubRoundEnd = this.bus.on('onRoundEnd', (payload) => {
       this.handleRoundEnd(payload.won);
+    });
+    this.unsubScore = this.bus.on('onScore', (payload) => {
+      this.moneyValue += payload.goldEarned;
     });
   }
 
@@ -162,6 +197,8 @@ export class Run {
   private handleRoundEnd(won: boolean): void {
     this.unsubRoundEnd?.();
     this.unsubRoundEnd = null;
+    this.unsubScore?.();
+    this.unsubScore = null;
 
     if (won) {
       const round = this.roundValue;

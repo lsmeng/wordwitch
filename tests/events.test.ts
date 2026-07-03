@@ -6,8 +6,8 @@ describe('makeEventBus', () => {
     const bus = makeEventBus();
     const seen: number[] = [];
     bus.on('onScore', (p) => seen.push(p.score));
-    bus.emit('onScore', { word: 'CAT', tiles: [], score: 5, streakLevel: 0 });
-    bus.emit('onScore', { word: 'DOG', tiles: [], score: 8, streakLevel: 1 });
+    bus.emit('onScore', { word: 'CAT', tiles: [], score: 5, streakLevel: 0, goldEarned: 0 });
+    bus.emit('onScore', { word: 'DOG', tiles: [], score: 8, streakLevel: 1, goldEarned: 0 });
     expect(seen).toEqual([5, 8]);
   });
 
@@ -63,11 +63,11 @@ describe('makeEventBus', () => {
       off(); // 派发途中退订
     });
     bus.on('onScore', () => order.push('b'));
-    bus.emit('onScore', { word: 'X', tiles: [], score: 1, streakLevel: 0 });
+    bus.emit('onScore', { word: 'X', tiles: [], score: 1, streakLevel: 0, goldEarned: 0 });
     expect(order).toEqual(['a', 'b']);
     // 第二次派发 a 已退订
     order.length = 0;
-    bus.emit('onScore', { word: 'X', tiles: [], score: 1, streakLevel: 0 });
+    bus.emit('onScore', { word: 'X', tiles: [], score: 1, streakLevel: 0, goldEarned: 0 });
     expect(order).toEqual(['b']);
   });
 });

@@ -1,0 +1,80 @@
+# 商店 + 遗物/附魔计分集成规格(T12 唯一真源)
+
+> 商店让金钱变成 build。要求:买到的遗物/附魔**真的影响计分**(不做空壳)。
+> 分两块:T12-engine(shop.ts + Run 经济 + Round 集成遗物/silver/gold,纯逻辑可测)与
+> T12-ui(ShopScene)。数值均 [平衡] 占位。
+
+## 一、价格([平衡])
+
+| 商品 | 价格 |
+|---|---|
+| 遗物(3 选,买其一) | $5 |
+| 附魔服务(copper/doubler/wild,选一张手牌/牌库牌施加) | $4 |
+| 稀有字母牌(Q/Z/X/J,加入牌库) | $6 |
+| 刷新(reroll 本店遗物) | $1,同一次进店每多刷一次 +$1 |
+
+## 二、Round 集成遗物 / silver / gold(改 round.ts + events.ts)
+
+> 这是让遗物"生效"的关键。Round 目前计分未接遗物,本任务补上。
+
+1. `Round` 构造新增两个可选参数:`owned: readonly Relic[] = []`、`playedWordsThisRun?: Set<string>`
+   (Run 传入共享的 run 级已打词集合;独立使用如 HandScene 传 undefined → 内部新建空集)。
+2. `play()` 与 `preview()` 计分时:
+   - 组装 `ScoreContext { word, tiles: slot, playedWordsThisRun, playedWordsThisRound }`。
+   - `const mods = aggregateScoreMods(owned, ctx)`(来自 relics/index.ts)。
+   - **silver**:`silverCount = slot 中 hasEnchant(t,'silver') 的张数`;`relicMult = mods.relicMult + 0.5×silverCount`。
+   - 调 `scoreWord({ tiles: slot, streakLevel, relicFlatBonus: mods.relicFlatBonus, relicMult })`。
+   - preview 用同样口径(保证预览=实际)。
+3. **gold**:`play()` 计 `goldCount = slot 中 hasEnchant(t,'gold') 张数`;在 `onScore` 事件负载**新增字段**
+   `goldEarned: number`(= 2×goldCount)。这是对 onScore 的向后兼容新增(HandScene 忽略即可)。
+   Run 的 onScore 监听里把 goldEarned 加进 money。
+4. **wild 判词**:`currentWord` 组装时,wild 牌用 `asLetter ?? letter`;isWord 用该拼出词。计分 baseScore 仍 0(已由附魔设定)。
+   (若 T09 的 currentWord 未处理 asLetter,这里一并补。)
+
+## 三、Run 经济扩展(改 run.ts)
+
+新增:
+```ts
+get owned(): readonly Relic[];
+get playedWordsThisRun(): Set<string>;   // 传给每关 Round 共享
+spend(n: number): boolean;               // 钱够则扣返 true
+addRelic(r: Relic): void;                // 计入 owned(去重)
+addTileToDeck(tile: Tile): void;         // 稀有字母加入 masterTiles
+```
+- 每关 `new Round(config, deck, dict, bus, this.owned, this.playedWordsThisRun)`。
+- Run 构造时初始化空 owned / 空 playedWordsThisRun。
+
+## 四、Shop 纯逻辑(新建 src/engine/shop.ts)
+
+```ts
+interface ShopOffering {
+  relics: Relic[];          // 3 个(从 RELICS 中排除已 owned,rng 取)
+  enchants: EnchantId[];    // 可买的附魔服务种类(copper/doubler/wild)
+  rareLetters: string[];    // 可买稀有字母(Q/Z/X/J 里 rng 取 1-2)
+  rerollCost: number;       // 当前刷新价
+}
+class Shop {
+  constructor(run: Run, rng: Rng, relicPool?: Relic[]); // 默认 Object.values(RELICS)
+  get offering(): ShopOffering;
+  buyRelic(id: string): boolean;                 // 扣$5、加 owned、从本店 relics 移除;钱不够/已售返 false
+  buyEnchant(enchantId: EnchantId, tile: Tile): boolean; // 扣$4、applyEnchant(tile,id)
+  buyRareLetter(letter: string): boolean;        // 扣$6、造该字母 Tile 加入牌库
+  reroll(): boolean;                             // 扣 rerollCost、重出 relics、rerollCost+1
+}
+```
+- 价格用常量(顶部 export 便于 [平衡] 调),便于测试断言。
+- 稀有字母 Tile 的 baseScore:Q/Z=10、X/J=8(scoring.md 字母分),id 唯一。
+
+## 五、ShopScene(新建 src/ui/ShopScene.ts,T12-ui)
+
+- Run 状态进入 'shop' 后由 HandScene/流程切到 ShopScene(把 run/shop 实例传过去)。
+- 显示金钱;3 遗物卡(名+效果+价,点击购买,买后灰掉);附魔服务区(选附魔+选一张牌);稀有字母;刷新按钮(显示当前价)。
+- "继续/下一关"按钮 → `run.leaveShop()` → 切回 HandScene 开下一关(或 onRunEnd 显示通关)。
+- UI 只调 Shop/Run 方法,不自行算价/改钱。
+
+## 六、测试(tests/shop.test.ts + 扩充 round/run 测试)
+
+- shop:offering 有 3 个不重复且非 owned 的遗物;buyRelic 扣钱+加 owned+移除本店+钱不够返 false;reroll 扣钱+涨价+换遗物;buyEnchant 施加成功并扣钱;buyRareLetter 加牌+扣钱。
+- round 集成:owned 含 R01(元音风暴)时,含元音的词得分比无遗物高出 flatBonus;silver 牌使 relicMult+0.5;gold 牌使 onScore.goldEarned=2×张数;preview 与 play 一致。
+- run:gold 经 onScore 进 money;每关 Round 拿到 owned 与共享 playedWordsThisRun。
+- 全部走既有门禁,不破坏既有 158 测试。
