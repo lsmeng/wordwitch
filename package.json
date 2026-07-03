@@ -16,6 +16,7 @@
     "phaser": "^3.80.1"
   },
   "devDependencies": {
+    "@types/node": "^26.1.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^9.9.0",

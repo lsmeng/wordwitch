@@ -4,7 +4,7 @@
 
 | 素材 | 来源 | 授权 | 用途 | 状态 |
 |---|---|---|---|---|
-| ENABLE 词表(~173k) | dolph/dictionary、BartMassey/wordlists 等镜像 | 公有领域 | 判词词典 | 待下载 |
+| ENABLE 词表(172,823 词) | github.com/dolph/dictionary (enable1.txt) | 公有领域 | 判词词典 | ✅ public/assets/enable1.txt |
 | SCOWL 词表分级 | wordlist.aspell.net | MIT/BSD 类(需附版权声明) | 常用度分级、Boss"仅常用词"规则 | 待下载 |
 | LDNOOBW 脏词表 | github.com/LDNOOBW | CC BY 4.0 | 过滤系统生成词 | 待下载 |
 | 字体(标题/牌面) | Google Fonts:Cinzel/Pirata One + Inter/Nunito | OFL | 全部文字 | 待接入 |
