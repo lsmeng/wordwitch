@@ -7,10 +7,19 @@ import {
   allConsonants,
   uniqueLetterCount,
   countPairs,
+  countChar,
+  isPrefixOrSuffixOf,
 } from '@engine/relics/predicates';
 import vowelStorm from '@engine/relics/R01_vowelStorm';
 import consonantWall from '@engine/relics/R02_consonantWall';
 import palindromeMirror from '@engine/relics/R03_palindromeMirror';
+import sCult from '@engine/relics/R04_sCult';
+import wordScholar from '@engine/relics/R05_wordScholar';
+import inkpot from '@engine/relics/R06_inkpot';
+import shortSpell from '@engine/relics/R07_shortSpell';
+import twinLetter from '@engine/relics/R08_twinLetter';
+import rainbow from '@engine/relics/R09_rainbow';
+import doubleU from '@engine/relics/R10_doubleU';
 import { RELICS, aggregateScoreMods, type ScoreContext, type Relic } from '@engine/relics/index';
 
 /** 造一个最小 ScoreContext,只关心 word(现有 R01-R03 只用到 word)。 */
@@ -108,6 +117,37 @@ describe('predicates', () => {
       expect(countPairs('AAAA')).toBe(2);
     });
   });
+
+  describe('countChar', () => {
+    it('计数指定字母出现次数', () => {
+      expect(countChar('UNUSUAL', 'U')).toBe(3);
+      expect(countChar('HOUSE', 'O')).toBe(1);
+    });
+    it('字母不存在返回 0', () => {
+      expect(countChar('CAT', 'Z')).toBe(0);
+    });
+    it('忽略大小写', () => {
+      expect(countChar('unusual', 'u')).toBe(3);
+    });
+  });
+
+  describe('isPrefixOrSuffixOf', () => {
+    it('是前缀返回 true', () => {
+      expect(isPrefixOrSuffixOf('CAT', 'CATCH')).toBe(true);
+    });
+    it('是后缀返回 true', () => {
+      expect(isPrefixOrSuffixOf('AT', 'CAT')).toBe(true);
+    });
+    it('既是前缀又是后缀返回 true', () => {
+      expect(isPrefixOrSuffixOf('A', 'ABA')).toBe(true);
+    });
+    it('都不是返回 false', () => {
+      expect(isPrefixOrSuffixOf('CAT', 'DOG')).toBe(false);
+    });
+    it('忽略大小写', () => {
+      expect(isPrefixOrSuffixOf('cat', 'CATCH')).toBe(true);
+    });
+  });
 });
 
 describe('R01 vowel-storm', () => {
@@ -143,11 +183,145 @@ describe('R03 palindrome-mirror', () => {
   });
 });
 
+describe('R04 s-cult', () => {
+  it('触发:SPELL 以 S 开头 → flatBonus 15', () => {
+    const mod = sCult.hooks.onScore!(ctxFor('SPELL'));
+    expect(mod).toEqual({ flatBonus: 15 });
+  });
+  it('不触发:WORD 不以 S 开头 → 无加成', () => {
+    const mod = sCult.hooks.onScore!(ctxFor('WORD'));
+    expect(mod).toEqual({});
+  });
+  it('触发:S 单字母以 S 开头 → flatBonus 15', () => {
+    const mod = sCult.hooks.onScore!(ctxFor('S'));
+    expect(mod).toEqual({ flatBonus: 15 });
+  });
+});
+
+describe('R05 word-scholar', () => {
+  it('触发:CAT 是 CATCH 的前缀 → multTimes 2', () => {
+    const ctx: ScoreContext = {
+      word: 'CAT',
+      tiles: [],
+      playedWordsThisRun: new Set(['CATCH', 'DOG']),
+      playedWordsThisRound: [],
+    };
+    const mod = wordScholar.hooks.onScore!(ctx);
+    expect(mod).toEqual({ multTimes: 2 });
+  });
+  it('触发:AT 是 CAT 的后缀 → multTimes 2', () => {
+    const ctx: ScoreContext = {
+      word: 'AT',
+      tiles: [],
+      playedWordsThisRun: new Set(['CAT', 'DOG']),
+      playedWordsThisRound: [],
+    };
+    const mod = wordScholar.hooks.onScore!(ctx);
+    expect(mod).toEqual({ multTimes: 2 });
+  });
+  it('不触发:ZOO 既不是前缀也不是后缀 → 无加成', () => {
+    const ctx: ScoreContext = {
+      word: 'ZOO',
+      tiles: [],
+      playedWordsThisRun: new Set(['CAT', 'DOG']),
+      playedWordsThisRound: [],
+    };
+    const mod = wordScholar.hooks.onScore!(ctx);
+    expect(mod).toEqual({});
+  });
+});
+
+describe('R06 inkpot', () => {
+  it('触发:ELEPHANT 长度 8 ≥7 → flatBonus 20', () => {
+    const mod = inkpot.hooks.onScore!(ctxFor('ELEPHANT'));
+    expect(mod).toEqual({ flatBonus: 20 });
+  });
+  it('触发:QUICKLY 长度 7 → flatBonus 20', () => {
+    const mod = inkpot.hooks.onScore!(ctxFor('QUICKLY'));
+    expect(mod).toEqual({ flatBonus: 20 });
+  });
+  it('不触发:SPELL 长度 5 <7 → 无加成', () => {
+    const mod = inkpot.hooks.onScore!(ctxFor('SPELL'));
+    expect(mod).toEqual({});
+  });
+});
+
+describe('R07 short-spell', () => {
+  it('触发:CAT 长度 3 → multAdd 1', () => {
+    const mod = shortSpell.hooks.onScore!(ctxFor('CAT'));
+    expect(mod).toEqual({ multAdd: 1 });
+  });
+  it('触发:DOG 长度 3 → multAdd 1', () => {
+    const mod = shortSpell.hooks.onScore!(ctxFor('DOG'));
+    expect(mod).toEqual({ multAdd: 1 });
+  });
+  it('不触发:CATS 长度 4 → 无加成', () => {
+    const mod = shortSpell.hooks.onScore!(ctxFor('CATS'));
+    expect(mod).toEqual({});
+  });
+  it('不触发:AT 长度 2 → 无加成', () => {
+    const mod = shortSpell.hooks.onScore!(ctxFor('AT'));
+    expect(mod).toEqual({});
+  });
+});
+
+describe('R08 twin-letter', () => {
+  it('触发:LETTER 有 2 对(T×2, E×2) → flatBonus 16', () => {
+    const mod = twinLetter.hooks.onScore!(ctxFor('LETTER'));
+    expect(mod).toEqual({ flatBonus: 16 });
+  });
+  it('触发:BALLOON 有 2 对(L×2, O×2) → flatBonus 16', () => {
+    const mod = twinLetter.hooks.onScore!(ctxFor('BALLOON'));
+    expect(mod).toEqual({ flatBonus: 16 });
+  });
+  it('不触发:CAT 无重复字母 → 无加成', () => {
+    const mod = twinLetter.hooks.onScore!(ctxFor('CAT'));
+    expect(mod).toEqual({});
+  });
+});
+
+describe('R09 rainbow', () => {
+  it('触发:WORD 无重复字母(长度 4, uniqueLetters 4) → multAdd 1.5', () => {
+    const mod = rainbow.hooks.onScore!(ctxFor('WORD'));
+    expect(mod).toEqual({ multAdd: 1.5 });
+  });
+  it('触发:CAT 无重复字母(长度 3, uniqueLetters 3) → multAdd 1.5', () => {
+    const mod = rainbow.hooks.onScore!(ctxFor('CAT'));
+    expect(mod).toEqual({ multAdd: 1.5 });
+  });
+  it('不触发:LETTER 有重复字母 → 无加成', () => {
+    const mod = rainbow.hooks.onScore!(ctxFor('LETTER'));
+    expect(mod).toEqual({});
+  });
+});
+
+describe('R10 double-u', () => {
+  it('触发:UNUSUAL 有 3 个 U → multAdd 1.5', () => {
+    const mod = doubleU.hooks.onScore!(ctxFor('UNUSUAL'));
+    expect(mod).toEqual({ multAdd: 1.5 });
+  });
+  it('触发:UNIQUE 有 2 个 U → multAdd 1', () => {
+    const mod = doubleU.hooks.onScore!(ctxFor('UNIQUE'));
+    expect(mod).toEqual({ multAdd: 1 });
+  });
+  it('不触发:SPELL 无 U → 无加成', () => {
+    const mod = doubleU.hooks.onScore!(ctxFor('SPELL'));
+    expect(mod).toEqual({});
+  });
+});
+
 describe('RELICS 注册表', () => {
-  it('包含 R01-R03', () => {
+  it('包含 R01-R10', () => {
     expect(RELICS['vowel-storm']).toBe(vowelStorm);
     expect(RELICS['consonant-wall']).toBe(consonantWall);
     expect(RELICS['palindrome-mirror']).toBe(palindromeMirror);
+    expect(RELICS['s-cult']).toBe(sCult);
+    expect(RELICS['word-scholar']).toBe(wordScholar);
+    expect(RELICS['inkpot']).toBe(inkpot);
+    expect(RELICS['short-spell']).toBe(shortSpell);
+    expect(RELICS['twin-letter']).toBe(twinLetter);
+    expect(RELICS['rainbow']).toBe(rainbow);
+    expect(RELICS['double-u']).toBe(doubleU);
   });
 });
 

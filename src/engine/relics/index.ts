@@ -2,6 +2,13 @@ import type { Relic, ScoreContext } from './types';
 import vowelStorm from './R01_vowelStorm';
 import consonantWall from './R02_consonantWall';
 import palindromeMirror from './R03_palindromeMirror';
+import sCult from './R04_sCult';
+import wordScholar from './R05_wordScholar';
+import inkpot from './R06_inkpot';
+import shortSpell from './R07_shortSpell';
+import twinLetter from './R08_twinLetter';
+import rainbow from './R09_rainbow';
+import doubleU from './R10_doubleU';
 
 export type { Relic, ScoreContext, ScoreMod, DrawContext, DiscardContext, ShopContext, WordCheckContext, ScoredTile, Rarity } from './types';
 export * as predicates from './predicates';
@@ -11,6 +18,13 @@ export const RELICS: Record<string, Relic> = {
   [vowelStorm.id]: vowelStorm,
   [consonantWall.id]: consonantWall,
   [palindromeMirror.id]: palindromeMirror,
+  [sCult.id]: sCult,
+  [wordScholar.id]: wordScholar,
+  [inkpot.id]: inkpot,
+  [shortSpell.id]: shortSpell,
+  [twinLetter.id]: twinLetter,
+  [rainbow.id]: rainbow,
+  [doubleU.id]: doubleU,
 };
 
 /**

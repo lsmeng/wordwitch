@@ -63,3 +63,23 @@ export function countPairs(word: string): number {
   }
   return pairs;
 }
+
+/** 单词中指定字母(忽略大小写)出现的次数。 */
+export function countChar(word: string, ch: string): number {
+  const target = ch.toUpperCase();
+  let count = 0;
+  for (const c of word.toUpperCase()) {
+    if (c === target) count += 1;
+  }
+  return count;
+}
+
+/**
+ * 检查词是否为另一个词的前缀或后缀。
+ * 例:'CAT' 是 'CATCH' 的前缀,'AT' 是 'CAT' 的后缀。
+ */
+export function isPrefixOrSuffixOf(word: string, otherWord: string): boolean {
+  const upper = word.toUpperCase();
+  const other = otherWord.toUpperCase();
+  return other.startsWith(upper) || other.endsWith(upper);
+}
