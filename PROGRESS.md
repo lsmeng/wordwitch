@@ -102,6 +102,27 @@
 - 数值仍全为 [平衡] 占位,待 Phase 5 T20 平衡模拟器压测。
 - [流程改进] 并行子代理硬性禁 git;共享工作区批量写时,注册表/汇总文件由总控独写,子代理只产独立文件 + 独立测试文件。
 
+## Phase 5 — 元进度 + 平衡
+
+- T20 平衡模拟器 · DONE(commit e76729e)· scripts/simulate.ts 贪心找词 bot(词典前缀 DFS 剪枝)驱动引擎真实 API 跑完整局;
+  npm run sim [-- --runs N --seedBase S];1000 局 ~11.5s;+5 单测。
+  [平衡·数据驱动] 首测 1000 局贪心 bot 胜率 77%、各关达成/目标中位数 1.47-1.83(偏易)。据此上调目标分曲线
+  (60..800 → 85..1000),复测胜率降到 64%,落败集中 L6/L8 Boss(~13%/16%),普通关近 0% —— 符合 Balatro 式"普通关轻松、Boss 才是关口"。(commit 8e2ec38)
+  [判断] achieved/target 比不是好难度杠杆(到达目标即刻结算,比值只反映末词溢出);真正信号是胜率+逐关到达率。数值仍待真人 playtest 精调。
+- T19 元进度 MVP · DONE(commit 985c780)· meta.ts(MetaProgress + recordWord/recordRun 生涯词汇去重 + unlockedTomes + shareStatline);
+  Run 加 tomeLevel(Tome II ×1.35 / III ×1.7 且商店 +2);storage 加 writeMeta/readMeta。+25 单测。
+  [遗留] 统计页 StatsScene + Run onScore→recordWord / onRunEnd→writeMeta 接线留 UI 收尾。
+- T21 新手引导 · DONE(commit 1e86285)· tutorial.ts 状态机(拼词→换牌→商店→done,含没换牌直接过关路径);
+  RunScene 仅首局启用(自有 localStorage key,不碰 storage.ts)+ Hand/Shop coach mark 浮层。+14 单测。
+
+## Phase 5 总结(元进度 + 平衡完成)
+
+- 完成 T19/T20/T21:平衡模拟器 + 数据驱动目标分调整、元进度(生涯统计/词汇量/Tome 难度)、新手引导状态机。
+- 全仓 493 单测绿(25 文件);lint/build 绿;引擎无 phaser/Math.random。
+- [平衡里程碑] 有了可反复跑的模拟器 —— 以后任何数值改动都能量化验证(改 → npm run sim → 看胜率/卡关)。
+- 待 UI 收尾(归入 Phase 6):统计页、Run→meta 接线、卷轴使用界面、Boss debuff 提示、选中牌抬出、爆分演出/音效。
+- 数值调整基于贪心 bot,非真人;真人 playtest 是最终校准(计划书说的不可自动化的 10%)。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。
