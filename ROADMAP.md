@@ -19,7 +19,7 @@
 
 ## Phase 2 — 可玩原型(丑但能玩)
 
-- [ ] T06 events.ts: 类型化事件总线(onScore/onDraw/onDiscard/onWordCheck/onShopEnter)
+- [x] T06 events.ts: 类型化事件总线(onScore/onDraw/onDiscard/onWordCheck/onShopEnter)
       代理: builder | 验收: 订阅/发布单测;引擎发事件、UI 侧可订阅
 - [ ] T07 Hand 场景: 10 张手牌、点选进拼词槽、撤回、出词、换牌,竖屏 390×844 基准
       代理: builder | 验收: `npm run build` 通过;场景类存在且注册;无控制台报错(DOM/尺寸断言)
