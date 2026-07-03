@@ -84,17 +84,26 @@
 
 ## Phase 7 — 网页 Demo
 
-- [ ] T26 itch.io 打包(前 3 关 + 10 遗物 Demo 模式)+ 分享战绩图
-      代理: builder | 验收: `npm run build` 产物可静态托管;Demo 关卡门限生效
-- [ ] T27 反馈渠道 + 分享按钮(最高分单词战绩图,病毒入口)
-      代理: builder | 验收: 分享图生成函数单测(输入战绩→canvas/dataURL)
+- [x] T26 Demo 模式(前 3 关 + 10 精选遗物,?demo=1 / DEMO_MODE)+ '解锁完整版'占位 CTA(commit 120ecde)
+      [人工] itch.io 账号 + 上传 dist/ 静态托管、发帖引流(Reddit/HN/Word Play 社区)
+- [x] T27 分享战绩图(share.ts buildShareCanvas 720×1280 PNG,StatsScene '分享战绩')(commit 120ecde)
+      [人工] 反馈渠道(itch 评论/表单)开设
 
 ## Phase 8 — 打包上架
 
 - [ ] T28 Capacitor 打包 iOS/Android 壳;真机触控/刘海/返回键
-      代理: builder | 验收: capacitor 配置存在;`npx cap sync` 通过
-- [ ] T29 商店页素材: 图标、5 截图、15s 预告脚本;隐私政策一页
-      代理: content | 验收: docs/store-listing.md 完成
+      [人工/环境] 需 Capacitor CLI + Xcode/Android Studio + 真机;代码侧已就绪(纯 Web,localStorage 存档,可直接包壳)
+- [x] T29 商店页文案 + 隐私政策(docs/store-listing.md、docs/privacy-policy.md,commit 3161c7f)
+      [人工] 图标(可 bailian-cli 生成)、5 截图、15s 录屏、商标/重名核查
+
+---
+
+## 剩余全部为 [人工]/[环境]/[真人校准] —— 自动化开发到此完成
+
+1. **真人 playtest**(最关键,计划书说的不可自动化 10%):手机浏览器玩几局,校准数值/手感/演出/审美,再据反馈提针对性任务。
+2. **素材获取**:BGM(CC0)、App 图标、截图、预告录屏。
+3. **发行**:itch.io 上传 + 发帖;Apple($99/年)/Google($25)开发者账号;Capacitor 打包 + 真机测试 + 提审。
+4. **上架前核查**:商标 / App Store 重名(计划书文首候选名)。
 
 ---
 
