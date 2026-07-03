@@ -132,7 +132,8 @@
   顺手修两处旧显示 bug(wild 显示 asLetter、角标分=base+bonus)。
   [playtest 限制] 本环境 preview 脚本交互失灵(window.__game 出现 HMR 幽灵实例、canvas 合成事件不达 Phaser);
   各阶段渲染已由截图确认正确,交互由子代理各自 preview 会话验证无报错,门禁 493 全绿。真人手感/审美仍需用户拍板。
-- 待办:T24(设置页音量/震动/左手模式 + 静音;BGM 资源需获取)、T25(perf:bundle 体积记录 + 真机帧率;字典已运行期懒加载)。
+- T24 设置页 · DONE(commit 4edcd82)· settings.ts + SettingsScene(音效/音量/震动/左手模式,即时持久化)+ audio 静音/音量接线;500 测试。BGM 未做 [需 CC0 素材]。
+- T25 perf 测量 · DONE · 字典运行期 fetch(PreloadScene,不入 JS bundle);dist 4.3M / 主 JS 1.54MB(Phaser 为主,~400KB gzip)/ dict.bin 733KB。真机 60fps 留 [人工]。
 
 ## Phase 6 阶段小结
 

@@ -75,12 +75,12 @@
       代理: builder | 验收: build 通过;tileFace.renderTileFace 生成函数存在(commit fead233)
 - [x] T23 爆分演出: 长词粒子、震屏、连击音阶(WebAudio 程序化 beep)
       代理: builder | 验收: build 通过;演出挂在 onScore(commit fead233)
-- [ ] T24 BGM/音效接入、设置页(音量/震动/左手模式)
-      代理: content | 验收: 设置项持久化单测;build 通过
-      注:SFX 已有程序化 beep(T23);本任务补设置页(音量/震动/左手模式持久化)+ 静音开关;BGM 资源(CC0)需另获取
-- [ ] T25 性能: 中端安卓 60fps 目标,首屏 <3s(字典二进制懒加载)
-      代理: builder | 验收: 字典懒加载;bundle 体积记录到 PROGRESS
-      注:字典已运行期 fetch(PreloadScene),非打进 bundle;待记录 bundle 体积 + 真机帧率
+- [x] T24 设置页(音量/震动/左手模式)+ 音效开关 + 持久化(commit 4edcd82,500 测试)
+      代理: builder | 验收: 设置项持久化单测;build 通过
+      注:SFX=程序化 beep(T23);BGM 资源(CC0)未做 [需素材]
+- [x] T25 性能测量: 字典运行期懒加载(PreloadScene fetch,不入 JS bundle);bundle 体积已记录
+      代理: builder | 验收: 字典懒加载✓;dist 4.3M / 主 JS 1.54MB(Phaser 为主,~400KB gzip)/ dict.bin 733KB 运行期取
+      注:真机 60fps 需实机测(留 [人工]);进一步瘦身需换引擎,不划算
 
 ## Phase 7 — 网页 Demo
 
