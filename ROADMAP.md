@@ -1,0 +1,93 @@
+# ROADMAP — 字灵 Wordwitch
+
+> 唯一进度源。总控每轮取第一个未勾选任务,按标注代理派发,reviewer 验收 PASS 后勾选 + commit。
+> 验收标准是机器可判定项;做不到 = 任务失败,不是标准太严。禁止改动本文件的验收标准。
+> 代理:builder(Sonnet 引擎/UI/算法)· content(Haiku 模板化批量)· 总控(Opus 写规格/仲裁)。
+
+## Phase 1 — 引擎核心(纯逻辑,不写 UI)
+
+- [x] T01 脚手架: Vite+TS+Phaser+Vitest+ESLint,CLAUDE.md + 架构铁律(引擎禁 phaser/禁 Math.random 由 ESLint 强制)
+      代理: builder | 验收: `npm run build` && `npm test` && `npm run lint` 通过;目录结构与 docs/design.md §4.2 一致
+- [ ] T02 scripts/build-dict.ts: ENABLE → 紧凑 Trie/DAWG 二进制 + SCOWL 分级合并;先能产出可加载文件
+      代理: builder | 验收: 跑通脚本产出 public/assets/dict.bin;含单测验证若干已知词编入/未知词未编入
+- [ ] T03 dict.ts: 加载 + isWord() + 前缀查询 hasPrefix() + 常用度查询 tier()
+      代理: builder | 验收: isWord('cat')===true、isWord('zzzz')===false;前缀查询单测;查询基准 <0.1ms(注释记录)
+- [ ] T04 tiles.ts: 初始52张字母牌库(词频配比,无 Q/Z/X/J)、洗牌(注入 rng)、抽牌/换牌、牌库状态
+      代理: builder | 验收: 单测覆盖洗牌可复现性(同种子同序)、抽牌边界(牌库空)、换牌回收
+- [ ] T05 scoring.ts: 计分管线(单牌 (base+bonus)×mult → Chips → 长度/遗物/连击倍率)
+      代理: builder | 验收: docs/scoring.md 全部 21 个手算样例单测通过
+
+## Phase 2 — 可玩原型(丑但能玩)
+
+- [ ] T06 events.ts: 类型化事件总线(onScore/onDraw/onDiscard/onWordCheck/onShopEnter)
+      代理: builder | 验收: 订阅/发布单测;引擎发事件、UI 侧可订阅
+- [ ] T07 Hand 场景: 10 张手牌、点选进拼词槽、撤回、出词、换牌,竖屏 390×844 基准
+      代理: builder | 验收: `npm run build` 通过;场景类存在且注册;无控制台报错(DOM/尺寸断言)
+- [ ] T08 实时判词与算分预览条: 合法变绿 + 分数跳动;得分动画
+      代理: builder | 验收: 预览逻辑走引擎纯函数并有单测(合法/非法/实时分数)
+- [ ] T09 单关循环: 目标分、出词次数(默认4)、换牌次数(默认3)、胜负判定
+      代理: builder | 验收: run 单关状态机单测(达标胜/次数耗尽负/边界)
+
+## Phase 3 — Run 循环 + 商店
+
+- [ ] T10 run.ts 状态机: 8 关 + 盲注三选一、金钱、关卡奖励结算
+      代理: builder | 验收: 单测覆盖关卡推进、盲注三选一、金钱收支、Boss 关标记
+- [ ] T11 附魔系统 enchants.ts: 铜/银/金边 + 双倍位 + Wild 牌;作用于 ScoredTile
+      代理: builder | 验收: 单测验证铜边+4/银边+0.5倍/双倍位×2/Wild 计分,与 scoring.ts 集成
+- [ ] T12 商店 UI + 逻辑: 遗物3选、附魔服务、稀有字母、刷新、价格
+      代理: builder | 验收: 商店纯逻辑单测(购买扣钱、刷新、库存);UI 场景注册无报错
+- [ ] T13 遗物框架 + predicates.ts + _template.ts + R01-R03
+      代理: builder | 验收: 框架+谓词单测;R01-R03 各 2+ 单测;计分聚合(flatBonus/multAdd/multTimes)正确
+- [ ] T14 遗物 R04-R10(每批≤5)
+      代理: content | 验收: 每个遗物 2+ 单测(触发/不触发),npm test 绿
+
+## Phase 4 — 内容填充
+
+- [ ] T15 补 R11-R40 规格(总控写进 docs/relics.md)→ content 分批实现
+      代理: 总控写规格 + content 实现 | 验收: 每遗物 2+ 单测;npm test 绿
+- [ ] T16 12 个卷轴(消耗品)+ 4 个稀有字母被动(Q/Z/X/J)
+      代理: content 实现 + builder 审稀有字母交互边界 | 验收: 各 2+ 单测
+- [ ] T17 6 条 Boss 规则(debuff)+ Boss UI 提示
+      代理: builder | 验收: Boss 规则作为可测谓词/修饰器,单测覆盖每条规则生效
+- [ ] T18 存档/读档、局中退出恢复(localStorage)
+      代理: builder | 验收: 序列化/反序列化 run 状态往返单测;含 rng.state 恢复
+
+## Phase 5 — 元进度 + 平衡
+
+- [ ] T19 解锁系统、卷册难度 1-3、统计页 + 生涯词汇量
+      代理: builder | 验收: 解锁/卷册规则单测;词汇量统计单测
+- [ ] T20 平衡模拟器(纯 node 脚本): 前缀查询贪心找词 bot,跑 1000 局输出胜率/分数分布
+      代理: builder | 验收: `npm run sim` 输出统计;脚本无模型依赖,可反复跑
+- [ ] T21 新手引导: 前 3 关渐进教学(拼词→换牌→商店)
+      代理: builder | 验收: 引导步骤状态机单测
+
+## Phase 6 — 视听打磨
+
+- [ ] T22 牌面程序化美术: 字体、描边、金/银/铜/附魔发光变体(零图片素材)
+      代理: builder 定管线 + content 调参 | 验收: build 通过;牌面纹理生成函数存在
+- [ ] T23 爆分演出: 长词粒子、震屏、连击音阶(每 +0.25 升半音)
+      代理: builder | 验收: build 通过;演出触发挂在 onScore 事件
+- [ ] T24 BGM/音效接入、设置页(音量/震动/左手模式)
+      代理: content | 验收: 设置项持久化单测;build 通过
+- [ ] T25 性能: 中端安卓 60fps 目标,首屏 <3s(字典二进制懒加载)
+      代理: builder | 验收: 字典懒加载;bundle 体积记录到 PROGRESS
+
+## Phase 7 — 网页 Demo
+
+- [ ] T26 itch.io 打包(前 3 关 + 10 遗物 Demo 模式)+ 分享战绩图
+      代理: builder | 验收: `npm run build` 产物可静态托管;Demo 关卡门限生效
+- [ ] T27 反馈渠道 + 分享按钮(最高分单词战绩图,病毒入口)
+      代理: builder | 验收: 分享图生成函数单测(输入战绩→canvas/dataURL)
+
+## Phase 8 — 打包上架
+
+- [ ] T28 Capacitor 打包 iOS/Android 壳;真机触控/刘海/返回键
+      代理: builder | 验收: capacitor 配置存在;`npx cap sync` 通过
+- [ ] T29 商店页素材: 图标、5 截图、15s 预告脚本;隐私政策一页
+      代理: content | 验收: docs/store-listing.md 完成
+
+---
+
+## 进行中的追加任务(总控/用户按需插入,带验收标准)
+
+_(空)_
