@@ -9,6 +9,7 @@ import type { Run } from '../engine/run';
 import { advanceTutorial, stepText } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
+import type { GameSettings } from '../engine/settings';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS } from './constants';
 import { renderTileFace, addTileBadges } from './tileFace';
@@ -91,6 +92,12 @@ export class HandScene extends Phaser.Scene {
   private onTutorialChange?: (s: TutorialState) => void;
   private tutorialOverlay?: Phaser.GameObjects.Container;
 
+  // T24:设置(震动/左手模式)。settings 缺省(如独立开发兜底路径)时按 defaultSettings()
+  // 的等价语义处理:vibrationOn=true(但无 onOpenSettings 时不绘制设置入口)。
+  private vibrationOn = true;
+  private leftHanded = false;
+  private onOpenSettings?: () => void;
+
   constructor() {
     super('Hand');
   }
@@ -101,6 +108,8 @@ export class HandScene extends Phaser.Scene {
     targetScore?: number;
     tutorial?: TutorialState;
     onTutorialChange?: (s: TutorialState) => void;
+    settings?: GameSettings;
+    onOpenSettings?: () => void;
   }): void {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
@@ -113,6 +122,9 @@ export class HandScene extends Phaser.Scene {
     this.standalone = !this.run;
     this.tutorial = data?.tutorial;
     this.onTutorialChange = data?.onTutorialChange;
+    this.vibrationOn = data?.settings?.vibrationOn ?? true;
+    this.leftHanded = data?.settings?.leftHanded ?? false;
+    this.onOpenSettings = data?.onOpenSettings;
 
     if (this.run) {
       // 正式流程:round 已由 RunScene/Run.chooseBlind 建好,直接复用;bus 也复用 RunScene 的。
@@ -176,6 +188,21 @@ export class HandScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * T24 轻震反馈:打出牌/确认换牌时,若 vibrationOn 且 navigator.vibrate 存在则触发。
+   * try/catch 静默降级(与 comboBeeper 同一套约定):不支持振动的设备/浏览器/测试环境
+   * (jsdom 无 navigator.vibrate)不影响任何交互。
+   */
+  private vibrateLight(): void {
+    if (!this.vibrationOn) return;
+    try {
+      const nav = (globalThis as { navigator?: { vibrate?: (pattern: number | number[]) => boolean } }).navigator;
+      nav?.vibrate?.(15);
+    } catch {
+      // 静默降级。
+    }
+  }
+
   // ---------------------------------------------------------------------
   // HUD (y≈40)
   // ---------------------------------------------------------------------
@@ -224,6 +251,23 @@ export class HandScene extends Phaser.Scene {
         align: 'center',
       })
       .setOrigin(0.5, 0);
+
+    // T24 设置入口:局内小按钮,仅当 RunScene 传了 onOpenSettings 时才绘制
+    // (独立开发兜底路径没有该回调,不显示)。左手模式下放到左上角,避免与镜像后
+    // 更靠右手一侧的常用操作区争位置;非左手模式沿用右上角(scoreText 下方一行)。
+    if (this.onOpenSettings) {
+      const gearX = this.leftHanded ? 16 : GAME_WIDTH - 16;
+      const gearOrigin = this.leftHanded ? 0 : 1;
+      const gearBtn = this.add
+        .text(gearX, 8, '⚙ 设置', {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(gearOrigin, 0)
+        .setInteractive({ useHandCursor: true });
+      gearBtn.on('pointerdown', () => this.onOpenSettings?.());
+    }
   }
 
   private updateHud(): void {
@@ -329,13 +373,20 @@ export class HandScene extends Phaser.Scene {
 
   private buildButtons(): void {
     const y = 360;
-    this.playButton = this.makeButton(GAME_WIDTH / 2 - 110, y, '打出', () => {
+    // T24 左手模式:水平镜像按钮排列(打出/换牌互换左右位置),让惯用手(左手持机、
+    // 拇指多落在屏幕左侧)更容易点到"打出"这个最高频操作。简单实现:按 leftHanded
+    // 直接互换 playButton/redrawButton 的 x,不改变按钮尺寸/样式/其它布局。
+    const playX = this.leftHanded ? GAME_WIDTH / 2 + 110 : GAME_WIDTH / 2 - 110;
+    const redrawX = this.leftHanded ? GAME_WIDTH / 2 - 110 : GAME_WIDTH / 2 + 110;
+
+    this.playButton = this.makeButton(playX, y, '打出', () => {
+      this.vibrateLight();
       this.round.play();
     });
     this.makeButton(GAME_WIDTH / 2, y, '清空', () => {
       this.round.clearSlot();
     });
-    this.redrawButton = this.makeButton(GAME_WIDTH / 2 + 110, y, '换牌', () => {
+    this.redrawButton = this.makeButton(redrawX, y, '换牌', () => {
       this.enterRedrawMode();
     });
 
@@ -400,6 +451,7 @@ export class HandScene extends Phaser.Scene {
 
   private confirmRedraw(): void {
     if (this.markedForRedraw.size === 0) return;
+    this.vibrateLight();
     this.round.redraw([...this.markedForRedraw]);
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();

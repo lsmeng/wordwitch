@@ -5,6 +5,11 @@
  *
  * 无 AudioContext（不支持/被浏览器策略阻止/测试环境 jsdom 无该 API）时静默降级：
  * 所有方法内部 try/catch，绝不抛出、不阻塞调用方。
+ *
+ * T24：接入设置页。setEnabled(sfxOn)/setVolume(volume) 由 RunScene 在启动时（读一次
+ * 已持久化的设置）与 SettingsScene 改动时（实时）调用同步到本单例，playCombo 据此
+ * 决定是否发声 / 用多大增益。本文件不 import src/engine/settings 的类型，只接收裸
+ * boolean/number，避免与设置数据结构强耦合。
  */
 
 const SEMITONE = Math.pow(2, 1 / 12);
@@ -13,6 +18,22 @@ const BASE_FREQ = 440; // A4，连击 0 档基准音
 export class ComboBeeper {
   private ctx: AudioContext | undefined;
   private unavailable = false;
+
+  // T24:全局音效开关 + 音量,由 SettingsScene/RunScene 在设置变更时调用 setEnabled/setVolume
+  // 同步;默认开启、满音量,与 defaultSettings() 保持一致但本文件不 import engine/settings
+  // 具体类型(避免 audio.ts 与设置结构强耦合),只接收裸的 boolean/number。
+  private enabled = true;
+  private volume = 0.8;
+
+  /** 音效总开关(对应 GameSettings.sfxOn)。关闭后 playCombo 直接不发声。 */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+  }
+
+  /** 音量(对应 GameSettings.volume,调用方负责钳制到 0..1;此处仍兜底钳制一次）。 */
+  setVolume(volume: number): void {
+    this.volume = Math.min(1, Math.max(0, volume));
+  }
 
   private getContext(): AudioContext | undefined {
     if (this.unavailable) return undefined;
@@ -38,6 +59,7 @@ export class ComboBeeper {
    */
   playCombo(streakLevel: number): void {
     try {
+      if (!this.enabled || this.volume <= 0) return;
       const ctx = this.getContext();
       if (!ctx) return;
       if (ctx.state === 'suspended') {
@@ -53,8 +75,9 @@ export class ComboBeeper {
 
       const now = ctx.currentTime;
       const duration = 0.18;
+      const peakGain = 0.18 * this.volume;
       gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
       osc.connect(gain);

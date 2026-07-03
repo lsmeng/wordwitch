@@ -1,0 +1,195 @@
+import Phaser from 'phaser';
+import type { GameSettings } from '../engine/settings';
+import { clampVolume } from '../engine/settings';
+import { writeSettings } from '../save/storage';
+import { comboBeeper } from './audio';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+
+/**
+ * 设置页(T24)。一屏开关列表:音效开/关、音量 +/-、震动开/关、左手模式,
+ * 每次改动立即 writeSettings() 持久化 + 同步到 comboBeeper(音效相关项)。
+ * 不持有跨场景状态——settings 由调用方(RunScene)读好后通过 scene data 传入,
+ * onChange 回调把最新 settings 报告给调用方,便于 RunScene/HandScene 同步
+ * leftHanded/vibrationOn(本场景不知道 HandScene 内部布局)。
+ *
+ * 从通关/落败覆盖层或盲注覆盖层用 scene.launch('Settings', { settings, onChange, onBack })
+ * 打开,盖在 RunScene 之上;"返回"按钮调用 onBack()。
+ */
+export class SettingsScene extends Phaser.Scene {
+  private settings!: GameSettings;
+  private onChange?: (s: GameSettings) => void;
+  private onBack?: () => void;
+
+  private volumeText!: Phaser.GameObjects.Text;
+
+  constructor() {
+    super('Settings');
+  }
+
+  create(data: { settings: GameSettings; onChange?: (s: GameSettings) => void; onBack?: () => void }): void {
+    this.settings = { ...data.settings };
+    this.onChange = data.onChange;
+    this.onBack = data.onBack;
+
+    const cx = GAME_WIDTH / 2;
+
+    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
+    this.add
+      .text(cx, 90, '设置', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '28px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+
+    let y = 170;
+    const rowGap = 78;
+
+    this.buildToggleRow(cx, y, '音效', () => this.settings.sfxOn, () => this.toggleSfx());
+    y += rowGap;
+
+    y = this.buildVolumeRow(cx, y);
+    y += rowGap;
+
+    this.buildToggleRow(cx, y, '震动', () => this.settings.vibrationOn, () => this.toggleVibration());
+    y += rowGap;
+
+    this.buildToggleRow(cx, y, '左手模式', () => this.settings.leftHanded, () => this.toggleLeftHanded());
+    y += rowGap;
+
+    this.buildButton(cx, y + 20, '返回', () => {
+      this.scene.stop('Settings');
+      this.onBack?.();
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // 开关行:标题 + 状态文字按钮(点击切换),复用同一套小按钮样式。
+  // ---------------------------------------------------------------------
+
+  private buildToggleRow(
+    cx: number,
+    y: number,
+    label: string,
+    getOn: () => boolean,
+    onToggle: () => void,
+  ): Phaser.GameObjects.Container {
+    const labelText = this.add
+      .text(cx - (GAME_WIDTH - 64) / 2, y, label, {
+        fontFamily: 'monospace',
+        fontSize: '16px',
+        color: '#d4af37',
+      })
+      .setOrigin(0, 0.5);
+
+    const stateBtn = this.buildSmallButton(cx + (GAME_WIDTH - 64) / 2 - 60, y, getOn() ? '开' : '关', () => {
+      onToggle();
+      stateText.setText(getOn() ? '开' : '关');
+    });
+    // buildSmallButton 内部用的文字对象需要在切换后更新;取 container.list[1] 即可。
+    const stateText = stateBtn.list[1] as Phaser.GameObjects.Text;
+
+    return this.add.container(0, 0, [labelText, stateBtn]);
+  }
+
+  private toggleSfx(): void {
+    this.settings = { ...this.settings, sfxOn: !this.settings.sfxOn };
+    this.applyAndPersist();
+  }
+
+  private toggleVibration(): void {
+    this.settings = { ...this.settings, vibrationOn: !this.settings.vibrationOn };
+    this.applyAndPersist();
+  }
+
+  private toggleLeftHanded(): void {
+    this.settings = { ...this.settings, leftHanded: !this.settings.leftHanded };
+    this.applyAndPersist();
+  }
+
+  // ---------------------------------------------------------------------
+  // 音量行:-/+ 按钮,钳制 0..1,步进 0.1。
+  // ---------------------------------------------------------------------
+
+  private buildVolumeRow(cx: number, y: number): number {
+    this.add
+      .text(cx - (GAME_WIDTH - 64) / 2, y, '音量', {
+        fontFamily: 'monospace',
+        fontSize: '16px',
+        color: '#d4af37',
+      })
+      .setOrigin(0, 0.5);
+
+    this.volumeText = this.add
+      .text(cx + 40, y, this.volumeLabel(), {
+        fontFamily: 'monospace',
+        fontSize: '16px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+
+    this.buildSmallButton(cx + 100, y, '-', () => this.changeVolume(-0.1));
+    this.buildSmallButton(cx + 140, y, '+', () => this.changeVolume(0.1));
+
+    return y;
+  }
+
+  private volumeLabel(): string {
+    return `${Math.round(this.settings.volume * 100)}%`;
+  }
+
+  private changeVolume(delta: number): void {
+    this.settings = { ...this.settings, volume: clampVolume(this.settings.volume + delta) };
+    this.volumeText.setText(this.volumeLabel());
+    this.applyAndPersist();
+  }
+
+  // ---------------------------------------------------------------------
+  // 持久化 + 生效:每次改动都立即 writeSettings + 同步 comboBeeper + 通知调用方。
+  // ---------------------------------------------------------------------
+
+  private applyAndPersist(): void {
+    writeSettings(this.settings);
+    comboBeeper.setEnabled(this.settings.sfxOn);
+    comboBeeper.setVolume(this.settings.volume);
+    this.onChange?.(this.settings);
+  }
+
+  // ---------------------------------------------------------------------
+  // 通用小按钮(开关状态 / -+ 步进) + 大按钮(返回),复用 StatsScene 的风格。
+  // ---------------------------------------------------------------------
+
+  private buildSmallButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, 56, 36, COLORS.witch, 0.85)
+      .setStrokeStyle(2, COLORS.parchment)
+      .setInteractive({ useHandCursor: true });
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '16px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x, y, [bg, text]);
+    bg.on('pointerdown', () => onClick());
+    return container;
+  }
+
+  private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, 200, 48, COLORS.witch, 0.85)
+      .setStrokeStyle(2, COLORS.parchment)
+      .setInteractive({ useHandCursor: true });
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '16px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x, y, [bg, text]);
+    bg.on('pointerdown', () => onClick());
+    return container;
+  }
+}

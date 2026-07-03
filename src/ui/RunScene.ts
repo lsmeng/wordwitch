@@ -9,8 +9,10 @@ import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
 import { emptyMeta, recordRun } from '../engine/meta';
-import { readMeta, writeMeta } from '../save/storage';
+import { defaultSettings, type GameSettings } from '../engine/settings';
+import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { getDict } from './dictHolder';
+import { comboBeeper } from './audio';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
 
 /** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
@@ -71,6 +73,14 @@ export class RunScene extends Phaser.Scene {
   private tutorial?: TutorialState;
 
   /**
+   * T24 用户设置(音效/音量/震动/左手模式)。RunScene 是唯一常驻场景,负责在 create()
+   * 时读一次已持久化的设置(readSettings() 为 null 时用 defaultSettings() 起步)、
+   * 同步到 comboBeeper,并把当前 settings 透传给 Hand/Settings 子场景;
+   * SettingsScene 改动后通过 onSettingsChange 回调把最新值报回这里。
+   */
+  private settings: GameSettings = defaultSettings();
+
+  /**
    * 当前关卡的目标分——Round 未对外暴露 config,只在这里用与 Run.chooseBlind 相同的公式
    * (baseTarget × targetMult)重算一份,仅用于 HandScene HUD 只读展示,不影响任何判定逻辑
    * (判定仍完全在 Round 内部用其私有 config 完成)。
@@ -87,6 +97,10 @@ export class RunScene extends Phaser.Scene {
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
+
+    this.settings = readSettings() ?? defaultSettings();
+    comboBeeper.setEnabled(this.settings.sfxOn);
+    comboBeeper.setVolume(this.settings.volume);
 
     this.bus = makeEventBus();
     this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus);
@@ -186,6 +200,11 @@ export class RunScene extends Phaser.Scene {
       children.push(btn);
     });
 
+    const settingsBtn = this.makeBigButton(cx, cy + 60 + this.run.blindOptions.length * 90, '设置', () => {
+      this.openSettings();
+    });
+    children.push(settingsBtn);
+
     this.blindOverlay = this.add.container(0, 0, children);
   }
 
@@ -231,6 +250,8 @@ export class RunScene extends Phaser.Scene {
       targetScore: this.pendingTargetScore,
       tutorial: this.tutorial,
       onTutorialChange: (s: TutorialState) => this.onTutorialChange(s),
+      settings: this.settings,
+      onOpenSettings: () => this.openSettings(),
     });
     this.scene.bringToTop('Hand');
   }
@@ -298,8 +319,11 @@ export class RunScene extends Phaser.Scene {
     const statsBtn = this.makeBigButton(cx, cy + 164, '统计', () => {
       this.openStats();
     });
+    const settingsBtn = this.makeBigButton(cx, cy + 238, '设置', () => {
+      this.openSettings();
+    });
 
-    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn, statsBtn]);
+    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn, statsBtn, settingsBtn]);
   }
 
   /** 从通关/落败覆盖层打开 StatsScene(T19 收尾);meta 已在 onRunEnd 时写入,这里重读展示。 */
@@ -310,6 +334,24 @@ export class RunScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Stats');
+  }
+
+  /**
+   * 打开设置页(T24)。可从通关/落败覆盖层,也可从 HandScene 局内(见 launchHand 传入的
+   * onOpenSettings)打开——两处共用同一份 this.settings,SettingsScene 改动后通过
+   * onChange 回调把最新值写回这里并立即同步到 comboBeeper(HandScene 侧的
+   * vibrationOn/leftHanded 由 HandScene 自己在下次 create()/轮询时读 this.run 传入的
+   * settings 快照,局内即时生效的仅音效/音量,因为那是全局单例状态)。
+   */
+  private openSettings(): void {
+    this.scene.launch('Settings', {
+      settings: this.settings,
+      onChange: (s: GameSettings) => {
+        this.settings = s;
+      },
+      onBack: () => this.scene.bringToTop('Run'),
+    });
+    this.scene.bringToTop('Settings');
   }
 
   private clearEndOverlay(): void {

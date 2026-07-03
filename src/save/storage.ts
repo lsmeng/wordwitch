@@ -11,9 +11,11 @@
  */
 import { SAVE_VERSION, type SaveData } from '../engine/save';
 import { META_VERSION, type MetaProgress } from '../engine/meta';
+import { SETTINGS_VERSION, type GameSettings } from '../engine/settings';
 
 const KEY = 'wordwitch.save.v1';
 const META_KEY = 'wordwitch.meta.v1';
+const SETTINGS_KEY = 'wordwitch.settings.v1';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -82,4 +84,31 @@ export function clearMeta(): void {
 
 export function hasMeta(): boolean {
   return getStorage().getItem(META_KEY) !== null;
+}
+
+// ---- 用户设置(音效/音量/震动/左手模式,T24)。与存档/元进度分开存,KEY 不同。 ----
+
+export function writeSettings(s: GameSettings): void {
+  getStorage().setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
+/** 解析 + version 校验;JSON 损坏或 version 不符时视为无设置,返回 null(不抛)。 */
+export function readSettings(): GameSettings | null {
+  try {
+    const raw = getStorage().getItem(SETTINGS_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as GameSettings;
+    if (!parsed || parsed.version !== SETTINGS_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSettings(): void {
+  getStorage().removeItem(SETTINGS_KEY);
+}
+
+export function hasSettings(): boolean {
+  return getStorage().getItem(SETTINGS_KEY) !== null;
 }
