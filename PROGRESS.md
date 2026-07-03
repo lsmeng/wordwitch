@@ -75,6 +75,33 @@
 - **数值全是 [平衡] 占位**(关卡目标 60→…、盲注倍率、商店价格),待 Phase 5 平衡模拟器压测。
 - Phase 6 待办(记此,免遗漏):① 选中牌视觉抬出手牌;② 爆分演出/连击音阶;③ 附魔牌面变体。
 
+## Phase 4 — 内容填充
+
+- T15 遗物 R11-R40 · DONE(commit 87da5b9)· 总控写规格 + 5 新谓词,6 个 Haiku 批次并行实现 30 个 onScore 遗物,
+  总控统一注册 index.ts(id 全唯一 40 条)。全仓 370 绿。
+  [并行事故] 有 Haiku 批次误删总控未提交的 predicatesExtra.test.ts / docs 表(共享工作区疑似跑了 git clean/checkout),已恢复。
+  [教训] 批量子代理必须显式禁跑任何 git 命令(后续 T16/17/18 prompt 已加此硬规);共享工作区并行写有风险,index.ts 由总控独写。
+- T17 Boss 规则 · DONE(commit beef268)· boss.ts B1-B6(禁S/元音0分/最短5/手牌-3/换牌-2/禁重复);
+  round.ts 接 extraLegal + tileScore + modifyConfig(preview/play 同口径);run.ts Boss关 rng.pick + currentBoss。+17 测试。
+  [已知·测试脆弱] BOSS_RULES 顺序被 runStructure 固定种子7 耦合(idx0=B2/idx5=B5 不阻断);长期修复建后台任务 task_09143f49。
+  [遗留] Boss UI 提示(HandScene 显示当前 debuff)未做,留 Phase 6。
+- T18 存档 · DONE(commit b6cc14b)· rng.makeRngFromState(精确恢复,往返抽查一致);Run.serialize/deserialize
+  (owned/boss 存 id、rng 存 state);src/save/storage.ts localStorage 封装(损坏/版本不符→null)。+8 测试。
+  [决策] playing 恢复 MVP 降级为 blind 重打该关(保留关号/钱/遗物/牌库);round 快照留 stretch;卷轴暂未入存档。
+  [决策] Run 加内部 skipInitialBlindEmit 参数避免恢复误发 level0 blind(5 处既有调用不变)。
+- T16 卷轴+稀有字母被动 · DONE(commit d15f546)· scroll.ts S01-S12 + Round 9 个支撑方法(pending 倍率/平加、
+  skipDictNext、peekTop、reshuffleHand、addPlays/Redraws、replace/enchant/duplicate/removeTile;preview/play 同口径);
+  rareLetters.ts Q/Z/X/J 被动接入 computeScore;run.ts 卷轴库存(cap3)+ useScroll。tiles.ts 加 Deck.peekTop。+54 测试。
+  [决策] 稀有字母被动 MVP onScore 版(计划书的 Z累积/X邻牌换分/J随机附魔 留 Phase 6);卷轴/稀有被动 UI 未接。
+
+## Phase 4 总结(内容填充完成)
+
+- 完成 T15-T18:首发 40 遗物、12 卷轴、4 稀有字母被动、6 Boss 规则、存档/读档。
+- 全仓 449 单测绿(24 文件);lint/build 绿;引擎层无 phaser/Math.random。
+- 引擎内容已完备,但若干 UI 未接:卷轴使用界面、Boss debuff 提示、自动存档接入 —— 归入 Phase 6/收尾。
+- 数值仍全为 [平衡] 占位,待 Phase 5 T20 平衡模拟器压测。
+- [流程改进] 并行子代理硬性禁 git;共享工作区批量写时,注册表/汇总文件由总控独写,子代理只产独立文件 + 独立测试文件。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。

@@ -44,14 +44,17 @@
 
 ## Phase 4 — 内容填充
 
-- [ ] T15 补 R11-R40 规格(总控写进 docs/relics.md)→ content 分批实现
+- [x] T15 补 R11-R40 规格(总控写进 docs/relics.md)→ content 分批实现
       代理: 总控写规格 + content 实现 | 验收: 每遗物 2+ 单测;npm test 绿
-- [ ] T16 12 个卷轴(消耗品)+ 4 个稀有字母被动(Q/Z/X/J)
+- [x] T16 12 个卷轴(消耗品)+ 4 个稀有字母被动(Q/Z/X/J)
       代理: content 实现 + builder 审稀有字母交互边界 | 验收: 各 2+ 单测
-- [ ] T17 6 条 Boss 规则(debuff)+ Boss UI 提示
+      注:稀有字母被动为 MVP onScore 版(Z累积/X邻换/J随机 完整版留 Phase 6);卷轴/稀有被动 UI 未接(引擎完备)
+- [x] T17 6 条 Boss 规则(debuff)+ Boss UI 提示
       代理: builder | 验收: Boss 规则作为可测谓词/修饰器,单测覆盖每条规则生效
-- [ ] T18 存档/读档、局中退出恢复(localStorage)
+      注:引擎 + Run.currentBoss 完成;Boss UI 提示(HandScene 显示 debuff)留 Phase 6
+- [x] T18 存档/读档、局中退出恢复(localStorage)
       代理: builder | 验收: 序列化/反序列化 run 状态往返单测;含 rng.state 恢复
+      注:MVP 关边界存档(playing 恢复降级为重打该关);卷轴暂未入存档;自动存档 UI 接入留后续
 
 ## Phase 5 — 元进度 + 平衡
 
