@@ -81,7 +81,41 @@ export function aggregateScoreMods(
 | R09 rainbow | Rainbow 全彩 | uncommon | onScore | 若词内字母全不重复(uniqueLetters==len),multAdd +1.5 |
 | R10 double-u | Double-U 双生 U | common | onScore | 词中每个 U,multAdd +0.5 |
 
-## 其余 30 个(Week 4,R11–R40)—— 待 Opus 补规格后由 content 批量实现
+## 其余 30 个(Week 4,R11–R40)—— 已实现
 
-占位:元音/辅音/长度/首末字母/重复字母/回文/经济类的组合变体。补规格时严格沿用上表列格式,
-每个遗物的条件必须是可由 predicates.ts 判定的字符串谓词。
+> 全部 onScore 型,条件用 predicates.ts 谓词(新增 endsWith / isStrictlyAscending /
+> firstEqualsLast / maxSameLetterCount / hasAdjacentVowels)。效果只用 flatBonus / multAdd / multTimes。
+> 聚合:relicFlatBonus = Σflat;relicMult = (1+ΣmultAdd) × Πmult。数值 [平衡] 占位,待 T20 模拟器压测。
+
+| id | 名 | 稀有 | 效果(onScore) |
+|---|---|---|---|
+| R11 e-hoarder | E Hoarder 囤E者 | common | 每个 E,flatBonus += 4×个数 |
+| R12 long-tail | Long Tail 长尾 | uncommon | 词长≥6,multAdd += 0.5×(len−5) |
+| R13 consonant-chain | Consonant Chain 辅音链 | uncommon | 全辅音,multTimes ×2.5 |
+| R14 vowel-choir | Vowel Choir 元音合唱 | rare | 全元音(len≥1),multTimes ×4 |
+| R15 double-hex | Double Hex 双字诅咒 | common | countPairs≥1,flatBonus +12 |
+| R16 z-master | Z Master 之字大师 | uncommon | 含 Z:multTimes ×2 且 multAdd += 0.5×Z数 |
+| R17 q-conjurer | Q Conjurer Q法师 | rare | 含 Q,flatBonus +25 |
+| R18 plural-sage | Plural Sage 复数贤者 | common | 以 S 结尾,flatBonus +10 |
+| R19 alpha-walker | Alphabet Walker 字母行者 | rare | 字母严格升序(len≥2),multTimes ×3 |
+| R20 seven-seal | Seven Seal 七封印 | uncommon | 词长==7,multTimes ×2 且 flatBonus +30 |
+| R21 tiny-titan | Tiny Titan 微巨人 | uncommon | 词长==3,multTimes ×1.5 |
+| R22 vowel-tax | Vowel Tax 元音税 | common | flatBonus += 3×辅音数 |
+| R23 half-mirror | Half Mirror 半镜 | rare | 首字母==末字母,multTimes ×2 |
+| R24 gilded-tongue | Gilded Tongue 镀金舌 | uncommon | ctx.tiles baseScore 之和≥15,multAdd +2 |
+| R25 streak-rider | Streak Rider 连击骑士 | uncommon | multAdd += 0.5×本关已打词数 |
+| R26 virgin-word | Virgin Word 初见词 | common | 本局未打出过该词,flatBonus +8 |
+| R27 echo-glutton | Echo Glutton 回声饕餮 | uncommon | 本局已打出过该词,multTimes ×2 |
+| R28 triple-threat | Triple Threat 三连威胁 | rare | 某字母≥3次,multTimes ×2.5 |
+| R29 yin-yang | Yin-Yang 阴阳调和 | uncommon | 元音数==辅音数(len≥2),multTimes ×2 |
+| R30 vowel-flood | Vowel Flood 元音潮 | common | 元音>辅音,multAdd +1.5 |
+| R31 consonant-storm | Consonant Storm 辅音暴 | common | 辅音 > 2×元音,multAdd +1.5 |
+| R32 twin-twins | Twin Twins 双生双 | rare | countPairs≥2,multTimes ×3 |
+| R33 hoarders-eye | Hoarder's Eye 囤积之眼 | common | uniqueLetterCount≤3 且 len≥3,flatBonus +18 |
+| R34 tome-weight | Tome Weight 卷册之重 | uncommon | flatBonus += 2×len |
+| R35 diphthong | Diphthong 双元音 | common | 含相邻两元音,multAdd +1 |
+| R36 x-marks | X Marks X标记 | uncommon | 含 X,multTimes ×2 且 flatBonus +15 |
+| R37 j-joker | J Joker J弄臣 | uncommon | 含 J,multAdd +2 |
+| R38 grand-word | Grand Word 宏词 | rare | 词长≥8,multTimes ×4 |
+| R39 minimalist | Minimalist 极简主义 | rare | 词长≤4 且字母不重复,multTimes ×2.5 |
+| R40 witch-favor | Witch's Favor 女巫恩宠 | rare | 无条件 multAdd +1 |

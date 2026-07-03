@@ -9,6 +9,36 @@ import shortSpell from './R07_shortSpell';
 import twinLetter from './R08_twinLetter';
 import rainbow from './R09_rainbow';
 import doubleU from './R10_doubleU';
+import eHoarder from './R11_eHoarder';
+import longTail from './R12_longTail';
+import consonantChain from './R13_consonantChain';
+import vowelChoir from './R14_vowelChoir';
+import doubleHex from './R15_doubleHex';
+import zMaster from './R16_zMaster';
+import qConjurer from './R17_qConjurer';
+import pluralSage from './R18_pluralSage';
+import alphaWalker from './R19_alphaWalker';
+import sevenSeal from './R20_sevenSeal';
+import tinyTitan from './R21_tinyTitan';
+import vowelTax from './R22_vowelTax';
+import halfMirror from './R23_halfMirror';
+import gildedTongue from './R24_gildedTongue';
+import streakRider from './R25_streakRider';
+import virginWord from './R26_virginWord';
+import echoGlutton from './R27_echoGlutton';
+import tripleThreat from './R28_tripleThreat';
+import yinYang from './R29_yinYang';
+import vowelFlood from './R30_vowelFlood';
+import consonantStorm from './R31_consonantStorm';
+import twinTwins from './R32_twinTwins';
+import hoardersEye from './R33_hoardersEye';
+import tomeWeight from './R34_tomeWeight';
+import diphthong from './R35_diphthong';
+import xMarks from './R36_xMarks';
+import jJoker from './R37_jJoker';
+import grandWord from './R38_grandWord';
+import minimalist from './R39_minimalist';
+import witchFavor from './R40_witchFavor';
 
 export type { Relic, ScoreContext, ScoreMod, DrawContext, DiscardContext, ShopContext, WordCheckContext, ScoredTile, Rarity } from './types';
 export * as predicates from './predicates';
@@ -25,6 +55,36 @@ export const RELICS: Record<string, Relic> = {
   [twinLetter.id]: twinLetter,
   [rainbow.id]: rainbow,
   [doubleU.id]: doubleU,
+  [eHoarder.id]: eHoarder,
+  [longTail.id]: longTail,
+  [consonantChain.id]: consonantChain,
+  [vowelChoir.id]: vowelChoir,
+  [doubleHex.id]: doubleHex,
+  [zMaster.id]: zMaster,
+  [qConjurer.id]: qConjurer,
+  [pluralSage.id]: pluralSage,
+  [alphaWalker.id]: alphaWalker,
+  [sevenSeal.id]: sevenSeal,
+  [tinyTitan.id]: tinyTitan,
+  [vowelTax.id]: vowelTax,
+  [halfMirror.id]: halfMirror,
+  [gildedTongue.id]: gildedTongue,
+  [streakRider.id]: streakRider,
+  [virginWord.id]: virginWord,
+  [echoGlutton.id]: echoGlutton,
+  [tripleThreat.id]: tripleThreat,
+  [yinYang.id]: yinYang,
+  [vowelFlood.id]: vowelFlood,
+  [consonantStorm.id]: consonantStorm,
+  [twinTwins.id]: twinTwins,
+  [hoardersEye.id]: hoardersEye,
+  [tomeWeight.id]: tomeWeight,
+  [diphthong.id]: diphthong,
+  [xMarks.id]: xMarks,
+  [jJoker.id]: jJoker,
+  [grandWord.id]: grandWord,
+  [minimalist.id]: minimalist,
+  [witchFavor.id]: witchFavor,
 };
 
 /**

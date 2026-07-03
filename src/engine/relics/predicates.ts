@@ -83,3 +83,48 @@ export function isPrefixOrSuffixOf(word: string, otherWord: string): boolean {
   const other = otherWord.toUpperCase();
   return other.startsWith(upper) || other.endsWith(upper);
 }
+
+/** 单词是否以指定字母结尾(忽略大小写)。空串 false。 */
+export function endsWith(word: string, ch: string): boolean {
+  if (word.length === 0) return false;
+  return word[word.length - 1].toUpperCase() === ch.toUpperCase();
+}
+
+/**
+ * 字母是否严格字母序升序(每个字母严格大于前一个,即天然无重复)。
+ * 例:'ABC'→true,'ACE'→true,'AAB'→false(有相等),'CAT'→false。长度 ≤1 视为 true。
+ */
+export function isStrictlyAscending(word: string): boolean {
+  const u = word.toUpperCase();
+  for (let i = 1; i < u.length; i++) {
+    if (u[i] <= u[i - 1]) return false;
+  }
+  return true;
+}
+
+/** 首字母是否等于末字母(忽略大小写)。长度 <2 视为 false(需两个不同位置)。 */
+export function firstEqualsLast(word: string): boolean {
+  if (word.length < 2) return false;
+  return word[0].toUpperCase() === word[word.length - 1].toUpperCase();
+}
+
+/** 出现次数最多的那个字母的出现次数(忽略大小写)。空串 0。 */
+export function maxSameLetterCount(word: string): number {
+  const counts = new Map<string, number>();
+  let max = 0;
+  for (const ch of word.toUpperCase()) {
+    const n = (counts.get(ch) ?? 0) + 1;
+    counts.set(ch, n);
+    if (n > max) max = n;
+  }
+  return max;
+}
+
+/** 是否存在相邻两个元音(如 'QUEUE'、'OA')。 */
+export function hasAdjacentVowels(word: string): boolean {
+  const u = word.toUpperCase();
+  for (let i = 1; i < u.length; i++) {
+    if (VOWELS.has(u[i]) && VOWELS.has(u[i - 1])) return true;
+  }
+  return false;
+}
