@@ -4,6 +4,8 @@ import type { EventBus } from '../engine/events';
 import { Shop, RELIC_PRICE, ENCHANT_PRICE, RARE_LETTER_PRICE } from '../engine/shop';
 import type { EnchantId } from '../engine/enchants';
 import type { Tile } from '../engine/tiles';
+import { advanceTutorial, stepText } from '../engine/tutorial';
+import type { TutorialState } from '../engine/tutorial';
 import { GAME_WIDTH, COLORS } from './constants';
 
 /**
@@ -24,20 +26,38 @@ export class ShopScene extends Phaser.Scene {
   private root!: Phaser.GameObjects.Container;
   private pendingEnchant?: EnchantId;
 
+  // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
+  private tutorial?: TutorialState;
+  private onTutorialChange?: (s: TutorialState) => void;
+  private tutorialOverlay?: Phaser.GameObjects.Container;
+
   constructor() {
     super('Shop');
   }
 
-  create(data: { run: Run; bus?: EventBus; shop: Shop }): void {
+  create(data: {
+    run: Run;
+    bus?: EventBus;
+    shop: Shop;
+    tutorial?: TutorialState;
+    onTutorialChange?: (s: TutorialState) => void;
+  }): void {
     this.run = data.run;
     this.shop = data.shop;
     this.pendingEnchant = undefined;
+    this.onTutorialChange = data.onTutorialChange;
+
+    // 进入商店 → shopEntered 事件推进引导(redraw 步骤会被直接带到 shop;
+    // shop 步骤自身重复进店会保持 shop 并重新展示提示)。
+    this.tutorial = data.tutorial ? advanceTutorial(data.tutorial, 'shopEntered') : undefined;
+    if (this.tutorial) this.onTutorialChange?.(this.tutorial);
 
     this.root = this.add.container(0, 0);
     this.refresh();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pendingEnchant = undefined;
+      this.tutorialOverlay = undefined;
     });
   }
 
@@ -99,6 +119,52 @@ export class ShopScene extends Phaser.Scene {
     this.buildButton(GAME_WIDTH - 16 - 140, y, '继续 →', 140, 36, () => {
       this.run.leaveShop();
     }, true);
+
+    this.renderTutorialOverlay();
+  }
+
+  // ---------------------------------------------------------------------
+  // T21 新手引导浮层:shop 步骤时画同款提示(半透明底 + 文字 + "知道了"关闭按钮)。
+  // refresh() 每次整页重绘都会重新调用本方法,浮层始终叠在最上层。
+  // ---------------------------------------------------------------------
+
+  private renderTutorialOverlay(): void {
+    this.tutorialOverlay?.destroy(true);
+    this.tutorialOverlay = undefined;
+
+    const t = this.tutorial;
+    if (!t || !t.active || t.step !== 'shop') return;
+
+    const cx = GAME_WIDTH / 2;
+    const cy = 90;
+    const w = GAME_WIDTH - 32;
+    const h = 64;
+
+    const bg = this.add.rectangle(cx, cy, w, h, 0x000000, 0.78).setStrokeStyle(2, COLORS.slotHighlight);
+    const text = this.add
+      .text(cx - w / 2 + 12, cy, stepText(t.step), {
+        fontFamily: 'Georgia, serif',
+        fontSize: '13px',
+        color: '#e8d5a3',
+        wordWrap: { width: w - 100 },
+      })
+      .setOrigin(0, 0.5);
+
+    // buildButton 内部已把按钮 container 加入 this.root——这里不再重复添加,
+    // 只把 bg/text 归入一个新 container 便于统一 destroy,dismissBtn 单独持有。
+    this.tutorialOverlay = this.add.container(0, 0, [bg, text]);
+
+    this.buildButton(cx + w / 2 - 92, cy - 14, '知道了', 80, 28, () => {
+      this.dismissTutorial();
+    });
+  }
+
+  private dismissTutorial(): void {
+    if (!this.tutorial) return;
+    const next = advanceTutorial(this.tutorial, 'dismiss');
+    this.tutorial = next;
+    this.onTutorialChange?.(next);
+    this.renderTutorialOverlay();
   }
 
   // ---------------------------------------------------------------------

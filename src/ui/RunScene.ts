@@ -6,11 +6,38 @@ import type { BlindKind } from '../engine/run';
 import { Shop } from '../engine/shop';
 import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
+import { startTutorial } from '../engine/tutorial';
+import type { TutorialState } from '../engine/tutorial';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
 
 /** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
 const RUN_SEED = 12345;
+
+/**
+ * T21 新手引导专用 localStorage key(独立于 src/save/storage.ts,那个文件正被并行任务改动,
+ * 本任务不 import/不改它,直接读写这一个 key)。值为 'true' 表示已看过引导,不再显示。
+ * 所有读写都包 try/catch——localStorage 在部分环境(SSR/隐私模式/Node 测试)下可能抛异常或不可用。
+ */
+const TUTORIAL_SEEN_KEY = 'wordwitch.tutorialSeen';
+
+function hasSeenTutorial(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(TUTORIAL_SEEN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function markTutorialSeen(): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(TUTORIAL_SEEN_KEY, 'true');
+  } catch {
+    // 忽略——引导只是体验优化,存储失败不影响正常玩法。
+  }
+}
 
 /**
  * 流程控制器(docs/shop.md 第七节唯一真源)。持有 bus + Run,按 run.status 驱动
@@ -27,6 +54,12 @@ export class RunScene extends Phaser.Scene {
   private unsubRunEnd?: () => void;
 
   /**
+   * T21 新手引导:仅当本机从未看过引导(localStorage 'wordwitch.tutorialSeen' 未置 'true')时启用。
+   * 未启用时 tutorial 为 undefined,一路透传 undefined 给子场景,子场景据此完全不绘制浮层。
+   */
+  private tutorial?: TutorialState;
+
+  /**
    * 当前关卡的目标分——Round 未对外暴露 config,只在这里用与 Run.chooseBlind 相同的公式
    * (baseTarget × targetMult)重算一份,仅用于 HandScene HUD 只读展示,不影响任何判定逻辑
    * (判定仍完全在 Round 内部用其私有 config 完成)。
@@ -40,6 +73,7 @@ export class RunScene extends Phaser.Scene {
   create(): void {
     this.blindOverlay = undefined;
     this.endOverlay = undefined;
+    this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
 
     this.bus = makeEventBus();
     this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus);
@@ -155,15 +189,38 @@ export class RunScene extends Phaser.Scene {
   // ---------------------------------------------------------------------
 
   private launchHand(): void {
-    this.scene.launch('Hand', { run: this.run, bus: this.bus, targetScore: this.pendingTargetScore });
+    this.scene.launch('Hand', {
+      run: this.run,
+      bus: this.bus,
+      targetScore: this.pendingTargetScore,
+      tutorial: this.tutorial,
+      onTutorialChange: (s: TutorialState) => this.onTutorialChange(s),
+    });
     this.scene.bringToTop('Hand');
   }
 
   private launchShop(): void {
     this.scene.stop('Hand');
     const shop = new Shop(this.run, makeRng(this.deriveShopSeed()));
-    this.scene.launch('Shop', { run: this.run, bus: this.bus, shop });
+    this.scene.launch('Shop', {
+      run: this.run,
+      bus: this.bus,
+      shop,
+      tutorial: this.tutorial,
+      onTutorialChange: (s: TutorialState) => this.onTutorialChange(s),
+    });
     this.scene.bringToTop('Shop');
+  }
+
+  /**
+   * 子场景(Hand/Shop)推进/关闭引导后回调此处,RunScene 统一持有最新 state,
+   * 保证跨场景切换(Hand→Shop)时引导进度不丢;跑到 done 时写入 localStorage,今后不再启用。
+   */
+  private onTutorialChange(next: TutorialState): void {
+    this.tutorial = next;
+    if (next.step === 'done') {
+      markTutorialSeen();
+    }
   }
 
   private deriveShopSeed(): number {

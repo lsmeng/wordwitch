@@ -6,6 +6,8 @@ import { makeEventBus } from '../engine/events';
 import type { EventBus } from '../engine/events';
 import { Round } from '../engine/round';
 import type { Run } from '../engine/run';
+import { advanceTutorial, stepText } from '../engine/tutorial';
+import type { TutorialState } from '../engine/tutorial';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS } from './constants';
 
@@ -73,17 +75,31 @@ export class HandScene extends Phaser.Scene {
   private redrawMode = false;
   private markedForRedraw = new Set<string>();
 
+  // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
+  private tutorial?: TutorialState;
+  private onTutorialChange?: (s: TutorialState) => void;
+  private tutorialOverlay?: Phaser.GameObjects.Container;
+
   constructor() {
     super('Hand');
   }
 
-  create(data: { run?: Run; bus?: EventBus; targetScore?: number }): void {
+  create(data: {
+    run?: Run;
+    bus?: EventBus;
+    targetScore?: number;
+    tutorial?: TutorialState;
+    onTutorialChange?: (s: TutorialState) => void;
+  }): void {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
     this.overlayContainer = undefined;
+    this.tutorialOverlay = undefined;
 
     this.run = data?.run;
     this.standalone = !this.run;
+    this.tutorial = data?.tutorial;
+    this.onTutorialChange = data?.onTutorialChange;
 
     if (this.run) {
       // 正式流程:round 已由 RunScene/Run.chooseBlind 建好,直接复用;bus 也复用 RunScene 的。
@@ -114,11 +130,15 @@ export class HandScene extends Phaser.Scene {
     this.buildPreviewBar();
     this.buildButtons();
     this.buildHandArea();
+    this.renderTutorialOverlay();
 
     const unsubs = [
       this.bus.on('onDraw', () => this.renderHand()),
       this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload)),
-      this.bus.on('onScore', (payload) => this.animateScore(payload.score)),
+      this.bus.on('onScore', (payload) => {
+        this.animateScore(payload.score);
+        this.advanceTutorialBy('wordPlayed');
+      }),
       this.bus.on('onRoundEnd', (payload) => this.showRoundEnd(payload.won, payload.totalScore, payload.target)),
     ];
 
@@ -228,6 +248,50 @@ export class HandScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------
+  // T21 新手引导浮层(预览条上方,y≈300 的预览条上沿约 278,浮层置于 y≈250)。
+  // 半透明底 + 文字 + "知道了"关闭按钮;仅第一局(tutorial !== undefined)且
+  // active 时展示;done 步骤或 tutorial 未启用时不绘制任何东西。
+  // ---------------------------------------------------------------------
+
+  private renderTutorialOverlay(): void {
+    this.tutorialOverlay?.destroy(true);
+    this.tutorialOverlay = undefined;
+
+    const t = this.tutorial;
+    if (!t || !t.active || t.step === 'done') return;
+
+    const cx = GAME_WIDTH / 2;
+    const cy = 250;
+    const w = GAME_WIDTH - 32;
+    const h = 64;
+
+    const bg = this.add.rectangle(cx, cy, w, h, 0x000000, 0.72).setStrokeStyle(2, COLORS.slotHighlight);
+    const text = this.add
+      .text(cx - w / 2 + 12, cy, stepText(t.step), {
+        fontFamily: 'Georgia, serif',
+        fontSize: '13px',
+        color: '#e8d5a3',
+        wordWrap: { width: w - 100 },
+      })
+      .setOrigin(0, 0.5);
+
+    const dismissBtn = this.makeButton(cx + w / 2 - 46, cy, '知道了', () => {
+      this.advanceTutorialBy('dismiss');
+    });
+
+    this.tutorialOverlay = this.add.container(0, 0, [bg, text, dismissBtn]);
+  }
+
+  /** 推进引导状态机、通知 RunScene(跨场景持久化)、重画本场景的浮层。 */
+  private advanceTutorialBy(ev: 'wordPlayed' | 'redrawUsed' | 'dismiss'): void {
+    if (!this.tutorial) return;
+    const next = advanceTutorial(this.tutorial, ev);
+    this.tutorial = next;
+    this.onTutorialChange?.(next);
+    this.renderTutorialOverlay();
+  }
+
+  // ---------------------------------------------------------------------
   // 操作按钮 (y≈360)
   // ---------------------------------------------------------------------
 
@@ -309,6 +373,7 @@ export class HandScene extends Phaser.Scene {
     this.markedForRedraw = new Set<string>();
     this.confirmRedrawButton.setVisible(false);
     this.refreshButtonStates();
+    this.advanceTutorialBy('redrawUsed');
   }
 
   private toggleMark(tileId: string): void {
