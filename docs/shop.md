@@ -77,4 +77,33 @@ class Shop {
 - shop:offering 有 3 个不重复且非 owned 的遗物;buyRelic 扣钱+加 owned+移除本店+钱不够返 false;reroll 扣钱+涨价+换遗物;buyEnchant 施加成功并扣钱;buyRareLetter 加牌+扣钱。
 - round 集成:owned 含 R01(元音风暴)时,含元音的词得分比无遗物高出 flatBonus;silver 牌使 relicMult+0.5;gold 牌使 onScore.goldEarned=2×张数;preview 与 play 一致。
 - run:gold 经 onScore 进 money;每关 Round 拿到 owned 与共享 playedWordsThisRun。
-- 全部走既有门禁,不破坏既有 158 测试。
+- 全部走既有门禁,不破坏既有测试。
+
+## 七、UI 流程编排(T12-ui)
+
+目标:UI 能完整走通一局 8 关(play→win→shop→下一关…→通关/落败)。
+
+**流程控制器**:新建 `src/ui/RunScene.ts`(或在 main.ts 起一个轻量控制器)统一持有:
+- 一个 `bus = makeEventBus()`、一个 `run = new Run(seed, makeStartingDeck(), getDict(), bus)`。
+- 按 run.status 驱动子场景切换,scene data 传 `{ run, bus, shop? }`。
+
+**每关时序**(Run 状态机:blind → playing → shop → (下一关 blind | won/lost)):
+1. `blind`:显示三选一盲注覆盖层(用 `run.blindOptions`,3 个按钮 risky/safe/skip),点击 → `run.chooseBlind(kind)`。
+   - skip:Run 直接进下一关的 blind(拿钱),重新显示盲注。
+   - risky/safe:Run 建好该关 Round(`run.round`),进入 `playing` → 启动/刷新 HandScene。
+2. `playing`:HandScene 改为**从 scene data 取 `run`/`bus`**,渲染 `run.round`(不再自建 Round/bus/deck/config)。
+   - onRoundEnd 后读 `run.status`:`shop` → 启动 ShopScene;`lost` → 显示整局失败覆盖层(重开按钮 → 新 Run)。
+3. `shop`:ShopScene(第五节)。构造 `shop = new Shop(run, makeRng(派生seed))`。"继续"→ `run.leaveShop()`:
+   - 若 `run.status==='won'`(通关最后一关)→ 显示通关覆盖层。
+   - 否则进入下一关 → 回到 blind(第 1 步)。
+
+**HandScene 改造要点**(保持既有布局/交互不破坏):
+- 构造 Round/bus/deck/config 的逻辑移除,改从 `this.scene.settings.data.run` 拿 `run`,用 `run.round!` 和 `run.currentLevel`(targetScore 用关卡表)。
+- HUD 额外显示:第几关 / 金钱 / owned 遗物数(可简略)。
+- "再来一局"覆盖层行为改为交给 RunScene(HandScene 只发出结束,不自己 restart 整局)。
+- 独立测试/占位路径若依赖旧自建 Round,可保留一个 `data.run` 缺省兜底(仅开发用),但正式流程一律走 RunScene。
+
+**验收(可判定项,不靠截图)**:
+- `npm run build` 通过、无类型错误;`npm run lint` 通过;既有 213 引擎测试不回归。
+- ShopScene / RunScene 注册到 Phaser 且 create() 不抛错(可加一个轻量冒烟:实例化场景类不报错;或 headless 断言场景 key 存在)。
+- 审美与手感留人工 playtest(Phase 3 结束我会亲自在手机浏览器走一遍)。

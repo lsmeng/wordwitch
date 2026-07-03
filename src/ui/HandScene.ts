@@ -5,6 +5,7 @@ import { makeRng } from '../engine/rng';
 import { makeEventBus } from '../engine/events';
 import type { EventBus } from '../engine/events';
 import { Round } from '../engine/round';
+import type { Run } from '../engine/run';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS } from './constants';
 
@@ -12,26 +13,41 @@ const TILE_W = 62;
 const TILE_H = 82;
 const TILE_RADIUS = 10;
 
-const ROUND_CONFIG = {
+/** 独立开发兜底路径专用(无 RunScene 传入 run 时)。正式流程一律经 RunScene 传 run。 */
+const DEV_FALLBACK_ROUND_CONFIG = {
   targetScore: 60,
   maxPlays: 4,
   maxRedraws: 3,
   handSize: 10,
 };
-
-const RNG_SEED = 12345;
+const DEV_FALLBACK_SEED = 12345;
 
 /**
  * Hand 场景:Round 的薄视图。只调用 Round 方法 + 订阅 EventBus 事件,不复制引擎状态。
  * 严格按 docs/ui-hand.md 布局。UI 绝不自行算分或判词——一律来自 Round.preview()/事件负载。
+ *
+ * T12 起:正式流程由 RunScene 传入 `{ run, bus }`(scene data),本场景用 `run.round!` 与
+ * `run.currentLevel`,不再自建 Round/bus/deck/config。round 结束后是否切场景交给 RunScene
+ * (本场景只在本关内展示过关/失败提示,不再自己 restart 整局)。
+ * 若 data.run 缺省(如脱离 RunScene 单独打开本场景做开发调试),兜底自建一局独立 Round。
  */
 export class HandScene extends Phaser.Scene {
   private bus!: EventBus;
   private round!: Round;
+  private run?: Run;
+  private standalone = false;
+
+  // 本关快照(供 HUD 显示;并非引擎状态副本——每次 create() 从 run/data 或兜底常量取一次即不再变动,
+  // 因为一关内 targetScore/maxPlays/maxRedraws 本身就是常量,只有 totalScore/playsLeft 等会变,
+  // 而那些始终直接读 this.round)。
+  private targetScore = 0;
+  private maxPlays = 0;
+  private maxRedraws = 0;
 
   // HUD
   private targetText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
+  private levelText!: Phaser.GameObjects.Text;
   private statusLineText!: Phaser.GameObjects.Text;
 
   // 拼词槽
@@ -61,15 +77,37 @@ export class HandScene extends Phaser.Scene {
     super('Hand');
   }
 
-  create(): void {
+  create(data: { run?: Run; bus?: EventBus; targetScore?: number }): void {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
     this.overlayContainer = undefined;
 
-    this.bus = makeEventBus();
-    const dict = getDict();
-    const deck = new Deck(makeStartingDeck(), makeRng(RNG_SEED));
-    this.round = new Round(ROUND_CONFIG, deck, dict, this.bus);
+    this.run = data?.run;
+    this.standalone = !this.run;
+
+    if (this.run) {
+      // 正式流程:round 已由 RunScene/Run.chooseBlind 建好,直接复用;bus 也复用 RunScene 的。
+      this.bus = data.bus ?? makeEventBus();
+      const round = this.run.round;
+      if (!round) {
+        throw new Error('HandScene 需要 run.round 已就绪(应在 RunScene 完成 chooseBlind 后再 launch Hand)。');
+      }
+      this.round = round;
+      // targetScore 是 Run.chooseBlind 内部算出的派生值,Round 未对外暴露 config,
+      // 因此由 RunScene 在 launch 时一并传入(与 Run 内部公式一致,仅用于只读展示)。
+      this.targetScore = data.targetScore ?? round.totalScore;
+      this.maxPlays = round.playsLeft;
+      this.maxRedraws = round.redrawsLeft;
+    } else {
+      // 开发兜底:脱离 RunScene 单独打开本场景时自建一局独立 Round(不用于正式流程)。
+      this.bus = makeEventBus();
+      const dict = getDict();
+      const deck = new Deck(makeStartingDeck(), makeRng(DEV_FALLBACK_SEED));
+      this.round = new Round(DEV_FALLBACK_ROUND_CONFIG, deck, dict, this.bus);
+      this.targetScore = DEV_FALLBACK_ROUND_CONFIG.targetScore;
+      this.maxPlays = DEV_FALLBACK_ROUND_CONFIG.maxPlays;
+      this.maxRedraws = DEV_FALLBACK_ROUND_CONFIG.maxRedraws;
+    }
 
     this.buildHud();
     this.buildSlot();
@@ -77,17 +115,29 @@ export class HandScene extends Phaser.Scene {
     this.buildButtons();
     this.buildHandArea();
 
-    this.bus.on('onDraw', () => this.renderHand());
-    this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload));
-    this.bus.on('onScore', (payload) => this.animateScore(payload.score));
-    this.bus.on('onRoundEnd', (payload) => this.showRoundEnd(payload.won, payload.totalScore, payload.target));
+    const unsubs = [
+      this.bus.on('onDraw', () => this.renderHand()),
+      this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload)),
+      this.bus.on('onScore', (payload) => this.animateScore(payload.score)),
+      this.bus.on('onRoundEnd', (payload) => this.showRoundEnd(payload.won, payload.totalScore, payload.target)),
+    ];
 
     // 初始渲染(onDraw 已在 Round 构造时发过,这里手动补一次首帧)。
     this.renderHand();
     this.renderSlotAndPreview(this.round.preview());
     this.updateHud();
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.bus.clear());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (this.standalone) {
+        // 独立开发路径:bus 是本场景自建的,场景关闭即可整体清空。
+        this.bus.clear();
+      } else {
+        // 正式流程:bus 由 RunScene 持有并共享给多个场景(Hand/Shop 都订阅同一个 bus),
+        // 绝不能在这里 clear() 整条总线——否则会连带清掉 RunScene 自己的 onBlind/onRoundEnd/
+        // onRunEnd 订阅,导致下一关切场景失效。只解绑本场景注册的这几个 handler。
+        unsubs.forEach((off) => off());
+      }
+    });
   }
 
   // ---------------------------------------------------------------------
@@ -111,8 +161,16 @@ export class HandScene extends Phaser.Scene {
       })
       .setOrigin(1, 0);
 
-    this.statusLineText = this.add
+    this.levelText = this.add
       .text(cx, 60, '', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#d4af37',
+      })
+      .setOrigin(0.5, 0);
+
+    this.statusLineText = this.add
+      .text(cx, 78, '', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#9b7fb0',
@@ -121,10 +179,18 @@ export class HandScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
-    this.targetText.setText(`目标 ${this.round.totalScore}/${ROUND_CONFIG.targetScore}`);
+    this.targetText.setText(`目标 ${this.round.totalScore}/${this.targetScore}`);
     this.scoreText.setText(`得分 ${this.round.totalScore}`);
+
+    if (this.run) {
+      const level = this.run.currentLevel;
+      this.levelText.setText(`第 ${level.idx + 1} 关 · ${level.name} · 金钱 $${this.run.money} · 遗物 ${this.run.owned.length}`);
+    } else {
+      this.levelText.setText('(开发兜底模式,无 Run)');
+    }
+
     this.statusLineText.setText(
-      `出词 ${this.round.playsLeft}/${ROUND_CONFIG.maxPlays} · 换牌 ${this.round.redrawsLeft}/${ROUND_CONFIG.maxRedraws} · 连击 x${(1 + 0.25 * this.round.streakLevel).toFixed(2)}`,
+      `出词 ${this.round.playsLeft}/${this.maxPlays} · 换牌 ${this.round.redrawsLeft}/${this.maxRedraws} · 连击 x${(1 + 0.25 * this.round.streakLevel).toFixed(2)}`,
     );
   }
 
@@ -410,10 +476,27 @@ export class HandScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const retryBtn = this.makeButton(cx, cy + 60, '再来一局', () => {
-      this.scene.restart();
-    });
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail];
 
-    this.overlayContainer = this.add.container(0, 0, [dim, title, detail, retryBtn]);
+    if (this.standalone) {
+      // 独立开发兜底路径:自己重开一局(仅用于脱离 RunScene 单独调试)。
+      const retryBtn = this.makeButton(cx, cy + 60, '再来一局', () => {
+        this.scene.restart();
+      });
+      children.push(retryBtn);
+    } else {
+      // 正式流程:不自己 restart 整局。RunScene 订阅了同一个 bus 上的 onRoundEnd/onRunEnd,
+      // 会据此切到 ShopScene 或整局失败覆盖层;这里只做本关内的短暂提示。
+      const hint = this.add
+        .text(cx, cy + 50, won ? '进入商店…' : '整局结束…', {
+          fontFamily: 'monospace',
+          fontSize: '13px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(0.5);
+      children.push(hint);
+    }
+
+    this.overlayContainer = this.add.container(0, 0, children);
   }
 }

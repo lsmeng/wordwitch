@@ -4,7 +4,7 @@ import { setDict } from './dictHolder';
 import { GAME_WIDTH, GAME_HEIGHT } from './constants';
 
 /**
- * 运行期加载词典:fetch dict.bin → loadDict → 存入 dictHolder 单例 → 切到 Hand 场景。
+ * 运行期加载词典:fetch dict.bin → loadDict → 存入 dictHolder 单例 → 切到 RunScene(流程控制器)。
  * 加载中显示 Loading…,失败显示错误文字(不自动重试,原型阶段够用)。
  */
 export class PreloadScene extends Phaser.Scene {
@@ -35,7 +35,7 @@ export class PreloadScene extends Phaser.Scene {
       const buf = await res.arrayBuffer();
       const dict = loadDict(buf);
       setDict(dict);
-      this.scene.start('Hand');
+      this.scene.start('Run');
     } catch (err) {
       label.setText(`词典加载失败:${err instanceof Error ? err.message : String(err)}`);
       label.setColor('#e05a5a');

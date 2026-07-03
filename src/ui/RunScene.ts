@@ -1,0 +1,236 @@
+import Phaser from 'phaser';
+import { makeEventBus } from '../engine/events';
+import type { EventBus } from '../engine/events';
+import { Run } from '../engine/run';
+import type { BlindKind } from '../engine/run';
+import { Shop } from '../engine/shop';
+import { makeRng } from '../engine/rng';
+import { makeStartingDeck } from '../engine/tiles';
+import { getDict } from './dictHolder';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+
+/** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
+const RUN_SEED = 12345;
+
+/**
+ * 流程控制器(docs/shop.md 第七节唯一真源)。持有 bus + Run,按 run.status 驱动
+ * 子场景/覆盖层切换:blind 三选一 → HandScene(playing) → ShopScene(shop) → 下一关…
+ * → won/lost 覆盖层。自身不渲染玩法内容,只编排。
+ */
+export class RunScene extends Phaser.Scene {
+  private bus!: EventBus;
+  private run!: Run;
+
+  private blindOverlay?: Phaser.GameObjects.Container;
+  private endOverlay?: Phaser.GameObjects.Container;
+  private unsubBlind?: () => void;
+  private unsubRunEnd?: () => void;
+
+  /**
+   * 当前关卡的目标分——Round 未对外暴露 config,只在这里用与 Run.chooseBlind 相同的公式
+   * (baseTarget × targetMult)重算一份,仅用于 HandScene HUD 只读展示,不影响任何判定逻辑
+   * (判定仍完全在 Round 内部用其私有 config 完成)。
+   */
+  private pendingTargetScore = 0;
+
+  constructor() {
+    super('Run');
+  }
+
+  create(): void {
+    this.blindOverlay = undefined;
+    this.endOverlay = undefined;
+
+    this.bus = makeEventBus();
+    this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus);
+
+    this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
+    this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => this.showRunEndOverlay(payload.won));
+
+    this.bus.on('onRoundEnd', (payload) => {
+      // 注意:不能在这里读 this.run.status 来判断——Run 自己的 onRoundEnd 订阅
+      // (在 chooseBlind() 里注册,晚于本场景 create() 里的这个订阅)才是真正把
+      // status 切到 'shop'/'lost' 的地方,而 EventBus 按注册顺序同步派发,
+      // 此刻 Run 内部的 handleRoundEnd 还没跑,status 仍是旧值 'playing'。
+      // 因此直接用 payload.won 判断:won → 进商店(下一帧 Run 已经是 'shop');
+      // 落败则什么都不做——'lost' 情形由 onRunEnd 事件(Run 内部随后同步 emit)负责显示覆盖层。
+      if (payload.won) {
+        this.launchShop();
+      }
+    });
+
+    // 首帧:Run 构造时已经 emit 过一次 onBlind(构造器里发的),这里补渲染。
+    if (this.run.status === 'blind') {
+      this.showBlindOverlay();
+    }
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubBlind?.();
+      this.unsubRunEnd?.();
+      this.bus.clear();
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // 盲注三选一覆盖层
+  // ---------------------------------------------------------------------
+
+  private showBlindOverlay(): void {
+    // 盲注是全屏独占步骤:先停掉任何仍在运行的子场景(上一关的 Hand / 商店),
+    // 否则它们会残留在盲注覆盖层背后透出来。停一个未运行的场景是安全 no-op。
+    this.scene.stop('Hand');
+    this.scene.stop('Shop');
+    this.clearBlindOverlay();
+    this.clearEndOverlay();
+
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const level = this.run.currentLevel;
+
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.92);
+    const title = this.add
+      .text(cx, cy - 180, `第 ${level.idx + 1} 关 · ${level.name}`, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const moneyText = this.add
+      .text(cx, cy - 148, `金钱 $${this.run.money}`, {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#9b7fb0',
+      })
+      .setOrigin(0.5);
+
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, moneyText];
+
+    this.run.blindOptions.forEach((option, i) => {
+      const y = cy - 60 + i * 90;
+      const label = this.labelForBlind(option);
+      const btn = this.makeBigButton(cx, y, label, () => {
+        this.pendingTargetScore = Math.round(level.baseTarget * option.targetMult);
+        this.run.chooseBlind(option.kind as BlindKind);
+        this.afterBlindChoice();
+      });
+      children.push(btn);
+    });
+
+    this.blindOverlay = this.add.container(0, 0, children);
+  }
+
+  /** chooseBlind 是同步状态转移;点击后立即检查 run.status 决定切场景还是重新显示(skip)。 */
+  private afterBlindChoice(): void {
+    if (this.run.status === 'playing') {
+      this.clearBlindOverlay();
+      this.launchHand();
+    } else if (this.run.status === 'blind') {
+      // skip:Run 已内部前进到下一关的 blind,重新显示三选一。
+      this.showBlindOverlay();
+    }
+    // status 可能已是 'won'(skip 到最后一关之后?实际上 skip 也走 advanceToNextLevelOrWin,
+    // 若这是最后一关会直接进 won)——onRunEnd 订阅会处理覆盖层,这里无需额外分支。
+  }
+
+  private labelForBlind(option: { kind: BlindKind; targetMult: number; clearReward: number; skipReward: number }): string {
+    switch (option.kind) {
+      case 'risky':
+        return `冒险 x${option.targetMult} 过关+$${option.clearReward}`;
+      case 'safe':
+        return `稳妥 x${option.targetMult} 过关+$${option.clearReward}`;
+      case 'skip':
+        return `跳过 立得+$${option.skipReward}`;
+      default:
+        return option.kind;
+    }
+  }
+
+  private clearBlindOverlay(): void {
+    this.blindOverlay?.destroy(true);
+    this.blindOverlay = undefined;
+  }
+
+  // ---------------------------------------------------------------------
+  // 子场景启动
+  // ---------------------------------------------------------------------
+
+  private launchHand(): void {
+    this.scene.launch('Hand', { run: this.run, bus: this.bus, targetScore: this.pendingTargetScore });
+    this.scene.bringToTop('Hand');
+  }
+
+  private launchShop(): void {
+    this.scene.stop('Hand');
+    const shop = new Shop(this.run, makeRng(this.deriveShopSeed()));
+    this.scene.launch('Shop', { run: this.run, bus: this.bus, shop });
+    this.scene.bringToTop('Shop');
+  }
+
+  private deriveShopSeed(): number {
+    // 派生 seed:整局 seed 与当前关卡混合,保证同局可复现但不同关不同商店。
+    return (RUN_SEED ^ ((this.run.levelIndex + 1) * 0x2545f491)) >>> 0;
+  }
+
+  // ---------------------------------------------------------------------
+  // 通关/落败覆盖层
+  // ---------------------------------------------------------------------
+
+  private showRunEndOverlay(won: boolean): void {
+    this.scene.stop('Hand');
+    this.scene.stop('Shop');
+    this.clearBlindOverlay();
+    this.clearEndOverlay();
+
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.85);
+    const title = this.add
+      .text(cx, cy - 40, won ? '通关!' : '落败', {
+        fontFamily: 'Georgia, serif',
+        fontSize: '44px',
+        color: won ? '#4caf50' : '#e05a5a',
+      })
+      .setOrigin(0.5);
+    const detail = this.add
+      .text(cx, cy + 10, won ? '你征服了整座图书馆。' : `倒在第 ${this.run.currentLevel.idx + 1} 关`, {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const retryBtn = this.makeBigButton(cx, cy + 90, '再来一局', () => {
+      this.scene.restart();
+    });
+
+    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn]);
+  }
+
+  private clearEndOverlay(): void {
+    this.endOverlay?.destroy(true);
+    this.endOverlay = undefined;
+  }
+
+  // ---------------------------------------------------------------------
+  // 通用大按钮
+  // ---------------------------------------------------------------------
+
+  private makeBigButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, 280, 64, COLORS.witch, 0.85)
+      .setStrokeStyle(2, COLORS.parchment)
+      .setInteractive({ useHandCursor: true });
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '16px',
+        color: '#e8d5a3',
+        align: 'center',
+        wordWrap: { width: 260 },
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x, y, [bg, text]);
+    bg.on('pointerdown', () => onClick());
+    return container;
+  }
+}

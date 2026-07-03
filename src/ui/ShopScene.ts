@@ -1,0 +1,278 @@
+import Phaser from 'phaser';
+import type { Run } from '../engine/run';
+import type { EventBus } from '../engine/events';
+import { Shop, RELIC_PRICE, ENCHANT_PRICE, RARE_LETTER_PRICE } from '../engine/shop';
+import type { EnchantId } from '../engine/enchants';
+import type { Tile } from '../engine/tiles';
+import { GAME_WIDTH, COLORS } from './constants';
+
+/**
+ * 商店场景(docs/shop.md 第五节唯一真源)。程序化绘制,零图片素材。
+ * UI 只调用 Shop/Run 方法,不自行算价/改钱——按钮点击后统一 refresh() 重画,
+ * 所有显示的数字(金钱/价格/是否已买)全部来自 shop.offering / run.money。
+ *
+ * 简化取舍(歧义就近取简):
+ * - 附魔"选一张牌"简化为:选中附魔种类后,弹出手牌列表(取 run.round.hand),点其中一张即施加。
+ *   不支持对抽牌堆里未在手的牌施加(原型阶段手牌已足够体现"真的影响计分")。
+ * - scene data 的 `bus` 字段仅为与其它场景的 data 契约保持一致而声明,本场景不订阅事件——
+ *   所有显示均由 refresh() 主动从 shop.offering / run.money 拉取,不依赖事件驱动。
+ */
+export class ShopScene extends Phaser.Scene {
+  private run!: Run;
+  private shop!: Shop;
+
+  private root!: Phaser.GameObjects.Container;
+  private pendingEnchant?: EnchantId;
+
+  constructor() {
+    super('Shop');
+  }
+
+  create(data: { run: Run; bus?: EventBus; shop: Shop }): void {
+    this.run = data.run;
+    this.shop = data.shop;
+    this.pendingEnchant = undefined;
+
+    this.root = this.add.container(0, 0);
+    this.refresh();
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.pendingEnchant = undefined;
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // 整页重绘(简单粗暴但保证与 Shop/Run 状态一致,不做增量 diff)
+  // ---------------------------------------------------------------------
+
+  private refresh(): void {
+    this.root.removeAll(true);
+    const cx = GAME_WIDTH / 2;
+    let y = 36;
+
+    // 标题 + 金钱
+    this.addText(cx, y, '商店', { fontSize: '24px', color: '#e8d5a3', fontFamily: 'Georgia, serif' }, 0.5);
+    y += 34;
+    this.addText(cx, y, `金钱 $${this.run.money}`, { fontSize: '16px', color: '#d4af37' }, 0.5);
+    y += 34;
+
+    const offering = this.shop.offering;
+
+    // 遗物区
+    this.addText(16, y, `遗物($${RELIC_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    y += 22;
+    for (const relic of offering.relics) {
+      this.buildRelicCard(16, y, relic);
+      y += 64;
+    }
+    if (offering.relics.length === 0) {
+      this.addText(16, y, '(本店遗物已售罄)', { fontSize: '12px', color: '#6b5b7a' }, 0);
+      y += 24;
+    }
+    y += 8;
+
+    // 附魔服务区
+    this.addText(16, y, `附魔服务($${ENCHANT_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    y += 22;
+    y = this.buildEnchantRow(16, y, offering.enchants);
+    y += 8;
+
+    // 附魔选牌面板(若正在选)
+    if (this.pendingEnchant) {
+      y = this.buildEnchantTilePicker(16, y, this.pendingEnchant);
+      y += 8;
+    }
+
+    // 稀有字母区
+    this.addText(16, y, `稀有字母($${RARE_LETTER_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    y += 22;
+    y = this.buildRareLetterRow(16, y, offering.rareLetters);
+    y += 12;
+
+    // 刷新按钮
+    this.buildButton(16, y, `刷新 ($${offering.rerollCost})`, 140, 36, () => {
+      this.shop.reroll();
+      this.refresh();
+    });
+
+    // 继续按钮
+    this.buildButton(GAME_WIDTH - 16 - 140, y, '继续 →', 140, 36, () => {
+      this.run.leaveShop();
+    }, true);
+  }
+
+  // ---------------------------------------------------------------------
+  // 遗物卡:名 + 效果 + 价,点击购买,买后灰掉(从 offering 移除后天然不再显示;
+  // 若购买失败——钱不够——保留原样不刷新提示,按钮仍可再点直到钱够或本身消失)。
+  // ---------------------------------------------------------------------
+
+  private buildRelicCard(x: number, y: number, relic: { id: string; name: string; nameZh: string; desc: string }): void {
+    const w = GAME_WIDTH - 32;
+    const h = 56;
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.witch, 0.25);
+    g.lineStyle(2, COLORS.parchment, 1);
+    g.fillRoundedRect(x, y, w, h, 8);
+    g.strokeRoundedRect(x, y, w, h, 8);
+    this.root.add(g);
+
+    this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: 'Georgia, serif' }, 0);
+    this.addText(x + 10, y + 28, relic.desc, { fontSize: '11px', color: '#c9b8d8', wordWrap: { width: w - 100 } }, 0);
+
+    const canAfford = this.run.money >= RELIC_PRICE;
+    const buyBtn = this.buildButton(x + w - 76, y + h / 2 - 14, `买 $${RELIC_PRICE}`, 64, 28, () => {
+      if (this.shop.buyRelic(relic.id)) {
+        this.refresh();
+      }
+    });
+    if (!canAfford) this.dimContainer(buyBtn);
+  }
+
+  // ---------------------------------------------------------------------
+  // 附魔服务:一行按种类列出;点击进入"选一张牌"选择模式。
+  // ---------------------------------------------------------------------
+
+  private buildEnchantRow(x: number, y: number, enchants: EnchantId[]): number {
+    let cx = x;
+    const rowY = y;
+    for (const id of enchants) {
+      const label = this.enchantLabel(id);
+      const w = 74;
+      const active = this.pendingEnchant === id;
+      const btn = this.buildButton(cx, rowY, label, w, 32, () => {
+        this.pendingEnchant = active ? undefined : id;
+        this.refresh();
+      });
+      if (active) this.highlightContainer(btn);
+      cx += w + 8;
+    }
+    return rowY + 40;
+  }
+
+  private enchantLabel(id: EnchantId): string {
+    switch (id) {
+      case 'copper':
+        return '铜边';
+      case 'silver':
+        return '银边';
+      case 'gold':
+        return '金边';
+      case 'doubler':
+        return '双倍';
+      case 'wild':
+        return '百搭';
+      default:
+        return id;
+    }
+  }
+
+  /** 简化:列出当前手牌(run.round.hand),点击其中一张即对其施加所选附魔并扣钱。 */
+  private buildEnchantTilePicker(x: number, y: number, enchantId: EnchantId): number {
+    const round = this.run.round;
+    const hand: readonly Tile[] = round ? round.hand : [];
+
+    this.addText(x, y, `选一张手牌施加「${this.enchantLabel(enchantId)}」:`, { fontSize: '12px', color: '#d4af37' }, 0);
+    let ty = y + 20;
+
+    if (hand.length === 0) {
+      this.addText(x, ty, '(当前无手牌可选——需在本关内先出牌前使用)', { fontSize: '11px', color: '#6b5b7a', wordWrap: { width: GAME_WIDTH - 48 } }, 0);
+      return ty + 24;
+    }
+
+    let cx = x;
+    const rowW = GAME_WIDTH - 32;
+    const tileW = 40;
+    const gap = 6;
+    let row = 0;
+    hand.forEach((tile) => {
+      if (cx + tileW > x + rowW) {
+        cx = x;
+        row += 1;
+      }
+      const tileY = ty + row * (tileW + gap);
+      this.buildButton(cx, tileY, tile.letter, tileW, tileW, () => {
+        if (this.shop.buyEnchant(enchantId, tile)) {
+          this.pendingEnchant = undefined;
+          this.refresh();
+        }
+      });
+      cx += tileW + gap;
+    });
+
+    const rows = row + 1;
+    return ty + rows * (tileW + gap);
+  }
+
+  // ---------------------------------------------------------------------
+  // 稀有字母
+  // ---------------------------------------------------------------------
+
+  private buildRareLetterRow(x: number, y: number, letters: string[]): number {
+    let cx = x;
+    for (const letter of letters) {
+      const w = 60;
+      this.buildButton(cx, y, `${letter} $${RARE_LETTER_PRICE}`, w, 32, () => {
+        if (this.shop.buyRareLetter(letter)) {
+          this.refresh();
+        }
+      });
+      cx += w + 8;
+    }
+    return y + 40;
+  }
+
+  // ---------------------------------------------------------------------
+  // 通用小工具:文字 / 按钮 / 灰化 / 高亮
+  // ---------------------------------------------------------------------
+
+  private addText(
+    x: number,
+    y: number,
+    text: string,
+    style: Phaser.Types.GameObjects.Text.TextStyle,
+    originX = 0,
+  ): Phaser.GameObjects.Text {
+    const t = this.add
+      .text(x, y, text, { fontFamily: 'monospace', ...style })
+      .setOrigin(originX, 0);
+    this.root.add(t);
+    return t;
+  }
+
+  private buildButton(
+    x: number,
+    y: number,
+    label: string,
+    w: number,
+    h: number,
+    onClick: () => void,
+    primary = false,
+  ): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, w, h, primary ? COLORS.legalGreen : COLORS.witch, 0.85)
+      .setStrokeStyle(2, COLORS.parchment)
+      .setInteractive({ useHandCursor: true });
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: 'Georgia, serif',
+        fontSize: '12px',
+        color: '#e8d5a3',
+        align: 'center',
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x + w / 2, y + h / 2, [bg, text]);
+    bg.on('pointerdown', () => onClick());
+    this.root.add(container);
+    return container;
+  }
+
+  private dimContainer(container: Phaser.GameObjects.Container): void {
+    const bg = container.list[0] as Phaser.GameObjects.Rectangle;
+    bg.setAlpha(0.35);
+  }
+
+  private highlightContainer(container: Phaser.GameObjects.Container): void {
+    const bg = container.list[0] as Phaser.GameObjects.Rectangle;
+    bg.setStrokeStyle(3, COLORS.slotHighlight);
+  }
+}
