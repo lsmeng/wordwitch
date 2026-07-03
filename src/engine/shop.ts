@@ -85,21 +85,21 @@ export class Shop {
     };
   }
 
-  /** 扣 $5、加入 owned、从本店 relics 移除;钱不够或已售出(不在本店列表)返 false。 */
+  /** 扣 $5(+Tome 加价)、加入 owned、从本店 relics 移除;钱不够或已售出(不在本店列表)返 false。 */
   buyRelic(id: string): boolean {
     const idx = this.offeringRelics.findIndex((r) => r.id === id);
     if (idx === -1) return false;
-    if (!this.run.spend(RELIC_PRICE)) return false;
+    if (!this.run.spend(RELIC_PRICE + this.priceBonus())) return false;
 
     const [relic] = this.offeringRelics.splice(idx, 1);
     this.run.addRelic(relic);
     return true;
   }
 
-  /** 扣 $4、对指定 tile 施加附魔;附魔种类不在本店供应中则返 false。 */
+  /** 扣 $4(+Tome 加价)、对指定 tile 施加附魔;附魔种类不在本店供应中则返 false。 */
   buyEnchant(enchantId: EnchantId, tile: Tile): boolean {
     if (!this.offeringEnchants.includes(enchantId)) return false;
-    if (!this.run.spend(ENCHANT_PRICE)) return false;
+    if (!this.run.spend(ENCHANT_PRICE + this.priceBonus())) return false;
 
     applyEnchant(tile, enchantId);
     return true;
@@ -124,6 +124,11 @@ export class Shop {
   }
 
   // ---- 内部 ----
+
+  /** run 上的 Tome 加价(docs/meta.md 第二节);run 未提供该字段(如测试 mock)时默认 0。 */
+  private priceBonus(): number {
+    return this.run.shopPriceBonus ?? 0;
+  }
 
   private rollRelics(): Relic[] {
     const owned = new Set(this.run.owned.map((r) => r.id));

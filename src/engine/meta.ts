@@ -1,0 +1,97 @@
+/**
+ * 跨局元进度(docs/meta.md T19)。纯逻辑层:禁止 import 'phaser',禁止 Math.random()。
+ * 与单局存档(src/engine/save.ts / src/save/storage.ts 的 wordwitch.save.v1)分开持久化。
+ */
+
+export const META_VERSION = 1;
+
+export interface MetaProgress {
+  version: number;
+  careerWords: string[]; // 生涯打出过的不同单词(去重,大写)
+  highestWordScore: number; // 单词最高得分
+  longestWord: string; // 最长打出词
+  runsPlayed: number;
+  runsWon: number;
+  highestTomeCleared: number; // 已通关的最高卷册(0=还没通关;通关 Tome I 记 1……)
+}
+
+export function emptyMeta(): MetaProgress {
+  return {
+    version: META_VERSION,
+    careerWords: [],
+    highestWordScore: 0,
+    longestWord: '',
+    runsPlayed: 0,
+    runsWon: 0,
+    highestTomeCleared: 0,
+  };
+}
+
+/**
+ * 单个打出词的即时并入(careerWords/highest/longest),供 Run 在 onScore 累积。
+ * 纯函数,返回新对象;word 按大写去重存入 careerWords。
+ */
+export function recordWord(meta: MetaProgress, word: string, score: number): MetaProgress {
+  const upper = word.toUpperCase();
+  const careerWords = meta.careerWords.includes(upper)
+    ? meta.careerWords
+    : [...meta.careerWords, upper];
+
+  const highestWordScore = Math.max(meta.highestWordScore, score);
+  const longestWord = upper.length > meta.longestWord.length ? upper : meta.longestWord;
+
+  return {
+    ...meta,
+    careerWords,
+    highestWordScore,
+    longestWord,
+  };
+}
+
+/** 用一局结束时的数据更新元进度(纯函数,返回新对象)。 */
+export function recordRun(
+  meta: MetaProgress,
+  r: { wordsPlayed: string[]; wordScores: number[]; won: boolean; tomeLevel: number },
+): MetaProgress {
+  let next = meta;
+
+  for (let i = 0; i < r.wordsPlayed.length; i++) {
+    next = recordWord(next, r.wordsPlayed[i], r.wordScores[i] ?? 0);
+  }
+
+  next = {
+    ...next,
+    runsPlayed: next.runsPlayed + 1,
+  };
+
+  if (r.won) {
+    next = {
+      ...next,
+      runsWon: next.runsWon + 1,
+      highestTomeCleared: Math.max(next.highestTomeCleared, r.tomeLevel),
+    };
+  }
+
+  return next;
+}
+
+/** Tome N+1 在 highestTomeCleared>=N 时可选,封顶 3(0=Tome I,1=Tome II,2=Tome III)。 */
+export function unlockedTomes(meta: MetaProgress): number {
+  return Math.min(meta.highestTomeCleared + 1, 3);
+}
+
+/** Tome 目标分放大系数 [1, 1.35, 1.7][level]。 */
+export function tomeTargetMult(level: number): number {
+  const mults = [1, 1.35, 1.7];
+  return mults[level] ?? 1;
+}
+
+/** 生涯词汇量(去重后的 careerWords 数量)。 */
+export function careerVocabCount(meta: MetaProgress): number {
+  return meta.careerWords.length;
+}
+
+/** 分享文案纯函数,如 "生涯词汇 320 · 最高单词分 4820 · 最长词 QUIXOTIC"。 */
+export function shareStatline(meta: MetaProgress): string {
+  return `生涯词汇 ${careerVocabCount(meta)} · 最高单词分 ${meta.highestWordScore} · 最长词 ${meta.longestWord}`;
+}

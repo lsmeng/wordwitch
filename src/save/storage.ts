@@ -10,8 +10,10 @@
  * 使用;不注入时默认惰性访问全局 `localStorage`(浏览器/Capacitor WebView 环境下就是真实实现)。
  */
 import { SAVE_VERSION, type SaveData } from '../engine/save';
+import { META_VERSION, type MetaProgress } from '../engine/meta';
 
 const KEY = 'wordwitch.save.v1';
+const META_KEY = 'wordwitch.meta.v1';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -53,4 +55,31 @@ export function clearSave(): void {
 
 export function hasSave(): boolean {
   return getStorage().getItem(KEY) !== null;
+}
+
+// ---- 元进度(跨局持久,docs/meta.md T19)。与上方单局存档分开存,KEY 不同。 ----
+
+export function writeMeta(m: MetaProgress): void {
+  getStorage().setItem(META_KEY, JSON.stringify(m));
+}
+
+/** 解析 + version 校验;JSON 损坏或 version 不符时视为无元进度,返回 null(不抛)。 */
+export function readMeta(): MetaProgress | null {
+  try {
+    const raw = getStorage().getItem(META_KEY);
+    if (raw === null) return null;
+    const parsed = JSON.parse(raw) as MetaProgress;
+    if (!parsed || parsed.version !== META_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearMeta(): void {
+  getStorage().removeItem(META_KEY);
+}
+
+export function hasMeta(): boolean {
+  return getStorage().getItem(META_KEY) !== null;
 }

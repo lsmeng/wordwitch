@@ -17,6 +17,7 @@ import { RELICS } from './relics/index';
 import { BOSS_RULES, type BossRule } from './boss';
 import { SAVE_VERSION, type SaveData } from './save';
 import { SCROLLS, type ScrollUseResult } from './scroll';
+import { tomeTargetMult } from './meta';
 
 export interface LevelDef {
   idx: number;
@@ -100,18 +101,30 @@ export class Run {
   // 卷轴库存(T16,docs/scrolls.md 第四节)。TODO(T18 后续): 若 save.ts 尚未同步,
   // 这里先不入存档——本任务范围内 save.ts 不改动,scrolls 暂不持久化。
   private readonly scrollsValue: string[] = [];
+  private readonly tomeLevelValue: number;
 
   /**
    * @param skipInitialBlindEmit 内部专用(deserialize 用):跳过构造期的首个 onBlind
    * 派发,避免读档过程中先广播一次"第 0 关 blind"的瞬时假状态、再广播恢复后的真实
    * 状态。不影响既有公开用法——不传时行为与之前完全一致。
+   * @param tomeLevel 卷册难度(T19,docs/meta.md 第二节):0=Tome I(默认,基础难度)、
+   * 1=Tome II(目标 ×1.35)、2=Tome III(目标 ×1.7 且商店遗物/附魔价 +2)。不传时行为
+   * 与之前完全一致(等价于 Tome I)。
    */
-  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus, skipInitialBlindEmit = false) {
+  constructor(
+    seed: number,
+    masterTiles: Tile[],
+    dict: Dict,
+    bus: EventBus,
+    skipInitialBlindEmit = false,
+    tomeLevel = 0,
+  ) {
     this.seed = seed;
     this.masterTiles = masterTiles;
     this.dict = dict;
     this.bus = bus;
     this.rng = makeRng(seed);
+    this.tomeLevelValue = tomeLevel;
 
     this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
     if (!skipInitialBlindEmit) {
@@ -160,6 +173,16 @@ export class Run {
   /** 当前持有的卷轴 id 列表(容量上限 SCROLL_CAP)。 */
   get scrolls(): readonly string[] {
     return this.scrollsValue;
+  }
+
+  /** 卷册难度(0=Tome I、1=Tome II、2=Tome III),见构造函数注释。 */
+  get tomeLevel(): number {
+    return this.tomeLevelValue;
+  }
+
+  /** 商店遗物/附魔加价(docs/meta.md 第二节):Tome III 时 +2,否则 0。 */
+  get shopPriceBonus(): number {
+    return this.tomeLevelValue >= 2 ? 2 : 0;
   }
 
   // ---- 经济操作 ----
@@ -226,7 +249,9 @@ export class Run {
     }
 
     const level = LEVELS[this.levelIndexValue];
-    const targetScore = Math.round(level.baseTarget * option.targetMult);
+    const targetScore = Math.round(
+      level.baseTarget * option.targetMult * tomeTargetMult(this.tomeLevelValue),
+    );
     const config: RoundConfig = {
       targetScore,
       maxPlays: MAX_PLAYS,
