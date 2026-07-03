@@ -18,6 +18,10 @@ export interface GameEvents {
   onShopEnter: { money: number; level: number };
   /** 关卡结束 */
   onRoundEnd: { won: boolean; totalScore: number; target: number };
+  /** 进入盲注选择(三选一)时 */
+  onBlind: { levelIndex: number; options: { kind: 'risky' | 'safe' | 'skip'; targetMult: number; clearReward: number; skipReward: number }[] };
+  /** 整局结束(通关或落败)时 */
+  onRunEnd: { won: boolean };
 }
 
 export type EventName = keyof GameEvents;

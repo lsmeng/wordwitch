@@ -1,0 +1,197 @@
+/**
+ * 整局 Run 状态机(docs/run-structure.md 唯一真源)。
+ * 纯逻辑层:禁止 import 'phaser',禁止 Math.random()。所有随机性来自注入 seed 派生的 rng。
+ *
+ * 把 8 关串成一局:盲注三选一 → 打关(复用 Round)→ 结算金钱 → 商店 → 下一关。
+ * 牌库(含附魔)跨关持续——每关用 new Deck(masterTiles, rng) 重洗同一副牌;
+ * 附魔改动直接写在 Tile 对象上,天然跨关保留。
+ */
+import type { Tile } from './tiles';
+import { Deck } from './tiles';
+import type { Dict } from './dict';
+import type { EventBus } from './events';
+import { Round, type RoundConfig } from './round';
+import { makeRng } from './rng';
+
+export interface LevelDef {
+  idx: number;
+  kind: 'normal' | 'boss' | 'final';
+  baseTarget: number;
+  name: string;
+}
+
+/** 关卡表(8 关),数值为原型占位 [平衡],待 T20 模拟器压测。 */
+export const LEVELS: LevelDef[] = [
+  { idx: 0, kind: 'normal', baseTarget: 60, name: '普通 章1' },
+  { idx: 1, kind: 'normal', baseTarget: 100, name: '普通 章2' },
+  { idx: 2, kind: 'boss', baseTarget: 150, name: 'Boss 书页守卫' },
+  { idx: 3, kind: 'normal', baseTarget: 220, name: '普通 章3' },
+  { idx: 4, kind: 'normal', baseTarget: 320, name: '普通 章4' },
+  { idx: 5, kind: 'boss', baseTarget: 450, name: 'Boss 沉默图书馆员' },
+  { idx: 6, kind: 'normal', baseTarget: 600, name: '普通 章5' },
+  { idx: 7, kind: 'final', baseTarget: 800, name: '终局 Boss 活字印刷魔' },
+];
+
+export type BlindKind = 'risky' | 'safe' | 'skip';
+
+export interface BlindOption {
+  kind: BlindKind;
+  targetMult: number;
+  clearReward: number;
+  skipReward: number;
+}
+
+/** 盲注选项数值 [平衡]。risky 1.3x/$6,safe 1.0x/$4,skip 立即 $3(Boss/final 关不提供)。 */
+const RISKY: BlindOption = { kind: 'risky', targetMult: 1.3, clearReward: 6, skipReward: 3 };
+const SAFE: BlindOption = { kind: 'safe', targetMult: 1.0, clearReward: 4, skipReward: 3 };
+const SKIP: BlindOption = { kind: 'skip', targetMult: 1, clearReward: 0, skipReward: 3 };
+
+/** Round 固定配置 [平衡]:handSize 10、maxPlays 4、maxRedraws 3。 */
+const HAND_SIZE = 10;
+const MAX_PLAYS = 4;
+const MAX_REDRAWS = 3;
+
+/** 每未用出词次 +$1 [平衡] 的奖励系数 */
+const UNUSED_PLAY_BONUS = 1;
+
+export type RunStatus = 'blind' | 'playing' | 'shop' | 'won' | 'lost';
+
+function blindOptionsFor(level: LevelDef): BlindOption[] {
+  if (level.kind === 'boss' || level.kind === 'final') {
+    return [RISKY, SAFE];
+  }
+  return [RISKY, SAFE, SKIP];
+}
+
+/** 从整局 seed 与关卡 idx 派生该关的 rng 种子,保证同 seed 整局可复现。 */
+function levelSeed(seed: number, levelIndex: number): number {
+  // 简单混合:避免不同关卡种子线性相邻导致的洗牌相关性。
+  return (seed ^ ((levelIndex + 1) * 0x9e3779b9)) >>> 0;
+}
+
+export class Run {
+  private readonly seed: number;
+  private readonly masterTiles: Tile[];
+  private readonly dict: Dict;
+  private readonly bus: EventBus;
+
+  private statusValue: RunStatus = 'blind';
+  private levelIndexValue = 0;
+  private moneyValue = 0;
+  private blindOptionsValue: readonly BlindOption[];
+  private roundValue: Round | null = null;
+  private unsubRoundEnd: (() => void) | null = null;
+  private pendingClearReward = 0;
+
+  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus) {
+    this.seed = seed;
+    this.masterTiles = masterTiles;
+    this.dict = dict;
+    this.bus = bus;
+
+    this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
+    this.emitBlind();
+  }
+
+  // ---- 只读快照 ----
+
+  get status(): RunStatus {
+    return this.statusValue;
+  }
+
+  get levelIndex(): number {
+    return this.levelIndexValue;
+  }
+
+  get money(): number {
+    return this.moneyValue;
+  }
+
+  get currentLevel(): LevelDef {
+    return LEVELS[this.levelIndexValue];
+  }
+
+  get blindOptions(): readonly BlindOption[] {
+    return this.blindOptionsValue;
+  }
+
+  get round(): Round | null {
+    return this.roundValue;
+  }
+
+  // ---- 状态转移 ----
+
+  chooseBlind(kind: BlindKind): void {
+    if (this.statusValue !== 'blind') return;
+    const option = this.blindOptionsValue.find((o) => o.kind === kind);
+    if (!option) return;
+
+    if (kind === 'skip') {
+      this.moneyValue += option.skipReward;
+      this.advanceToNextLevelOrWin();
+      return;
+    }
+
+    const level = LEVELS[this.levelIndexValue];
+    const targetScore = Math.round(level.baseTarget * option.targetMult);
+    const config: RoundConfig = {
+      targetScore,
+      maxPlays: MAX_PLAYS,
+      maxRedraws: MAX_REDRAWS,
+      handSize: HAND_SIZE,
+    };
+
+    const rng = makeRng(levelSeed(this.seed, this.levelIndexValue));
+    const deck = new Deck(this.masterTiles, rng);
+    this.roundValue = new Round(config, deck, this.dict, this.bus);
+    this.statusValue = 'playing';
+    this.pendingClearReward = option.clearReward;
+
+    this.unsubRoundEnd = this.bus.on('onRoundEnd', (payload) => {
+      this.handleRoundEnd(payload.won);
+    });
+  }
+
+  leaveShop(): void {
+    if (this.statusValue !== 'shop') return;
+    this.advanceToNextLevelOrWin();
+  }
+
+  // ---- 内部 ----
+
+  private handleRoundEnd(won: boolean): void {
+    this.unsubRoundEnd?.();
+    this.unsubRoundEnd = null;
+
+    if (won) {
+      const round = this.roundValue;
+      const unusedPlays = round ? round.playsLeft : 0;
+      this.moneyValue += this.pendingClearReward + unusedPlays * UNUSED_PLAY_BONUS;
+      this.statusValue = 'shop';
+      this.bus.emit('onShopEnter', { money: this.moneyValue, level: this.levelIndexValue });
+    } else {
+      this.statusValue = 'lost';
+      this.bus.emit('onRunEnd', { won: false });
+    }
+  }
+
+  private advanceToNextLevelOrWin(): void {
+    this.roundValue = null;
+    if (this.levelIndexValue >= LEVELS.length - 1) {
+      this.statusValue = 'won';
+      this.bus.emit('onRunEnd', { won: true });
+      return;
+    }
+    this.levelIndexValue += 1;
+    this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
+    this.statusValue = 'blind';
+    this.emitBlind();
+  }
+
+  private emitBlind(): void {
+    this.bus.emit('onBlind', {
+      levelIndex: this.levelIndexValue,
+      options: this.blindOptionsValue as BlindOption[],
+    });
+  }
+}
