@@ -13,4 +13,12 @@ export const COLORS = {
   redrawMark: 0xe05a5a,
   scrollButton: 0x4a3f6b,
   bossWarn: 0xe05a5a,
+
+  // T22 牌面变体(程序化零图片):附魔描边色 + 稀有字母描边色。
+  enchantCopper: 0xb87333,
+  enchantSilver: 0xc0c0c0,
+  enchantGold: 0xffd700,
+  enchantDoubler: 0xff5a3c, // ×2 角标底色
+  wildFill: 0x3d2a52, // wild 特殊底色(区别于常规 parchment)
+  rareLetterStroke: 0x8b1fd6, // Q/Z/X/J 稀有字母描边/角标色
 } as const;

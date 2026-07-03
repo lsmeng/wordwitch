@@ -11,6 +11,8 @@ import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS } from './constants';
+import { renderTileFace, addTileBadges } from './tileFace';
+import { comboBeeper } from './audio';
 
 const TILE_W = 62;
 const TILE_H = 82;
@@ -148,7 +150,7 @@ export class HandScene extends Phaser.Scene {
       this.bus.on('onDraw', () => this.renderHand()),
       this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload)),
       this.bus.on('onScore', (payload) => {
-        this.animateScore(payload.score);
+        this.animateScore(payload.score, payload.word, payload.streakLevel);
         this.advanceTutorialBy('wordPlayed');
       }),
       this.bus.on('onRoundEnd', (payload) => this.showRoundEnd(payload.won, payload.totalScore, payload.target)),
@@ -583,14 +585,16 @@ export class HandScene extends Phaser.Scene {
     strokeColor: number,
     onClick: () => void,
   ): Phaser.GameObjects.Container {
+    // 牌面变体(T22):附魔描边/底色 + 稀有字母描边由 renderTileFace 统一处理;
+    // strokeColor 来自调用方(拼词槽高亮/换牌标记/卷轴选目标高亮等场景态)时视为覆盖色,
+    // 优先于附魔/稀有字母的默认描边——避免"选中态"被牌面变体盖掉。
     const g = this.add.graphics();
-    g.fillStyle(COLORS.parchment, 1);
-    g.lineStyle(2, strokeColor, 1);
-    g.fillRoundedRect(-TILE_W / 2, -TILE_H / 2, TILE_W, TILE_H, TILE_RADIUS);
-    g.strokeRoundedRect(-TILE_W / 2, -TILE_H / 2, TILE_W, TILE_H, TILE_RADIUS);
+    const isOverrideStroke = strokeColor !== COLORS.tileStroke;
+    renderTileFace(g, tile, TILE_W, TILE_H, TILE_RADIUS, isOverrideStroke ? { overrideStroke: strokeColor } : {});
 
+    const displayLetter = tile.asLetter ?? tile.letter;
     const letterText = this.add
-      .text(0, -6, tile.letter, {
+      .text(0, -6, displayLetter, {
         fontFamily: 'Georgia, serif',
         fontSize: '28px',
         color: '#1a1420',
@@ -599,19 +603,21 @@ export class HandScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const scoreText = this.add
-      .text(TILE_W / 2 - 8, TILE_H / 2 - 10, `${tile.baseScore}`, {
+      .text(TILE_W / 2 - 8, TILE_H / 2 - 10, `${tile.baseScore + tile.bonusScore}`, {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#1a1420',
       })
       .setOrigin(1, 1);
 
+    const badges = addTileBadges(this, tile, TILE_W, TILE_H);
+
     const hitZone = this.add
       .rectangle(0, 0, TILE_W, TILE_H, 0x000000, 0)
       .setInteractive({ useHandCursor: true });
     hitZone.on('pointerdown', onClick);
 
-    return this.add.container(x, y, [g, letterText, scoreText, hitZone]);
+    return this.add.container(x, y, [g, letterText, scoreText, ...badges, hitZone]);
   }
 
   // ---------------------------------------------------------------------
@@ -654,19 +660,68 @@ export class HandScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------
-  // 计分动画
+  // 计分动画(T23 爆分演出:按得分/词长/连击触发不同强度的反馈,均不阻塞交互——
+  // 全部走 tweens/particles/camera 的异步动画,不 await、不禁用按钮)。
   // ---------------------------------------------------------------------
 
-  private animateScore(_score: number): void {
+  /** 长词粒子迸发的最小词长阈值(docs/phase6-ui.md T-UIB)。 */
+  private static readonly LONG_WORD_LEN = 6;
+  /** 触发震屏的最低连击档位(streakLevel,每级 +0.25 连击倍率)。 */
+  private static readonly SHAKE_STREAK_THRESHOLD = 3;
+  /** 触发震屏的最低单次得分(高分判定,数值为经验取值,便于后续调参)。 */
+  private static readonly SHAKE_SCORE_THRESHOLD = 80;
+
+  private animateScore(score: number, word: string, streakLevel: number): void {
     this.updateHud();
+
+    // 1) 分数文字弹跳/放大:分越高弹得越夸张(基础 1.4x,封顶 2.0x)。
+    const bounceScale = Math.min(2.0, 1.4 + score / 200);
     this.tweens.add({
       targets: this.scoreText,
-      scale: { from: 1.4, to: 1 },
-      duration: 260,
-      ease: 'Cubic.Out',
+      scale: { from: bounceScale, to: 1 },
+      duration: 280,
+      ease: 'Back.Out',
     });
+
+    // 2) 长词(≥6)粒子迸发:从预览条位置向外迸出若干小圆点,纯 tween 实现
+    //    (不依赖 Phaser ParticleEmitter 素材纹理,零图片零素材)。
+    if (word.length >= HandScene.LONG_WORD_LEN) {
+      this.spawnWordBurst();
+    }
+
+    // 3) 高分或高连击:轻微震屏。
+    if (score >= HandScene.SHAKE_SCORE_THRESHOLD || streakLevel >= HandScene.SHAKE_STREAK_THRESHOLD) {
+      this.cameras.main.shake(160, 0.006);
+    }
+
+    // 4) 连击音阶:每 +1 连击档升半音;无 AudioContext 时 ComboBeeper 内部静默降级。
+    comboBeeper.playCombo(streakLevel);
+
     // 分数跳动后 hand 也已经通过 onDraw 重画;这里再刷新一次按钮态与预览(slot 已清空)。
     this.renderSlotAndPreview(this.round.preview());
+  }
+
+  /** 长词迸发:预览条中心炸开 10 个小圆点,径向飞散 + 淡出,结束后自毁,不阻塞任何交互。 */
+  private spawnWordBurst(): void {
+    const cx = GAME_WIDTH / 2;
+    const cy = 300;
+    const dotCount = 10;
+
+    for (let i = 0; i < dotCount; i++) {
+      const angle = (Math.PI * 2 * i) / dotCount + Math.random() * 0.3;
+      const distance = 40 + Math.random() * 30;
+      const dot = this.add.circle(cx, cy, 4, COLORS.slotHighlight, 0.9);
+      this.tweens.add({
+        targets: dot,
+        x: cx + Math.cos(angle) * distance,
+        y: cy + Math.sin(angle) * distance,
+        alpha: 0,
+        scale: 0.3,
+        duration: 420,
+        ease: 'Cubic.Out',
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   // ---------------------------------------------------------------------
