@@ -112,6 +112,15 @@ export class Deck {
     return this.drawPile.length;
   }
 
+  /**
+   * 只读返回抽牌堆顶部最多 n 张,不改变状态(T16 foresight 卷轴用)。
+   * 注:若抽牌堆当前张数少于 n,不触发弃牌堆重洗——peek 定义为"不改变状态",
+   * 重洗会改变 drawPile/discardPile 划分,故只返回抽牌堆现有的部分。
+   */
+  peekTop(n: number): Tile[] {
+    return this.drawPile.slice(0, n);
+  }
+
   /** 把弃牌堆洗回牌库(用注入 rng),弃牌堆清空。 */
   reshuffleFromDiscard(): void {
     const recycled = this.rng.shuffle(this.discardPile);

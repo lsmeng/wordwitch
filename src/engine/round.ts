@@ -8,10 +8,11 @@ import { Deck } from './tiles';
 import type { Dict } from './dict';
 import type { EventBus } from './events';
 import { scoreWord } from './scoring';
-import { hasEnchant } from './enchants';
+import { applyEnchant, hasEnchant, type EnchantId } from './enchants';
 import { aggregateScoreMods } from './relics/index';
 import type { Relic, ScoreContext } from './relics/types';
 import type { BossRule } from './boss';
+import { RARE_PASSIVES } from './rareLetters';
 
 /** silver 附魔:每张追加 relicMult +0.5(docs/enchants.md 注)。 */
 const SILVER_MULT_PER_TILE = 0.5;
@@ -50,6 +51,14 @@ export class Round {
   private streakLevelValue = 0;
   private statusValue: RoundStatus = 'playing';
   private readonly playedThisRound = new Set<string>();
+
+  /** 卷轴用:下次 play 计分时的额外乘/加(T16,docs/scrolls.md 第一节),play 后重置。 */
+  private pendingMultTimesValue = 1;
+  private pendingFlatBonusValue = 0;
+  /** 卷轴用:为 true 时下一次 play 跳过词典合法性判定(仍需 slot 非空),play 后重置。 */
+  private skipDictNextValue = false;
+  /** 用于生成 duplicateHandTile 的新 tile id(同一 letter 前缀内自增,避免与 Deck 已有 id 冲突)。 */
+  private dupeCounter = 0;
 
   constructor(
     config: RoundConfig,
@@ -109,6 +118,33 @@ export class Round {
     return this.slotTiles.map((t) => t.asLetter ?? t.letter).join('').toUpperCase();
   }
 
+  /** 下次 play 计分时的额外乘率(默认 1),play 后重置为 1。 */
+  get pendingMultTimes(): number {
+    return this.pendingMultTimesValue;
+  }
+
+  set pendingMultTimes(v: number) {
+    this.pendingMultTimesValue = v;
+  }
+
+  /** 下次 play 计分时的额外加分(默认 0),play 后重置为 0。 */
+  get pendingFlatBonus(): number {
+    return this.pendingFlatBonusValue;
+  }
+
+  set pendingFlatBonus(v: number) {
+    this.pendingFlatBonusValue = v;
+  }
+
+  /** 为 true 时下一次 play 跳过词典合法性判定(仍需 slot 非空),play 后重置为 false。 */
+  get skipDictNext(): boolean {
+    return this.skipDictNextValue;
+  }
+
+  set skipDictNext(v: boolean) {
+    this.skipDictNextValue = v;
+  }
+
   // ---- 选牌 / 撤回 ----
 
   select(tileId: string): void {
@@ -141,6 +177,8 @@ export class Round {
 
   isLegal(): boolean {
     const word = this.currentWord;
+    if (word.length === 0) return false;
+    if (this.skipDictNextValue) return true;
     if (word.length < 3 || !this.dict.isWord(word)) return false;
     if (this.boss?.extraLegal && !this.boss.extraLegal(word)) return false;
     return true;
@@ -176,17 +214,48 @@ export class Round {
       playedWordsThisRound: [...this.playedThisRound],
     };
     const mods = aggregateScoreMods(this.owned as Relic[], ctx);
+    const rareMods = this.aggregateRareLetterMods(word, tiles);
     const silverCount = tiles.filter((t) => hasEnchant(t, 'silver')).length;
-    const relicMult = mods.relicMult + SILVER_MULT_PER_TILE * silverCount;
+    const relicMult =
+      (mods.relicMult + SILVER_MULT_PER_TILE * silverCount + rareMods.multAdd) *
+      this.pendingMultTimesValue *
+      rareMods.multTimes;
+    const relicFlatBonus = mods.relicFlatBonus + rareMods.flatBonus + this.pendingFlatBonusValue;
 
     const scoredTiles = this.applyBossTileScore(tiles);
 
     return scoreWord({
       tiles: scoredTiles,
       streakLevel,
-      relicFlatBonus: mods.relicFlatBonus,
+      relicFlatBonus,
       relicMult,
     });
+  }
+
+  /**
+   * 稀有字母被动聚合(docs/scrolls.md 第五节):遍历 slot 中出现的稀有字母(去重按 letter),
+   * 对每个调用一次其 onScore(word, tiles),聚合 flatBonus(累加)/multAdd(累加)/multTimes(累乘)。
+   */
+  private aggregateRareLetterMods(
+    word: string,
+    tiles: Tile[],
+  ): { flatBonus: number; multAdd: number; multTimes: number } {
+    const lettersPresent = new Set<string>();
+    for (const tile of tiles) {
+      const letter = (tile.asLetter ?? tile.letter).toUpperCase();
+      if (RARE_PASSIVES[letter]) lettersPresent.add(letter);
+    }
+
+    let flatBonus = 0;
+    let multAdd = 0;
+    let multTimes = 1;
+    for (const letter of lettersPresent) {
+      const mod = RARE_PASSIVES[letter].onScore(word, tiles);
+      flatBonus += mod.flatBonus ?? 0;
+      multAdd += mod.multAdd ?? 0;
+      multTimes *= mod.multTimes ?? 1;
+    }
+    return { flatBonus, multAdd, multTimes };
   }
 
   // ---- 打出 ----
@@ -201,6 +270,11 @@ export class Round {
     const score = this.computeScore(word, this.slotTiles, prospectiveStreak);
     const goldCount = this.slotTiles.filter((t) => hasEnchant(t, 'gold')).length;
     const goldEarned = GOLD_MONEY_PER_TILE * goldCount;
+
+    // 卷轴用的一次性 pending 效果:用后重置(T16,docs/scrolls.md 第一节)。
+    this.pendingMultTimesValue = 1;
+    this.pendingFlatBonusValue = 0;
+    this.skipDictNextValue = false;
 
     this.streakLevelValue = prospectiveStreak;
     this.totalScoreValue += score;
@@ -271,6 +345,78 @@ export class Round {
     this.bus.emit('onDiscard', { tiles: toDiscard });
     this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
 
+    return true;
+  }
+
+  // ---- 卷轴支撑方法(T16,docs/scrolls.md 第一节) ----
+
+  /** 只读返回牌库(抽牌堆)顶部最多 n 张,不改变状态(foresight 用)。 */
+  peekTop(n: number): Tile[] {
+    return this.deck.peekTop(n);
+  }
+
+  /** 弃掉全部手牌并重抽满 handSize(免费,不消耗 redraw 次数)。 */
+  reshuffleHand(): void {
+    const discarded = this.handTiles;
+    this.handTiles = [];
+    this.deck.discard(discarded);
+    this.handTiles = this.deck.draw(this.config.handSize);
+
+    this.bus.emit('onDiscard', { tiles: discarded });
+    this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
+  }
+
+  /** 增加本关剩余出词次数。 */
+  addPlays(n: number): void {
+    this.playsLeftCount += n;
+  }
+
+  /** 增加本关剩余换牌次数。 */
+  addRedraws(n: number): void {
+    this.redrawsLeftCount += n;
+  }
+
+  /** 把手牌中该牌弃掉并抽 1 张补上(点化用);找不到返 false。 */
+  replaceTileInHand(tileId: string): boolean {
+    const idx = this.handTiles.findIndex((t) => t.id === tileId);
+    if (idx === -1) return false;
+    const [tile] = this.handTiles.splice(idx, 1);
+    this.deck.discard([tile]);
+    const [drawn] = this.deck.draw(1);
+    if (drawn) this.handTiles.push(drawn);
+
+    this.bus.emit('onDiscard', { tiles: [tile] });
+    this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
+    return true;
+  }
+
+  /** 对手牌中该牌施加附魔(镀金用),复用 enchants.applyEnchant;找不到返 false。 */
+  enchantHandTile(tileId: string, enchantId: EnchantId): boolean {
+    const tile = this.handTiles.find((t) => t.id === tileId);
+    if (!tile) return false;
+    applyEnchant(tile, enchantId);
+    return true;
+  }
+
+  /** 复制手牌中该牌(新 id)加入手牌;找不到返 false。 */
+  duplicateHandTile(tileId: string): boolean {
+    const tile = this.handTiles.find((t) => t.id === tileId);
+    if (!tile) return false;
+    this.dupeCounter += 1;
+    const copy: Tile = {
+      ...tile,
+      id: `${tile.id}~dup${this.dupeCounter}`,
+      enchants: [...tile.enchants],
+    };
+    this.handTiles.push(copy);
+    return true;
+  }
+
+  /** 把该牌从手牌移除且不放回牌库(净化/压缩用);找不到返 false。 */
+  removeTileFromDeckAndHand(tileId: string): boolean {
+    const idx = this.handTiles.findIndex((t) => t.id === tileId);
+    if (idx === -1) return false;
+    this.handTiles.splice(idx, 1);
     return true;
   }
 

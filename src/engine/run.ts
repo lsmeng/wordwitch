@@ -16,6 +16,7 @@ import type { Relic } from './relics/types';
 import { RELICS } from './relics/index';
 import { BOSS_RULES, type BossRule } from './boss';
 import { SAVE_VERSION, type SaveData } from './save';
+import { SCROLLS, type ScrollUseResult } from './scroll';
 
 export interface LevelDef {
   idx: number;
@@ -58,6 +59,9 @@ const MAX_REDRAWS = 3;
 /** 每未用出词次 +$1 [平衡] 的奖励系数 */
 const UNUSED_PLAY_BONUS = 1;
 
+/** 卷轴库存容量上限(docs/scrolls.md 第四节),满则不能再获得。 */
+export const SCROLL_CAP = 3;
+
 export type RunStatus = 'blind' | 'playing' | 'shop' | 'won' | 'lost';
 
 function blindOptionsFor(level: LevelDef): BlindOption[] {
@@ -91,6 +95,9 @@ export class Run {
   private readonly playedWordsThisRunValue = new Set<string>();
   private rng: ReturnType<typeof makeRng>;
   private currentBossValue: BossRule | null = null;
+  // 卷轴库存(T16,docs/scrolls.md 第四节)。TODO(T18 后续): 若 save.ts 尚未同步,
+  // 这里先不入存档——本任务范围内 save.ts 不改动,scrolls 暂不持久化。
+  private readonly scrollsValue: string[] = [];
 
   /**
    * @param skipInitialBlindEmit 内部专用(deserialize 用):跳过构造期的首个 onBlind
@@ -148,6 +155,11 @@ export class Run {
     return this.currentBossValue;
   }
 
+  /** 当前持有的卷轴 id 列表(容量上限 SCROLL_CAP)。 */
+  get scrolls(): readonly string[] {
+    return this.scrollsValue;
+  }
+
   // ---- 经济操作 ----
 
   /** 钱够则扣返 true;不够返 false 不改变 money。 */
@@ -166,6 +178,36 @@ export class Run {
   /** 把新字母牌加入跨关牌库(masterTiles),下一关起生效。 */
   addTileToDeck(tile: Tile): void {
     this.masterTiles.push(tile);
+  }
+
+  // ---- 卷轴库存(T16,docs/scrolls.md 第四节) ----
+
+  /** 加入卷轴库存(id);满容量(SCROLL_CAP)返回 false,不改变库存。 */
+  addScroll(id: string): boolean {
+    if (this.scrollsValue.length >= SCROLL_CAP) return false;
+    this.scrollsValue.push(id);
+    return true;
+  }
+
+  /**
+   * 使用库存中的卷轴:仅在当前 Round 存在且 status==='playing' 时生效,调用
+   * SCROLLS[id].use(round, targetTileId);ok 时从库存移除该卷轴、moneyGain 加进 money。
+   * 非 playing 或库存中无该卷轴 → {ok:false}(不消耗)。
+   */
+  useScroll(id: string, targetTileId?: string): ScrollUseResult {
+    const idx = this.scrollsValue.indexOf(id);
+    if (idx === -1 || this.statusValue !== 'playing' || !this.roundValue) {
+      return { ok: false };
+    }
+    const scroll = SCROLLS[id];
+    if (!scroll) return { ok: false };
+
+    const result = scroll.use(this.roundValue, targetTileId);
+    if (result.ok) {
+      this.scrollsValue.splice(idx, 1);
+      if (result.moneyGain) this.moneyValue += result.moneyGain;
+    }
+    return result;
   }
 
   // ---- 状态转移 ----
