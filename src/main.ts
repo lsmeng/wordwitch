@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { BootScene } from './ui/BootScene';
+import { PreloadScene } from './ui/PreloadScene';
+import { HandScene } from './ui/HandScene';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './ui/constants';
 
 new Phaser.Game({
@@ -12,5 +13,5 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene],
+  scene: [PreloadScene, HandScene],
 });

@@ -6,4 +6,9 @@ export const COLORS = {
   bg: 0x1a1420,
   parchment: 0xe8d5a3,
   witch: 0x9b7fb0,
+  legalGreen: 0x4caf50,
+  illegalGray: 0x6b5b7a,
+  tileStroke: 0x3a2f1a,
+  slotHighlight: 0xd4af37,
+  redrawMark: 0xe05a5a,
 } as const;
