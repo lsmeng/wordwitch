@@ -10,6 +10,7 @@ export interface Tile {
   bonusScore: number; // 附魔加到字母分的固定值(铜边 +4 等),初始 0
   mult: number; // 单牌倍率(双倍位 ×2),初始 1
   enchants: string[]; // 已附魔标签(如 ['copper','doubler']),初始 []
+  asLetter?: string; // Wild 指定代表字母(拼词时用),见 docs/enchants.md
 }
 
 /** Scrabble 字母基础分(docs/scoring.md §1)。起始库只用到 1/2/3/4/5 分字母。 */
