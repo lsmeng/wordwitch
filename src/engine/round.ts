@@ -11,6 +11,7 @@ import { scoreWord } from './scoring';
 import { hasEnchant } from './enchants';
 import { aggregateScoreMods } from './relics/index';
 import type { Relic, ScoreContext } from './relics/types';
+import type { BossRule } from './boss';
 
 /** silver 附魔:每张追加 relicMult +0.5(docs/enchants.md 注)。 */
 const SILVER_MULT_PER_TILE = 0.5;
@@ -39,6 +40,7 @@ export class Round {
   private readonly bus: EventBus;
   private readonly owned: readonly Relic[];
   private readonly playedWordsThisRun: Set<string>;
+  private readonly boss: BossRule | undefined;
 
   private handTiles: Tile[] = [];
   private slotTiles: Tile[] = [];
@@ -56,18 +58,20 @@ export class Round {
     bus: EventBus,
     owned: readonly Relic[] = [],
     playedWordsThisRun?: Set<string>,
+    boss?: BossRule,
   ) {
-    this.config = config;
+    this.boss = boss;
+    this.config = boss?.modifyConfig ? boss.modifyConfig(config) : config;
     this.deck = deck;
     this.dict = dict;
     this.bus = bus;
     this.owned = owned;
     this.playedWordsThisRun = playedWordsThisRun ?? new Set<string>();
 
-    this.playsLeftCount = config.maxPlays;
-    this.redrawsLeftCount = config.maxRedraws;
+    this.playsLeftCount = this.config.maxPlays;
+    this.redrawsLeftCount = this.config.maxRedraws;
 
-    this.handTiles = this.deck.draw(config.handSize);
+    this.handTiles = this.deck.draw(this.config.handSize);
     this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
   }
 
@@ -137,7 +141,9 @@ export class Round {
 
   isLegal(): boolean {
     const word = this.currentWord;
-    return word.length >= 3 && this.dict.isWord(word);
+    if (word.length < 3 || !this.dict.isWord(word)) return false;
+    if (this.boss?.extraLegal && !this.boss.extraLegal(word)) return false;
+    return true;
   }
 
   preview(): PreviewResult {
@@ -149,6 +155,16 @@ export class Round {
     const prospectiveStreak = this.playedThisRound.has(word) ? 0 : this.streakLevelValue + 1;
     const previewScore = this.computeScore(word, this.slotTiles, prospectiveStreak);
     return { word, legal, previewScore };
+  }
+
+  /** boss.tileScore 存在时,返回覆盖了 baseScore 的牌副本(非 null 才覆盖);否则原样返回。 */
+  private applyBossTileScore(tiles: Tile[]): Tile[] {
+    if (!this.boss?.tileScore) return tiles;
+    const tileScore = this.boss.tileScore;
+    return tiles.map((t) => {
+      const override = tileScore(t);
+      return override === null ? t : { ...t, baseScore: override };
+    });
   }
 
   /** 组装 ScoreContext → 聚合遗物修正 + silver 倍率,调 scoreWord。preview/play 共用,保证口径一致。 */
@@ -163,8 +179,10 @@ export class Round {
     const silverCount = tiles.filter((t) => hasEnchant(t, 'silver')).length;
     const relicMult = mods.relicMult + SILVER_MULT_PER_TILE * silverCount;
 
+    const scoredTiles = this.applyBossTileScore(tiles);
+
     return scoreWord({
-      tiles,
+      tiles: scoredTiles,
       streakLevel,
       relicFlatBonus: mods.relicFlatBonus,
       relicMult,

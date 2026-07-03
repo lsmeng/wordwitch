@@ -13,6 +13,7 @@ import type { EventBus } from './events';
 import { Round, type RoundConfig } from './round';
 import { makeRng } from './rng';
 import type { Relic } from './relics/types';
+import { BOSS_RULES, type BossRule } from './boss';
 
 export interface LevelDef {
   idx: number;
@@ -86,12 +87,15 @@ export class Run {
   private pendingClearReward = 0;
   private readonly ownedValue: Relic[] = [];
   private readonly playedWordsThisRunValue = new Set<string>();
+  private readonly rng: ReturnType<typeof makeRng>;
+  private currentBossValue: BossRule | null = null;
 
   constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus) {
     this.seed = seed;
     this.masterTiles = masterTiles;
     this.dict = dict;
     this.bus = bus;
+    this.rng = makeRng(seed);
 
     this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
     this.emitBlind();
@@ -129,6 +133,10 @@ export class Run {
 
   get playedWordsThisRun(): Set<string> {
     return this.playedWordsThisRunValue;
+  }
+
+  get currentBoss(): BossRule | null {
+    return this.currentBossValue;
   }
 
   // ---- 经济操作 ----
@@ -173,9 +181,21 @@ export class Run {
       handSize: HAND_SIZE,
     };
 
+    this.currentBossValue = level.kind === 'boss' || level.kind === 'final'
+      ? this.rng.pick(BOSS_RULES)
+      : null;
+
     const rng = makeRng(levelSeed(this.seed, this.levelIndexValue));
     const deck = new Deck(this.masterTiles, rng);
-    this.roundValue = new Round(config, deck, this.dict, this.bus, this.ownedValue, this.playedWordsThisRunValue);
+    this.roundValue = new Round(
+      config,
+      deck,
+      this.dict,
+      this.bus,
+      this.ownedValue,
+      this.playedWordsThisRunValue,
+      this.currentBossValue ?? undefined,
+    );
     this.statusValue = 'playing';
     this.pendingClearReward = option.clearReward;
 
