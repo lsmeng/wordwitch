@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts",
-    "build-dict": "tsx scripts/build-dict.ts"
+    "build-dict": "tsx scripts/build-dict.ts",
+    "sim": "tsx scripts/simulate.ts"
   },
   "dependencies": {
     "phaser": "^3.80.1"
