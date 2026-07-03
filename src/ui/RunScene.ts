@@ -8,6 +8,8 @@ import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
+import { emptyMeta, recordRun } from '../engine/meta';
+import { readMeta, writeMeta } from '../save/storage';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
 
@@ -52,6 +54,15 @@ export class RunScene extends Phaser.Scene {
   private endOverlay?: Phaser.GameObjects.Container;
   private unsubBlind?: () => void;
   private unsubRunEnd?: () => void;
+  private unsubScore?: () => void;
+
+  /**
+   * 本局累积的打出词/单词得分(T19 收尾,docs/phase6-ui.md T-UIA §2):onScore 事件里
+   * 逐词 push,onRunEnd 时一并交给 recordRun 写入跨局 meta(生涯词汇/最高分/最长词/
+   * 局数/通关 Tome)。只在本场景累积,不反向持有 Run 内部状态。
+   */
+  private wordsPlayed: string[] = [];
+  private wordScores: number[] = [];
 
   /**
    * T21 新手引导:仅当本机从未看过引导(localStorage 'wordwitch.tutorialSeen' 未置 'true')时启用。
@@ -74,12 +85,21 @@ export class RunScene extends Phaser.Scene {
     this.blindOverlay = undefined;
     this.endOverlay = undefined;
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
+    this.wordsPlayed = [];
+    this.wordScores = [];
 
     this.bus = makeEventBus();
     this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus);
 
     this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
-    this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => this.showRunEndOverlay(payload.won));
+    this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => {
+      this.persistMeta(payload.won);
+      this.showRunEndOverlay(payload.won);
+    });
+    this.unsubScore = this.bus.on('onScore', (payload) => {
+      this.wordsPlayed.push(payload.word);
+      this.wordScores.push(payload.score);
+    });
 
     this.bus.on('onRoundEnd', (payload) => {
       // 注意:不能在这里读 this.run.status 来判断——Run 自己的 onRoundEnd 订阅
@@ -101,8 +121,24 @@ export class RunScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubBlind?.();
       this.unsubRunEnd?.();
+      this.unsubScore?.();
       this.bus.clear();
     });
+  }
+
+  /**
+   * 整局结束时把本局数据并入跨局 meta 并写回 storage(T19 收尾)。
+   * readMeta() 为 null(从未有过 meta,或版本不符)时用 emptyMeta() 起步。
+   */
+  private persistMeta(won: boolean): void {
+    const meta = readMeta() ?? emptyMeta();
+    const next = recordRun(meta, {
+      wordsPlayed: this.wordsPlayed,
+      wordScores: this.wordScores,
+      won,
+      tomeLevel: this.run.tomeLevel,
+    });
+    writeMeta(next);
   }
 
   // ---------------------------------------------------------------------
@@ -259,8 +295,21 @@ export class RunScene extends Phaser.Scene {
     const retryBtn = this.makeBigButton(cx, cy + 90, '再来一局', () => {
       this.scene.restart();
     });
+    const statsBtn = this.makeBigButton(cx, cy + 164, '统计', () => {
+      this.openStats();
+    });
 
-    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn]);
+    this.endOverlay = this.add.container(0, 0, [dim, title, detail, retryBtn, statsBtn]);
+  }
+
+  /** 从通关/落败覆盖层打开 StatsScene(T19 收尾);meta 已在 onRunEnd 时写入,这里重读展示。 */
+  private openStats(): void {
+    const meta = readMeta() ?? emptyMeta();
+    this.scene.launch('Stats', {
+      meta,
+      onBack: () => this.scene.bringToTop('Run'),
+    });
+    this.scene.bringToTop('Stats');
   }
 
   private clearEndOverlay(): void {

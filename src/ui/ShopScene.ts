@@ -6,7 +6,20 @@ import type { EnchantId } from '../engine/enchants';
 import type { Tile } from '../engine/tiles';
 import { advanceTutorial, stepText } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
+import { SCROLLS } from '../engine/scroll';
+import { makeRng } from '../engine/rng';
+import { SCROLL_CAP } from '../engine/run';
 import { GAME_WIDTH, COLORS } from './constants';
+
+/**
+ * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
+ * 卷轴的途径(Shop 没有 buyScroll 方法),本任务在 UI 层直接加一个"买卷轴 $4"入口:
+ * spend($4) 成功后从 SCROLLS 池随机挑一个 id 交给 run.addScroll。随机用场景私有 rng
+ * (每次进商店按 run.levelIndex 派生种子,不用 Math.random()——与项目里其它 UI 派生
+ * seed 的方式一致,即使 src/ui 层 ESLint 未强制)。addScroll 内部会在库存达
+ * SCROLL_CAP 时返回 false——此时不显示购买按钮(而非扣钱后失败),避免"钱扣了但卷轴没拿到"。
+ */
+const SCROLL_SHOP_PRICE = 4;
 
 /**
  * 商店场景(docs/shop.md 第五节唯一真源)。程序化绘制,零图片素材。
@@ -22,6 +35,7 @@ import { GAME_WIDTH, COLORS } from './constants';
 export class ShopScene extends Phaser.Scene {
   private run!: Run;
   private shop!: Shop;
+  private scrollRng!: ReturnType<typeof makeRng>;
 
   private root!: Phaser.GameObjects.Container;
   private pendingEnchant?: EnchantId;
@@ -46,6 +60,9 @@ export class ShopScene extends Phaser.Scene {
     this.shop = data.shop;
     this.pendingEnchant = undefined;
     this.onTutorialChange = data.onTutorialChange;
+    // 派生 seed:与 RunScene.deriveShopSeed 同族写法,levelIndex 混合一个不同常量避免
+    // 与 Shop 自己的 offering rng 撞种子(仅用于本商店实例内挑随机卷轴,不影响其它随机性)。
+    this.scrollRng = makeRng((this.run.levelIndex + 1) * 0x85ebca6b);
 
     // 进入商店 → shopEntered 事件推进引导(redraw 步骤会被直接带到 shop;
     // shop 步骤自身重复进店会保持 shop 并重新展示提示)。
@@ -107,6 +124,10 @@ export class ShopScene extends Phaser.Scene {
     this.addText(16, y, `稀有字母($${RARE_LETTER_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
     y += 22;
     y = this.buildRareLetterRow(16, y, offering.rareLetters);
+    y += 8;
+
+    // 卷轴区(T16 收尾,取舍见文件顶部注释:随机 scroll id,买后直接 addScroll)
+    y = this.buildScrollShopRow(16, y);
     y += 12;
 
     // 刷新按钮
@@ -284,6 +305,33 @@ export class ShopScene extends Phaser.Scene {
       });
       cx += w + 8;
     }
+    return y + 40;
+  }
+
+  // ---------------------------------------------------------------------
+  // 卷轴购买(T16 收尾,取舍见文件顶部注释):库存未满时显示"买卷轴 $4"按钮,
+  // 点击 spend(4) 成功 → 从 SCROLLS 随机挑一个 id → run.addScroll;满仓则显示提示文字。
+  // ---------------------------------------------------------------------
+
+  private buildScrollShopRow(x: number, y: number): number {
+    this.addText(x, y, `卷轴($${SCROLL_SHOP_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    y += 22;
+
+    if (this.run.scrolls.length >= SCROLL_CAP) {
+      this.addText(x, y, `(卷轴库存已满 ${this.run.scrolls.length}/${SCROLL_CAP})`, { fontSize: '11px', color: '#6b5b7a' }, 0);
+      return y + 24;
+    }
+
+    const canAfford = this.run.money >= SCROLL_SHOP_PRICE;
+    const btn = this.buildButton(x, y, `买卷轴 $${SCROLL_SHOP_PRICE}(随机)`, 176, 32, () => {
+      if (!this.run.spend(SCROLL_SHOP_PRICE)) return;
+      const ids = Object.keys(SCROLLS);
+      const id = this.scrollRng.pick(ids);
+      this.run.addScroll(id);
+      this.refresh();
+    });
+    if (!canAfford) this.dimContainer(btn);
+
     return y + 40;
   }
 

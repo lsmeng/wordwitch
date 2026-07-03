@@ -8,6 +8,7 @@ import { Round } from '../engine/round';
 import type { Run } from '../engine/run';
 import { advanceTutorial, stepText } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
+import { SCROLLS } from '../engine/scroll';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS } from './constants';
 
@@ -51,6 +52,14 @@ export class HandScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.Text;
   private levelText!: Phaser.GameObjects.Text;
   private statusLineText!: Phaser.GameObjects.Text;
+  private bossText!: Phaser.GameObjects.Text;
+
+  // 卷轴按钮条(T16 收尾:UI 接线)
+  private scrollBarContainer!: Phaser.GameObjects.Container;
+  private scrollHintText!: Phaser.GameObjects.Text;
+  private scrollHintTimer?: Phaser.Time.TimerEvent;
+  /** 非 undefined 时处于"选一张手牌作为卷轴目标"模式,值为待使用的卷轴 id。 */
+  private pendingScrollTarget?: string;
 
   // 拼词槽
   private slotContainer!: Phaser.GameObjects.Container;
@@ -95,6 +104,8 @@ export class HandScene extends Phaser.Scene {
     this.markedForRedraw = new Set<string>();
     this.overlayContainer = undefined;
     this.tutorialOverlay = undefined;
+    this.pendingScrollTarget = undefined;
+    this.scrollHintTimer = undefined;
 
     this.run = data?.run;
     this.standalone = !this.run;
@@ -129,6 +140,7 @@ export class HandScene extends Phaser.Scene {
     this.buildSlot();
     this.buildPreviewBar();
     this.buildButtons();
+    this.buildScrollBar();
     this.buildHandArea();
     this.renderTutorialOverlay();
 
@@ -148,6 +160,8 @@ export class HandScene extends Phaser.Scene {
     this.updateHud();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scrollHintTimer?.remove();
+      this.scrollHintTimer = undefined;
       if (this.standalone) {
         // 独立开发路径:bus 是本场景自建的,场景关闭即可整体清空。
         this.bus.clear();
@@ -196,6 +210,18 @@ export class HandScene extends Phaser.Scene {
         color: '#9b7fb0',
       })
       .setOrigin(0.5, 0);
+
+    // Boss debuff 提示行(T17 收尾):currentBoss 非空时显示 nameZh + desc,一行;
+    // null 时 updateHud() 会把文字置空,视觉上不占内容(仍占位,避免其他元素跳动)。
+    this.bossText = this.add
+      .text(cx, 98, '', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#e05a5a',
+        wordWrap: { width: GAME_WIDTH - 32 },
+        align: 'center',
+      })
+      .setOrigin(0.5, 0);
   }
 
   private updateHud(): void {
@@ -205,8 +231,12 @@ export class HandScene extends Phaser.Scene {
     if (this.run) {
       const level = this.run.currentLevel;
       this.levelText.setText(`第 ${level.idx + 1} 关 · ${level.name} · 金钱 $${this.run.money} · 遗物 ${this.run.owned.length}`);
+
+      const boss = this.run.currentBoss;
+      this.bossText.setText(boss ? `☠ ${boss.nameZh} — ${boss.desc}` : '');
     } else {
       this.levelText.setText('(开发兜底模式,无 Run)');
+      this.bossText.setText('');
     }
 
     this.statusLineText.setText(
@@ -387,6 +417,124 @@ export class HandScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------
+  // 卷轴按钮条(T16 收尾,y≈420):run.scrolls 非空时显示;needsTarget 的卷轴先进入
+  // "选一张手牌"模式(复用手牌网格点击,见 renderHand),否则直接调用 run.useScroll。
+  // ---------------------------------------------------------------------
+
+  private buildScrollBar(): void {
+    this.scrollBarContainer = this.add.container(0, 0);
+    // 提示行放在按钮条正上方(y≈400,与"选目标"提示共用同一行空档,不挤压下方手牌网格
+    // 的起始 y=480)。单行字号偏小,长文案(如 foresight 的牌库预览)靠 wordWrap 限宽换行。
+    this.scrollHintText = this.add
+      .text(GAME_WIDTH / 2, 400, '', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#d4af37',
+        wordWrap: { width: GAME_WIDTH - 32 },
+        align: 'center',
+      })
+      .setOrigin(0.5, 1);
+    this.renderScrollBar();
+  }
+
+  private renderScrollBar(): void {
+    this.scrollBarContainer.removeAll(true);
+    if (!this.run || this.run.scrolls.length === 0) return;
+
+    const y = 424;
+    const btnW = 66;
+    const gap = 6;
+    const total = this.run.scrolls.length * btnW + (this.run.scrolls.length - 1) * gap;
+    let x = GAME_WIDTH / 2 - total / 2 + btnW / 2;
+
+    if (this.pendingScrollTarget) {
+      const label = this.add
+        .text(GAME_WIDTH / 2, y - 24, '选一张手牌作为卷轴目标…', {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5, 1);
+      this.scrollBarContainer.add(label);
+    }
+
+    this.run.scrolls.forEach((id) => {
+      const scroll = SCROLLS[id];
+      const label = scroll ? scroll.nameZh : id;
+      const active = this.pendingScrollTarget === id;
+      const bg = this.add
+        .rectangle(0, 0, btnW, 32, active ? COLORS.slotHighlight : COLORS.scrollButton, 0.9)
+        .setStrokeStyle(2, COLORS.parchment)
+        .setInteractive({ useHandCursor: true });
+      const text = this.add
+        .text(0, 0, label, {
+          fontFamily: 'Georgia, serif',
+          fontSize: '12px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5);
+      const container = this.add.container(x, y, [bg, text]);
+      bg.on('pointerdown', () => this.onScrollButtonClicked(id));
+      this.scrollBarContainer.add(container);
+      x += btnW + gap;
+    });
+  }
+
+  private onScrollButtonClicked(id: string): void {
+    if (this.round.status !== 'playing' || !this.run) return;
+
+    if (this.pendingScrollTarget === id) {
+      // 再次点击同一卷轴按钮 = 取消选目标模式。
+      this.pendingScrollTarget = undefined;
+      this.renderScrollBar();
+      this.renderHand();
+      return;
+    }
+
+    const scroll = SCROLLS[id];
+    if (scroll?.needsTarget) {
+      this.pendingScrollTarget = id;
+      this.renderScrollBar();
+      this.renderHand();
+      return;
+    }
+
+    this.useScrollWithTarget(id);
+  }
+
+  private useScrollWithTarget(id: string, targetTileId?: string): void {
+    if (!this.run) return;
+    const result = this.run.useScroll(id, targetTileId);
+    this.pendingScrollTarget = undefined;
+
+    if (result.ok) {
+      this.showScrollHint(id, result);
+    }
+
+    this.renderScrollBar();
+    this.renderHand();
+    this.renderSlotAndPreview(this.round.preview());
+    this.updateHud();
+  }
+
+  /** foresight(peeked)/windfall(moneyGain)给个短提示,其它卷轴显示通用"已使用"提示。 */
+  private showScrollHint(id: string, result: { peeked?: Tile[]; moneyGain?: number }): void {
+    const scroll = SCROLLS[id];
+    let msg = scroll ? `已使用「${scroll.nameZh}」` : '已使用卷轴';
+    if (result.peeked) {
+      msg = `牌库顶部:${result.peeked.map((t) => t.letter).join(' ')}`;
+    } else if (result.moneyGain) {
+      msg = `横财:获得 $${result.moneyGain}`;
+    }
+
+    this.scrollHintText.setText(msg);
+    this.scrollHintTimer?.remove();
+    this.scrollHintTimer = this.time.delayedCall(2500, () => {
+      this.scrollHintText.setText('');
+    });
+  }
+
+  // ---------------------------------------------------------------------
   // 手牌区 (y≈480–780), 2 行 x 5 列
   // ---------------------------------------------------------------------
 
@@ -396,7 +544,10 @@ export class HandScene extends Phaser.Scene {
 
   private renderHand(): void {
     this.handContainer.removeAll(true);
-    const tiles = this.round.hand;
+    // round.hand 已在引擎侧把 select() 过的牌移出该数组(见 Round.select),这里按 id 再
+    // 显式过滤一次 slot 中的 id 作为保险(防御性;确保网格绝不会重复出现已在拼词槽的牌)。
+    const slotIds = new Set(this.round.slot.map((t) => t.id));
+    const tiles = this.round.hand.filter((t) => !slotIds.has(t.id));
     const cols = 5;
     const startX = (GAME_WIDTH - (cols * TILE_W + (cols - 1) * 10)) / 2 + TILE_W / 2;
     const startY = 480;
@@ -409,8 +560,11 @@ export class HandScene extends Phaser.Scene {
       const x = startX + col * gapX;
       const y = startY + row * gapY;
       const marked = this.markedForRedraw.has(tile.id);
-      const tileObj = this.makeTile(x, y, tile, marked ? COLORS.redrawMark : COLORS.tileStroke, () => {
-        if (this.redrawMode) {
+      const strokeColor = this.pendingScrollTarget ? COLORS.slotHighlight : marked ? COLORS.redrawMark : COLORS.tileStroke;
+      const tileObj = this.makeTile(x, y, tile, strokeColor, () => {
+        if (this.pendingScrollTarget) {
+          this.useScrollWithTarget(this.pendingScrollTarget, tile.id);
+        } else if (this.redrawMode) {
           this.toggleMark(tile.id);
         } else {
           this.round.select(tile.id);

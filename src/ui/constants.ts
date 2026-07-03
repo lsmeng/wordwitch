@@ -11,4 +11,6 @@ export const COLORS = {
   tileStroke: 0x3a2f1a,
   slotHighlight: 0xd4af37,
   redrawMark: 0xe05a5a,
+  scrollButton: 0x4a3f6b,
+  bossWarn: 0xe05a5a,
 } as const;
