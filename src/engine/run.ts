@@ -11,9 +11,11 @@ import { Deck } from './tiles';
 import type { Dict } from './dict';
 import type { EventBus } from './events';
 import { Round, type RoundConfig } from './round';
-import { makeRng } from './rng';
+import { makeRng, makeRngFromState } from './rng';
 import type { Relic } from './relics/types';
+import { RELICS } from './relics/index';
 import { BOSS_RULES, type BossRule } from './boss';
+import { SAVE_VERSION, type SaveData } from './save';
 
 export interface LevelDef {
   idx: number;
@@ -87,10 +89,15 @@ export class Run {
   private pendingClearReward = 0;
   private readonly ownedValue: Relic[] = [];
   private readonly playedWordsThisRunValue = new Set<string>();
-  private readonly rng: ReturnType<typeof makeRng>;
+  private rng: ReturnType<typeof makeRng>;
   private currentBossValue: BossRule | null = null;
 
-  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus) {
+  /**
+   * @param skipInitialBlindEmit 内部专用(deserialize 用):跳过构造期的首个 onBlind
+   * 派发,避免读档过程中先广播一次"第 0 关 blind"的瞬时假状态、再广播恢复后的真实
+   * 状态。不影响既有公开用法——不传时行为与之前完全一致。
+   */
+  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus, skipInitialBlindEmit = false) {
     this.seed = seed;
     this.masterTiles = masterTiles;
     this.dict = dict;
@@ -98,7 +105,9 @@ export class Run {
     this.rng = makeRng(seed);
 
     this.blindOptionsValue = blindOptionsFor(LEVELS[this.levelIndexValue]);
-    this.emitBlind();
+    if (!skipInitialBlindEmit) {
+      this.emitBlind();
+    }
   }
 
   // ---- 只读快照 ----
@@ -250,5 +259,71 @@ export class Run {
       levelIndex: this.levelIndexValue,
       options: this.blindOptionsValue as BlindOption[],
     });
+  }
+
+  // ---- 存档/读档(docs/save.md T18) ----
+
+  /**
+   * 序列化为纯数据快照(SaveData)。playing 中途保存时,mid-round 快照属于 stretch
+   * (round 字段留空);status 原样存为 'playing',真正的"从头重打该关"降级发生在
+   * deserialize 侧——这样 serialize 端保持忠实记录当前状态,不提前丢信息。
+   */
+  serialize(): SaveData {
+    return {
+      version: SAVE_VERSION,
+      seed: this.seed,
+      levelIndex: this.levelIndexValue,
+      status: this.statusValue,
+      money: this.moneyValue,
+      ownedRelicIds: this.ownedValue.map((r) => r.id),
+      playedWordsThisRun: [...this.playedWordsThisRunValue],
+      masterTiles: this.masterTiles,
+      bossId: this.currentBossValue?.id ?? null,
+      rngState: this.rng.state(),
+      round: undefined, // MVP 恒为 undefined,见 docs/save.md
+    };
+  }
+
+  /**
+   * 从 SaveData 重建 Run。
+   *
+   * playing 恢复策略(MVP,docs/save.md 明确二选一里选的一个):
+   * 若 data.status==='playing'(且没有 round 快照,T18 从不产出 round 快照),
+   * 降级为 'blind'——即该关重新走一次盲注选择、从头重打,而不是尝试恢复
+   * 手牌/弃牌堆/连击等 mid-round 细节(mid-round 快照留给 stretch)。
+   * 好处:实现简单、状态一致性有保证;代价:关卡进度会丢一小段(重选盲注+重打
+   * 这一关),但 levelIndex/money/owned/masterTiles 等"进入该关前"的进度完整保留。
+   * blind/shop/won/lost 这几种状态本身就是安全的恢复点,原样还原即可。
+   */
+  static deserialize(data: SaveData, dict: Dict, bus: EventBus): Run {
+    const run = new Run(data.seed, data.masterTiles, dict, bus, true);
+
+    run.levelIndexValue = data.levelIndex;
+    run.moneyValue = data.money;
+
+    run.ownedValue.length = 0;
+    for (const id of data.ownedRelicIds) {
+      const relic = RELICS[id];
+      if (relic) run.ownedValue.push(relic);
+    }
+
+    run.playedWordsThisRunValue.clear();
+    for (const w of data.playedWordsThisRun) run.playedWordsThisRunValue.add(w);
+
+    run.currentBossValue = data.bossId ? BOSS_RULES.find((b) => b.id === data.bossId) ?? null : null;
+
+    run.rng = makeRngFromState(data.rngState);
+
+    // playing 且无 round 快照 → 降级为 blind,重选盲注重打该关(见上方策略说明)。
+    const restoredStatus: RunStatus = data.status === 'playing' && !data.round ? 'blind' : data.status;
+    run.statusValue = restoredStatus;
+    run.roundValue = null;
+    run.blindOptionsValue = blindOptionsFor(LEVELS[run.levelIndexValue]);
+
+    if (restoredStatus === 'blind') {
+      run.emitBlind();
+    }
+
+    return run;
   }
 }

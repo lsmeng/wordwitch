@@ -44,6 +44,17 @@ export function makeRng(seed: number): Rng {
   };
 }
 
+/**
+ * 从已保存的内部状态精确恢复一个 Rng(存档/读档用,T18)。
+ * 与 makeRng(seed) 共享同一套 mulberry32 推进逻辑,唯一区别是初始内部状态
+ * 直接取自之前 rng.state() 的返回值,而不是种子本身——因此从这里恢复后
+ * 调用 next()/int()/pick()/shuffle() 产生的序列与"原 rng 在保存那一刻之后"
+ * 的序列完全一致。不改变 makeRng 的既有行为(纯加法)。
+ */
+export function makeRngFromState(state: number): Rng {
+  return makeRng(state);
+}
+
 /** 把任意字符串种子(如每日挑战日期)转成 32 位数字种子 */
 export function hashSeed(str: string): number {
   let h = 2166136261 >>> 0;
