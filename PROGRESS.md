@@ -20,6 +20,14 @@
   验证:66 单测全绿(rng8+dict18+tiles18+scoring22),含 scoring.md 全部 21 手算样例逐条断言;lint/build 绿。
   [决策] ScoredTile = Tile 类型别名(scoring 只读 letter/baseScore/bonusScore/mult,id/enchants 不参与计分)。
 
+## Phase 2 — 可玩原型
+
+- T06 事件总线 · DONE(commit e6d0745)· makeEventBus 类型化 6 事件;73 单测绿。
+- T09 单关循环 · DONE · Round 状态机组装 deck+dict+scoring+events:选牌/撤回/实时预览/play/redraw/胜负。
+  验证:98 单测全绿(+round 25);连击预览与实际 play 得分一致;架构铁律 grep 确认引擎无 Math.random/phaser。
+  [决策] redraw 的 tileIds 同时匹配 hand 与 slot 中的牌(UI 混合视图更好用);clearSlot 空槽仍发 onWordCheck(幂等)。
+  注:T07/T08(Hand 场景+预览条 UI)在 T09 之后做,UI 只是 Round 的薄视图。
+
 ## Phase 1 总结(引擎核心完成)
 
 - 完成 T01–T05,纯逻辑地基就位:RNG(可复现)、词典(172,823词/二分查找)、牌库、计分管线。
