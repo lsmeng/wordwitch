@@ -15,7 +15,7 @@ import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
 const RUN_SEED = 12345;
@@ -199,14 +199,14 @@ export class RunScene extends Phaser.Scene {
     const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.92);
     const title = this.add
       .text(cx, cy - 180, `第 ${level.idx + 1} 关 · ${level.name}`, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '22px',
         color: '#e8d5a3',
       })
       .setOrigin(0.5);
     const moneyText = this.add
       .text(cx, cy - 148, `金钱 $${this.run.money}`, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '14px',
         color: '#9b7fb0',
       })
@@ -329,7 +329,7 @@ export class RunScene extends Phaser.Scene {
     const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.85);
     const title = this.add
       .text(cx, cy - 40, isDemoWin ? 'Demo 通关!' : won ? '通关!' : '落败', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '40px',
         color: won ? '#4caf50' : '#e05a5a',
       })
@@ -344,7 +344,7 @@ export class RunScene extends Phaser.Scene {
             ? '你征服了整座图书馆。'
             : `倒在第 ${this.run.currentLevel.idx + 1} 关`,
         {
-          fontFamily: 'monospace',
+          fontFamily: FONT_BODY,
           fontSize: '15px',
           color: '#e8d5a3',
           align: 'center',
@@ -425,7 +425,7 @@ export class RunScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '16px',
         color: '#e8d5a3',
         align: 'center',

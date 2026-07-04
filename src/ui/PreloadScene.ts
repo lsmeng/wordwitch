@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { loadDict } from '../engine/dict';
 import { setDict } from './dictHolder';
-import { GAME_WIDTH, GAME_HEIGHT } from './constants';
+import { GAME_WIDTH, GAME_HEIGHT, FONT_TITLE } from './constants';
 
 /**
  * 运行期加载词典:fetch dict.bin → loadDict → 存入 dictHolder 单例 → 切到 RunScene(流程控制器)。
@@ -17,7 +17,7 @@ export class PreloadScene extends Phaser.Scene {
     const cy = GAME_HEIGHT / 2;
     const label = this.add
       .text(cx, cy, 'Loading…', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '24px',
         color: '#e8d5a3',
       })

@@ -3,7 +3,7 @@ import type { GameSettings } from '../engine/settings';
 import { clampVolume } from '../engine/settings';
 import { writeSettings } from '../save/storage';
 import { comboBeeper } from './audio';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
  * 设置页(T24)。一屏开关列表:音效开/关、音量 +/-、震动开/关、左手模式,
@@ -36,7 +36,7 @@ export class SettingsScene extends Phaser.Scene {
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
     this.add
       .text(cx, 90, '设置', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '28px',
         color: '#e8d5a3',
       })
@@ -76,7 +76,7 @@ export class SettingsScene extends Phaser.Scene {
   ): Phaser.GameObjects.Container {
     const labelText = this.add
       .text(cx - (GAME_WIDTH - 64) / 2, y, label, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: '#d4af37',
       })
@@ -114,7 +114,7 @@ export class SettingsScene extends Phaser.Scene {
   private buildVolumeRow(cx: number, y: number): number {
     this.add
       .text(cx - (GAME_WIDTH - 64) / 2, y, '音量', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: '#d4af37',
       })
@@ -122,7 +122,7 @@ export class SettingsScene extends Phaser.Scene {
 
     this.volumeText = this.add
       .text(cx + 40, y, this.volumeLabel(), {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: '#e8d5a3',
       })
@@ -166,7 +166,7 @@ export class SettingsScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '16px',
         color: '#e8d5a3',
       })
@@ -183,7 +183,7 @@ export class SettingsScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '16px',
         color: '#e8d5a3',
       })

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Tile } from '../engine/tiles';
 import { hasEnchant } from '../engine/enchants';
-import { COLORS } from './constants';
+import { COLORS, FONT_BODY } from './constants';
 
 /**
  * 牌面变体(T22,程序化零图片)。统一手牌网格与拼词槽的牌面绘制,
@@ -83,7 +83,7 @@ export function addTileBadges(
     const badgeBg = scene.add.circle(bx, by, 9, COLORS.enchantDoubler, 0.95).setStrokeStyle(1, 0x1a1420);
     const badgeText = scene.add
       .text(bx, by, `×${tile.mult}`, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '9px',
         color: '#1a1420',
         fontStyle: 'bold',

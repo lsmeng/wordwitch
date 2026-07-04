@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { MetaProgress } from '../engine/meta';
 import { careerVocabCount } from '../engine/meta';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './constants';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from './share';
 
 /**
@@ -32,7 +32,7 @@ export class StatsScene extends Phaser.Scene {
     this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
     this.add
       .text(cx, 90, '生涯统计', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '28px',
         color: '#e8d5a3',
       })
@@ -50,7 +50,7 @@ export class StatsScene extends Phaser.Scene {
     let y = 160;
     for (const line of lines) {
       this.add.text(cx - (GAME_WIDTH - 64) / 2, y, line, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: '#d4af37',
       });
@@ -63,7 +63,7 @@ export class StatsScene extends Phaser.Scene {
 
     this.shareStatusText = this.add
       .text(cx, y + 84, '', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '13px',
         color: '#9b7fb0',
         align: 'center',
@@ -109,7 +109,7 @@ export class StatsScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '16px',
         color: '#e8d5a3',
       })

@@ -2,6 +2,13 @@
 export const GAME_WIDTH = 390;
 export const GAME_HEIGHT = 844;
 
+/**
+ * 字体(计划书 §4.1:标题 Cinzel/Pirata One 魔女感,牌面/正文 Inter 高可读)。
+ * 通过 index.html 的 Google Fonts 链接加载;找不到时逐级回退到系统字体,不会白屏。
+ */
+export const FONT_TITLE = "'Cinzel', Georgia, serif";
+export const FONT_BODY = "'Inter', -apple-system, sans-serif";
+
 export const COLORS = {
   bg: 0x1a1420,
   parchment: 0xe8d5a3,

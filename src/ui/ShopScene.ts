@@ -9,7 +9,7 @@ import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
 import { makeRng } from '../engine/rng';
 import { SCROLL_CAP } from '../engine/run';
-import { GAME_WIDTH, COLORS } from './constants';
+import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
  * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
@@ -88,7 +88,7 @@ export class ShopScene extends Phaser.Scene {
     let y = 36;
 
     // 标题 + 金钱
-    this.addText(cx, y, '商店', { fontSize: '24px', color: '#e8d5a3', fontFamily: 'Georgia, serif' }, 0.5);
+    this.addText(cx, y, '商店', { fontSize: '24px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0.5);
     y += 34;
     this.addText(cx, y, `金钱 $${this.run.money}`, { fontSize: '16px', color: '#d4af37' }, 0.5);
     y += 34;
@@ -164,7 +164,7 @@ export class ShopScene extends Phaser.Scene {
     const bg = this.add.rectangle(cx, cy, w, h, 0x000000, 0.78).setStrokeStyle(2, COLORS.slotHighlight);
     const text = this.add
       .text(cx - w / 2 + 12, cy, stepText(t.step), {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '13px',
         color: '#e8d5a3',
         wordWrap: { width: w - 100 },
@@ -203,7 +203,7 @@ export class ShopScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, w, h, 8);
     this.root.add(g);
 
-    this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: 'Georgia, serif' }, 0);
+    this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0);
     this.addText(x + 10, y + 28, relic.desc, { fontSize: '11px', color: '#c9b8d8', wordWrap: { width: w - 100 } }, 0);
 
     const canAfford = this.run.money >= RELIC_PRICE;
@@ -347,7 +347,7 @@ export class ShopScene extends Phaser.Scene {
     originX = 0,
   ): Phaser.GameObjects.Text {
     const t = this.add
-      .text(x, y, text, { fontFamily: 'monospace', ...style })
+      .text(x, y, text, { fontFamily: FONT_BODY, ...style })
       .setOrigin(originX, 0);
     this.root.add(t);
     return t;
@@ -368,7 +368,7 @@ export class ShopScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '12px',
         color: '#e8d5a3',
         align: 'center',

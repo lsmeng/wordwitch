@@ -68,12 +68,12 @@ export function buildShareCanvas(lines: string[]): HTMLCanvasElement {
   ctx.fillStyle = '#e8d5a3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = '700 64px Georgia, serif';
+  ctx.font = "700 64px Cinzel, Georgia, serif";
   ctx.fillText('Wordwitch', cx, 180);
 
   // 副标题(紫色,呼应 COLORS.witch)。
   ctx.fillStyle = '#9b7fb0';
-  ctx.font = '400 28px Georgia, serif';
+  ctx.font = "400 28px Cinzel, Georgia, serif";
   ctx.fillText('字灵 · 生涯战绩', cx, 230);
 
   // 分隔线。
@@ -86,7 +86,7 @@ export function buildShareCanvas(lines: string[]): HTMLCanvasElement {
 
   // 统计行(金色 monospace,逐行居中)。
   ctx.fillStyle = '#d4af37';
-  ctx.font = '400 36px "Courier New", monospace';
+  ctx.font = "600 36px Inter, sans-serif";
   let y = 380;
   const lineHeight = 90;
   for (const line of lines) {
@@ -96,7 +96,7 @@ export function buildShareCanvas(lines: string[]): HTMLCanvasElement {
 
   // 底部落款。
   ctx.fillStyle = '#6b5b7a';
-  ctx.font = '400 20px Georgia, serif';
+  ctx.font = "400 20px Inter, sans-serif";
   ctx.fillText('Wordwitch · Scrabble × Balatro', cx, SHARE_CANVAS_HEIGHT - 60);
 
   return canvas;

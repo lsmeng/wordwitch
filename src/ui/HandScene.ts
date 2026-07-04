@@ -11,7 +11,7 @@ import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
 import type { GameSettings } from '../engine/settings';
 import { getDict } from './dictHolder';
-import { GAME_WIDTH, COLORS } from './constants';
+import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { renderTileFace, addTileBadges } from './tileFace';
 import { comboBeeper } from './audio';
 
@@ -212,14 +212,14 @@ export class HandScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
 
     this.targetText = this.add.text(16, 32, '', {
-      fontFamily: 'Georgia, serif',
+      fontFamily: FONT_TITLE,
       fontSize: '16px',
       color: '#e8d5a3',
     });
 
     this.scoreText = this.add
       .text(GAME_WIDTH - 16, 32, '', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '16px',
         color: '#e8d5a3',
       })
@@ -227,7 +227,7 @@ export class HandScene extends Phaser.Scene {
 
     this.levelText = this.add
       .text(cx, 60, '', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#d4af37',
       })
@@ -235,7 +235,7 @@ export class HandScene extends Phaser.Scene {
 
     this.statusLineText = this.add
       .text(cx, 78, '', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '13px',
         color: '#9b7fb0',
       })
@@ -245,7 +245,7 @@ export class HandScene extends Phaser.Scene {
     // null 时 updateHud() 会把文字置空,视觉上不占内容(仍占位,避免其他元素跳动)。
     this.bossText = this.add
       .text(cx, 98, '', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
         color: '#e05a5a',
         wordWrap: { width: GAME_WIDTH - 32 },
@@ -261,7 +261,7 @@ export class HandScene extends Phaser.Scene {
       const gearOrigin = this.leftHanded ? 0 : 1;
       const gearBtn = this.add
         .text(gearX, 8, '⚙ 设置', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_BODY,
           fontSize: '12px',
           color: '#9b7fb0',
         })
@@ -299,7 +299,7 @@ export class HandScene extends Phaser.Scene {
     this.slotContainer = this.add.container(0, 180);
     this.slotPlaceholder = this.add
       .text(GAME_WIDTH / 2, 180, '点下方字母拼词', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '14px',
         color: '#6b5b7a',
       })
@@ -317,7 +317,7 @@ export class HandScene extends Phaser.Scene {
       .setStrokeStyle(2, COLORS.illegalGray);
     this.previewText = this.add
       .text(cx, 300, '', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '18px',
         color: '#e8d5a3',
       })
@@ -345,7 +345,7 @@ export class HandScene extends Phaser.Scene {
     const bg = this.add.rectangle(cx, cy, w, h, 0x000000, 0.72).setStrokeStyle(2, COLORS.slotHighlight);
     const text = this.add
       .text(cx - w / 2 + 12, cy, stepText(t.step), {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '13px',
         color: '#e8d5a3',
         wordWrap: { width: w - 100 },
@@ -401,7 +401,7 @@ export class HandScene extends Phaser.Scene {
     // 换牌模式提示条(仅在模式内显示)
     this.redrawHintText = this.add
       .text(GAME_WIDTH / 2, y + 74, '点手牌里想丢掉的字母,再按「确认换牌」', {
-        fontFamily: 'sans-serif',
+        fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#e8d5a3',
         align: 'center',
@@ -420,7 +420,7 @@ export class HandScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     const text = this.add
       .text(0, 0, label, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '14px',
         color: '#e8d5a3',
       })
@@ -518,7 +518,7 @@ export class HandScene extends Phaser.Scene {
     // 的起始 y=480)。单行字号偏小,长文案(如 foresight 的牌库预览)靠 wordWrap 限宽换行。
     this.scrollHintText = this.add
       .text(GAME_WIDTH / 2, 400, '', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
         color: '#d4af37',
         wordWrap: { width: GAME_WIDTH - 32 },
@@ -541,7 +541,7 @@ export class HandScene extends Phaser.Scene {
     if (this.pendingScrollTarget) {
       const label = this.add
         .text(GAME_WIDTH / 2, y - 24, '选一张手牌作为卷轴目标…', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_BODY,
           fontSize: '11px',
           color: '#e8d5a3',
         })
@@ -559,7 +559,7 @@ export class HandScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       const text = this.add
         .text(0, 0, label, {
-          fontFamily: 'Georgia, serif',
+          fontFamily: FONT_TITLE,
           fontSize: '12px',
           color: '#e8d5a3',
         })
@@ -684,7 +684,7 @@ export class HandScene extends Phaser.Scene {
     const displayLetter = tile.asLetter ?? tile.letter;
     const letterText = this.add
       .text(0, -6, displayLetter, {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '28px',
         color: '#1a1420',
         fontStyle: 'bold',
@@ -693,7 +693,7 @@ export class HandScene extends Phaser.Scene {
 
     const scoreText = this.add
       .text(TILE_W / 2 - 8, TILE_H / 2 - 10, `${tile.baseScore + tile.bonusScore}`, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
         color: '#1a1420',
       })
@@ -826,14 +826,14 @@ export class HandScene extends Phaser.Scene {
     const dim = this.add.rectangle(cx, cy, GAME_WIDTH, 844, 0x000000, 0.75);
     const title = this.add
       .text(cx, cy - 60, won ? '过关!' : '失败', {
-        fontFamily: 'Georgia, serif',
+        fontFamily: FONT_TITLE,
         fontSize: '40px',
         color: won ? '#4caf50' : '#e05a5a',
       })
       .setOrigin(0.5);
     const detail = this.add
       .text(cx, cy - 10, `得分 ${totalScore} / 目标 ${target}`, {
-        fontFamily: 'monospace',
+        fontFamily: FONT_BODY,
         fontSize: '16px',
         color: '#e8d5a3',
       })
@@ -852,7 +852,7 @@ export class HandScene extends Phaser.Scene {
       // 会据此切到 ShopScene 或整局失败覆盖层;这里只做本关内的短暂提示。
       const hint = this.add
         .text(cx, cy + 50, won ? '进入商店…' : '整局结束…', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_BODY,
           fontSize: '13px',
           color: '#9b7fb0',
         })
