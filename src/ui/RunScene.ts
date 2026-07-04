@@ -115,9 +115,18 @@ export class RunScene extends Phaser.Scene {
     super('Run');
   }
 
+  /**
+   * 美术资源(bailian-cli 生成的魔女书房背景,docs/credits.md 已记录)。RunScene 是
+   * 唯一常驻场景,在自己的 preload() 里加载一次,Phaser 会在 create() 前自动等它完成。
+   */
+  preload(): void {
+    this.load.image('bg-study', './assets/art/menu-bg.png');
+  }
+
   create(): void {
     this.blindOverlay = undefined;
     this.endOverlay = undefined;
+    this.renderBackdrop();
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
@@ -178,6 +187,34 @@ export class RunScene extends Phaser.Scene {
       tomeLevel: this.run.tomeLevel,
     });
     writeMeta(next);
+  }
+
+  // ---------------------------------------------------------------------
+  // 背景美术(bailian-cli 生成,docs/credits.md)
+  // ---------------------------------------------------------------------
+
+  /**
+   * 画一张铺满画布的魔女书房背景,压暗 + 半透明,不抢前景文字/牌面的注意力。
+   * RunScene 常驻不销毁,只在 create() 里画一次;深度 -100/-99 保证它永远在其它内容之下——
+   * HandScene/ShopScene 是独立场景叠加渲染,自身没有不透明的整屏背景矩形,
+   * 所以这层背景能透过它们的空白处显现出来。
+   */
+  private renderBackdrop(): void {
+    const tex = this.textures.get('bg-study');
+    if (!tex || tex.key === '__MISSING') return; // 图片没加载成功就静默跳过,不影响正常玩法
+
+    const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    const srcW = 'width' in src ? src.width : GAME_WIDTH;
+    const srcH = 'height' in src ? src.height : GAME_HEIGHT;
+    const coverScale = Math.max(GAME_WIDTH / srcW, GAME_HEIGHT / srcH);
+
+    this.add
+      .image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-study')
+      .setScale(coverScale)
+      .setAlpha(0.4)
+      .setDepth(-100);
+    // 暗化叠层:保证 HUD 数字/按钮文字在任何背景亮度区域都读得清楚。
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.55).setDepth(-99);
   }
 
   // ---------------------------------------------------------------------
