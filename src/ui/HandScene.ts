@@ -86,6 +86,7 @@ export class HandScene extends Phaser.Scene {
   // 换牌选择模式
   private redrawMode = false;
   private markedForRedraw = new Set<string>();
+  private redrawHintText?: Phaser.GameObjects.Text;
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -387,13 +388,27 @@ export class HandScene extends Phaser.Scene {
       this.round.clearSlot();
     });
     this.redrawButton = this.makeButton(redrawX, y, '换牌', () => {
-      this.enterRedrawMode();
+      // 同一个键切换:未在换牌模式则进入;已在则取消退出。
+      if (this.redrawMode) this.exitRedrawMode();
+      else this.enterRedrawMode();
     });
 
     this.confirmRedrawButton = this.makeButton(GAME_WIDTH / 2, y + 44, '确认换牌', () => {
       this.confirmRedraw();
     });
     this.confirmRedrawButton.setVisible(false);
+
+    // 换牌模式提示条(仅在模式内显示)
+    this.redrawHintText = this.add
+      .text(GAME_WIDTH / 2, y + 74, '点手牌里想丢掉的字母,再按「确认换牌」', {
+        fontFamily: 'sans-serif',
+        fontSize: '12px',
+        color: '#e8d5a3',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 40 },
+      })
+      .setOrigin(0.5)
+      .setVisible(false);
 
     this.refreshButtonStates();
   }
@@ -432,7 +447,8 @@ export class HandScene extends Phaser.Scene {
   private refreshButtonStates(): void {
     const preview = this.round.preview();
     this.setButtonEnabled(this.playButton, preview.legal && this.round.status === 'playing');
-    this.setButtonEnabled(this.redrawButton, this.round.redrawsLeft > 0 && this.round.status === 'playing' && !this.redrawMode);
+    // 换牌键:不在模式时需还有换牌次数才能进;在模式时它是"取消",始终可点。
+    this.setButtonEnabled(this.redrawButton, this.round.status === 'playing' && (this.redrawMode || this.round.redrawsLeft > 0));
     this.setButtonEnabled(this.confirmRedrawButton, this.markedForRedraw.size > 0);
   }
 
@@ -445,6 +461,19 @@ export class HandScene extends Phaser.Scene {
     this.redrawMode = true;
     this.markedForRedraw = new Set<string>();
     this.confirmRedrawButton.setVisible(true);
+    this.redrawHintText?.setVisible(true);
+    this.setButtonLabel(this.redrawButton, '取消'); // 模式内该键变成"取消"
+    this.refreshButtonStates();
+    this.renderHand();
+  }
+
+  /** 退出换牌模式,不换任何牌(取消)。 */
+  private exitRedrawMode(): void {
+    this.redrawMode = false;
+    this.markedForRedraw = new Set<string>();
+    this.confirmRedrawButton.setVisible(false);
+    this.redrawHintText?.setVisible(false);
+    this.setButtonLabel(this.redrawButton, '换牌');
     this.refreshButtonStates();
     this.renderHand();
   }
@@ -456,8 +485,16 @@ export class HandScene extends Phaser.Scene {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
     this.confirmRedrawButton.setVisible(false);
+    this.redrawHintText?.setVisible(false);
+    this.setButtonLabel(this.redrawButton, '换牌');
     this.refreshButtonStates();
     this.advanceTutorialBy('redrawUsed');
+  }
+
+  /** 改一个 makeButton 生成的按钮的文字(container.list[1] 是文字对象)。 */
+  private setButtonLabel(container: Phaser.GameObjects.Container, label: string): void {
+    const text = container.list[1] as Phaser.GameObjects.Text;
+    text.setText(label);
   }
 
   private toggleMark(tileId: string): void {
