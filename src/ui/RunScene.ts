@@ -10,7 +10,14 @@ import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
-import { emptyMeta, recordChallengeResult, recordDailyResult, recordRun, tomeTargetMult } from '../engine/meta';
+import {
+  emptyMeta,
+  recordChallengeResult,
+  recordDailyResult,
+  recordRun,
+  tomeTargetMult,
+  unlockedAchievements,
+} from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } from '../save/storage';
@@ -105,6 +112,7 @@ export class RunScene extends Phaser.Scene {
   private wordsPlayed: string[] = [];
   private wordScores: number[] = [];
   private lastRunWordSummary = '本局还没有词汇记录。';
+  private newlyUnlockedAchievementTitles: string[] = [];
 
   /**
    * T21 新手引导:仅当本机从未看过引导(localStorage 'wordwitch.tutorialSeen' 未置 'true')时启用。
@@ -158,6 +166,7 @@ export class RunScene extends Phaser.Scene {
     this.wordsPlayed = [];
     this.wordScores = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
+    this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
     const character = data?.characterId ? getCharacterProfile(data.characterId) : requestedCharacter();
     const explicitDemo = data?.demo ?? resolveDemoMode();
@@ -238,6 +247,7 @@ export class RunScene extends Phaser.Scene {
    */
   private persistMeta(won: boolean): void {
     const meta = readMeta() ?? emptyMeta();
+    const beforeAchievementIds = new Set(unlockedAchievements(meta).map((achievement) => achievement.id));
     this.lastRunWordSummary = summarizeNewWords(this.wordsPlayed, meta.careerWords);
     let next = recordRun(meta, {
       wordsPlayed: this.wordsPlayed,
@@ -254,6 +264,9 @@ export class RunScene extends Phaser.Scene {
       const bestScore = this.wordScores.reduce((best, score) => Math.max(best, score), 0);
       next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
     }
+    this.newlyUnlockedAchievementTitles = unlockedAchievements(next)
+      .filter((achievement) => !beforeAchievementIds.has(achievement.id))
+      .map((achievement) => achievement.title);
     writeMeta(next);
   }
 
@@ -493,8 +506,17 @@ export class RunScene extends Phaser.Scene {
         wordWrap: { width: GAME_WIDTH - 80 },
       })
       .setOrigin(0.5);
+    const achievementText = this.add
+      .text(cx, cy + 90, this.newAchievementText(), {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#d4af37',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 80 },
+      })
+      .setOrigin(0.5);
 
-    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, summary];
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, summary, achievementText];
 
     if (isDemoWin) {
       // 占位 CTA:不接真实商店/支付,只展示解锁完整版的引导按钮。
@@ -504,9 +526,9 @@ export class RunScene extends Phaser.Scene {
       children.push(unlockBtn);
     }
 
-    const retryY = isDemoWin ? cy + 184 : cy + 118;
-    const statsY = isDemoWin ? cy + 258 : cy + 192;
-    const settingsY = isDemoWin ? cy + 332 : cy + 266;
+    const retryY = isDemoWin ? cy + 204 : cy + 138;
+    const statsY = isDemoWin ? cy + 278 : cy + 212;
+    const settingsY = isDemoWin ? cy + 352 : cy + 286;
 
     const retryBtn = this.makeBigButton(cx, retryY, '再来一局', () => {
       this.scene.restart();
@@ -532,6 +554,11 @@ export class RunScene extends Phaser.Scene {
     const bestScore = this.wordScores[bestIdx] ?? 0;
     const longest = [...this.wordsPlayed].sort((a, b) => b.length - a.length)[0]?.toUpperCase() ?? '(暂无)';
     return `出词 ${this.wordsPlayed.length} · 最高 ${bestWord} ${bestScore} · 最长 ${longest}`;
+  }
+
+  private newAchievementText(): string {
+    if (this.newlyUnlockedAchievementTitles.length === 0) return '本局没有新成就。';
+    return `新成就: ${this.newlyUnlockedAchievementTitles.slice(0, 3).join(' / ')}`;
   }
 
   /** 从通关/落败覆盖层打开 StatsScene(T19 收尾);meta 已在 onRunEnd 时写入,这里重读展示。 */
