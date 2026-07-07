@@ -78,6 +78,12 @@ function idFor(round: Round, letter: string, occurrence = 0): string {
   return t.id;
 }
 
+function selectLetters(round: Round, letters: string): void {
+  for (const letter of letters) {
+    round.select(idFor(round, letter));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 一、Round 支撑方法
 // ---------------------------------------------------------------------------
@@ -323,8 +329,8 @@ describe('Round.removeTileFromDeckAndHand', () => {
 // ---------------------------------------------------------------------------
 
 describe('SCROLLS 注册表', () => {
-  it('包含全部 12 条,needsTarget 标记正确', () => {
-    const ids = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12'];
+  it('包含全部已实现卷轴,needsTarget 标记正确', () => {
+    const ids = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S14', 'S18', 'S19'];
     for (const id of ids) {
       expect(SCROLLS[id]).toBeDefined();
     }
@@ -499,6 +505,61 @@ describe('S12 windfall', () => {
     const result = SCROLLS.S12.use(round);
     expect(result.ok).toBe(true);
     expect(result.moneyGain).toBe(8);
+  });
+});
+
+describe('S14 copyist', () => {
+  it('没有上一词时不消耗', () => {
+    const { round } = makeRoundHarness();
+    const result = SCROLLS.S14.use(round);
+    expect(result.ok).toBe(false);
+  });
+
+  it('把上一词最终分数 25% 加到下次 pendingFlatBonus', () => {
+    const { round } = makeRoundHarness();
+    selectLetters(round, 'CAT');
+    expect(round.play()).toBe(true);
+    const copied = Math.round(round.lastPlayedScore * 0.25);
+
+    const result = SCROLLS.S14.use(round);
+    expect(result.ok).toBe(true);
+    expect(round.pendingFlatBonus).toBe(copied);
+  });
+});
+
+describe('S18 echo', () => {
+  it('没有上一词时不消耗', () => {
+    const { round } = makeRoundHarness();
+    const result = SCROLLS.S18.use(round);
+    expect(result.ok).toBe(false);
+  });
+
+  it('下个词与上一词同长度时 preview 得分提高,play 后重置', () => {
+    const { round } = makeRoundHarness();
+    selectLetters(round, 'CAT');
+    expect(round.play()).toBe(true);
+
+    selectLetters(round, 'DOG');
+    const baseline = round.preview().previewScore;
+    round.clearSlot();
+
+    const result = SCROLLS.S18.use(round);
+    expect(result.ok).toBe(true);
+    expect(round.pendingSameLengthMultAdd).toBe(1);
+    selectLetters(round, 'DOG');
+    expect(round.preview().previewScore).toBeGreaterThan(baseline);
+    expect(round.play()).toBe(true);
+    expect(round.pendingSameLengthMultAdd).toBe(0);
+  });
+});
+
+describe('S19 letter-rain', () => {
+  it('补满手牌到 12 张', () => {
+    const { round } = makeRoundHarness();
+    expect(round.hand).toHaveLength(10);
+    const result = SCROLLS.S19.use(round);
+    expect(result.ok).toBe(true);
+    expect(round.hand).toHaveLength(12);
   });
 });
 

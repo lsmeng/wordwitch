@@ -219,3 +219,9 @@
 - 从扩展目录中落地 5 个真实遗物并注册进主池:诅咒词典、元音冠冕、辅音铁砧、袖珍书库、百搭契约。
 - 新增 hasConsonantRun 谓词;R41 用负 flatBonus 表达短词副作用,R45 按 wild 牌数量给 chips。
 - 新增 tests/relics_R41_R45.test.ts,并把 docs/relics.md / design / store-listing 的遗物数量更新为 45。
+
+## 追加内容实现 — 卷轴 S14/S18/S19
+
+- Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
+- 新增 S14 抄写(上一词得分 25% 作为下次加分)、S18 回声(下词同长度 +1 倍率)、S19 字母雨(补手牌到 12)并注册进 SCROLLS。
+- tests/scroll.test.ts 扩到 48 项,卷轴总数更新为 15;docs/scrolls.md / store-listing 同步更新。

@@ -59,6 +59,10 @@ export class Round {
   private pendingFlatBonusValue = 0;
   /** 卷轴用:为 true 时下一次 play 跳过词典合法性判定(仍需 slot 非空),play 后重置。 */
   private skipDictNextValue = false;
+  /** 卷轴用:若下一词与上一词同长度,额外 multAdd;play 后重置。 */
+  private pendingSameLengthMultAddValue = 0;
+  private lastPlayedWordValue = '';
+  private lastPlayedScoreValue = 0;
   /** 用于生成 duplicateHandTile 的新 tile id(同一 letter 前缀内自增,避免与 Deck 已有 id 冲突)。 */
   private dupeCounter = 0;
 
@@ -120,6 +124,14 @@ export class Round {
     return this.slotTiles.map((t) => t.asLetter ?? t.letter).join('').toUpperCase();
   }
 
+  get lastPlayedWord(): string {
+    return this.lastPlayedWordValue;
+  }
+
+  get lastPlayedScore(): number {
+    return this.lastPlayedScoreValue;
+  }
+
   /** 下次 play 计分时的额外乘率(默认 1),play 后重置为 1。 */
   get pendingMultTimes(): number {
     return this.pendingMultTimesValue;
@@ -145,6 +157,14 @@ export class Round {
 
   set skipDictNext(v: boolean) {
     this.skipDictNextValue = v;
+  }
+
+  get pendingSameLengthMultAdd(): number {
+    return this.pendingSameLengthMultAddValue;
+  }
+
+  set pendingSameLengthMultAdd(v: number) {
+    this.pendingSameLengthMultAddValue = v;
   }
 
   // ---- 选牌 / 撤回 ----
@@ -228,8 +248,14 @@ export class Round {
     const mods = aggregateScoreMods(this.owned as Relic[], ctx);
     const rareMods = this.aggregateRareLetterMods(word, tiles);
     const silverCount = tiles.filter((t) => hasEnchant(t, 'silver')).length;
+    const sameLengthBonus =
+      this.pendingSameLengthMultAddValue > 0 &&
+      this.lastPlayedWordValue.length > 0 &&
+      word.length === this.lastPlayedWordValue.length
+        ? this.pendingSameLengthMultAddValue
+        : 0;
     const relicMult =
-      (mods.relicMult + SILVER_MULT_PER_TILE * silverCount + rareMods.multAdd) *
+      (mods.relicMult + SILVER_MULT_PER_TILE * silverCount + rareMods.multAdd + sameLengthBonus) *
       this.pendingMultTimesValue *
       rareMods.multTimes;
     const relicFlatBonus = mods.relicFlatBonus + rareMods.flatBonus + this.pendingFlatBonusValue;
@@ -287,9 +313,12 @@ export class Round {
     this.pendingMultTimesValue = 1;
     this.pendingFlatBonusValue = 0;
     this.skipDictNextValue = false;
+    this.pendingSameLengthMultAddValue = 0;
 
     this.streakLevelValue = prospectiveStreak;
     this.totalScoreValue += score;
+    this.lastPlayedWordValue = word;
+    this.lastPlayedScoreValue = score;
     this.playedThisRound.add(word);
     this.playedWordsThisRun.add(word);
     this.playsLeftCount -= 1;
@@ -386,6 +415,16 @@ export class Round {
   /** 增加本关剩余换牌次数。 */
   addRedraws(n: number): void {
     this.redrawsLeftCount += n;
+  }
+
+  /** 抽牌直到手牌至少到 targetSize。若当前手牌已达标则不改变状态。 */
+  drawToHandSize(targetSize: number): number {
+    if (targetSize <= this.handTiles.length) return 0;
+    const drawn = this.deck.draw(targetSize - this.handTiles.length);
+    if (drawn.length === 0) return 0;
+    this.handTiles.push(...drawn);
+    this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
+    return drawn.length;
   }
 
   /** 把手牌中该牌弃掉并抽 1 张补上(点化用);找不到返 false。 */

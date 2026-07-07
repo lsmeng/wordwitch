@@ -33,6 +33,12 @@ const QUICK_HANDS_REDRAWS = 2;
 const INSPIRATION_FLAT_BONUS = 30;
 /** windfall 卷轴的加钱数(docs/scrolls.md S12)。 */
 const WINDFALL_MONEY = 8;
+/** copyist 卷轴复制上一词最终得分的比例。 */
+const COPYIST_SCORE_RATIO = 0.25;
+/** echo 卷轴同长度时追加的倍率加成。 */
+const ECHO_SAME_LENGTH_MULT_ADD = 1;
+/** letter-rain 卷轴补牌目标手牌数。 */
+const LETTER_RAIN_HAND_SIZE = 12;
 
 const rearrange: Scroll = {
   id: 'S01',
@@ -181,7 +187,45 @@ const windfall: Scroll = {
   },
 };
 
-/** 卷轴注册表:id → Scroll(12 条,docs/scrolls.md 第三节)。 */
+const copyist: Scroll = {
+  id: 'S14',
+  name: 'Copyist',
+  nameZh: '抄写',
+  desc: '下次出词获得上一词得分 25% 的加分。',
+  needsTarget: false,
+  use(round) {
+    if (round.lastPlayedScore <= 0) return { ok: false };
+    round.pendingFlatBonus += Math.round(round.lastPlayedScore * COPYIST_SCORE_RATIO);
+    return { ok: true };
+  },
+};
+
+const echo: Scroll = {
+  id: 'S18',
+  name: 'Echo',
+  nameZh: '回声',
+  desc: '下个词若与上一词同长度,+1 倍率。',
+  needsTarget: false,
+  use(round) {
+    if (round.lastPlayedWord.length === 0) return { ok: false };
+    round.pendingSameLengthMultAdd += ECHO_SAME_LENGTH_MULT_ADD;
+    return { ok: true };
+  },
+};
+
+const letterRain: Scroll = {
+  id: 'S19',
+  name: 'Letter Rain',
+  nameZh: '字母雨',
+  desc: '立即补满手牌到 12 张。',
+  needsTarget: false,
+  use(round) {
+    round.drawToHandSize(LETTER_RAIN_HAND_SIZE);
+    return { ok: true };
+  },
+};
+
+/** 卷轴注册表:id → Scroll(docs/scrolls.md 第三节 + 扩展卷轴)。 */
 export const SCROLLS: Record<string, Scroll> = {
   [rearrange.id]: rearrange,
   [foresight.id]: foresight,
@@ -195,4 +239,7 @@ export const SCROLLS: Record<string, Scroll> = {
   [doubleVision.id]: doubleVision,
   [purge.id]: purge,
   [windfall.id]: windfall,
+  [copyist.id]: copyist,
+  [echo.id]: echo,
+  [letterRain.id]: letterRain,
 };

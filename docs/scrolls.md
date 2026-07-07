@@ -11,9 +11,12 @@
   额外乘/加,play 后重置为 1 / 0。computeScore 里并入(pendingFlat 进 relicFlatBonus、pendingMult 乘进 relicMult)。
 - `skipDictNext: boolean`(默认 false):为 true 时下一次 play 跳过词典合法性(仍需 slot 非空、≥1 张),play 后重置。
   注意 isLegal()/preview 要反映:skipDictNext 时任意非空 slot 视为可打出。
+- `lastPlayedWord` / `lastPlayedScore`:上一词与上一词最终分数,供抄写/回声扩展卷轴读取。
+- `pendingSameLengthMultAdd: number`:若下一词与上一词同长度,额外 multAdd;play 后重置。
 - `peekTop(n): Tile[]`:只读返回牌库(抽牌堆)顶部最多 n 张,不改变状态。
 - `reshuffleHand(): void`:弃掉全部手牌并重抽满 handSize(免费,不消耗 redraw 次数)。
 - `addPlays(n)` / `addRedraws(n)`:增加本关剩余出词/换牌次数。
+- `drawToHandSize(targetSize): number`:抽牌直到手牌至少到目标数量,返回实际抽牌数。
 - `replaceTileInHand(tileId): boolean`:把手牌中该牌弃掉并抽 1 张补上(点化用);找不到返 false。
 - `enchantHandTile(tileId, enchantId): boolean`:对手牌中该牌施加附魔(镀金用),复用 enchants.applyEnchant。
 - `duplicateHandTile(tileId): boolean`:复制手牌中该牌(新 id)加入手牌。
@@ -40,10 +43,10 @@ export interface Scroll {
   use(round: Round, targetTileId?: string): ScrollUseResult;
 }
 
-export const SCROLLS: Record<string, Scroll>;  // 12 条
+export const SCROLLS: Record<string, Scroll>;  // 已实现 15 条
 ```
 
-## 三、12 个卷轴
+## 三、已实现 15 个卷轴
 
 | id | 名 | 需目标 | 效果 |
 |---|---|---|---|
@@ -55,10 +58,13 @@ export const SCROLLS: Record<string, Scroll>;  // 12 条
 | S06 quick-hands | Quick Hands 快手 | 否 | round.addRedraws(2) |
 | S07 inspiration | Inspiration 灵感 | 否 | round.pendingFlatBonus += 30(下次出词 +30) |
 | S08 transmute | Transmute 点化 | 是 | round.replaceTileInHand(target) |
-| S09 gilding | Gilding 镀金 | 是 | round.enchantHandTile(target, 'copper') |
+| S09 gilding | Gilding 镀金 | 是 | round.enchantHandTile(target, 'gold') |
 | S10 double-vision | Double Vision 复视 | 是 | round.duplicateHandTile(target) |
 | S11 purge | Purge 净化 | 是 | round.removeTileFromDeckAndHand(target) |
 | S12 windfall | Windfall 横财 | 否 | 返回 moneyGain = 8(Run 加钱) |
+| S14 copyist | Copyist 抄写 | 否 | 上一词存在时,pendingFlatBonus += 上一词最终分数的 25% |
+| S18 echo | Echo 回声 | 否 | 上一词存在时,pendingSameLengthMultAdd += 1 |
+| S19 letter-rain | Letter Rain 字母雨 | 否 | round.drawToHandSize(12) |
 
 > use() 里:needsTarget 的卷轴,target 缺失或方法返回 false → 返回 {ok:false}(不消耗)。其余返回 {ok:true, ...}。
 
