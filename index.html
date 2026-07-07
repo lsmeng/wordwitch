@@ -45,10 +45,32 @@
         align-items: center;
         justify-content: center;
       }
+      #orientation-guard {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 32px;
+        background: #1a1420;
+        color: #e8d5a3;
+        font-family: Inter, -apple-system, sans-serif;
+        font-size: 18px;
+        line-height: 1.5;
+        text-align: center;
+      }
+      @media (orientation: landscape), (max-width: 340px) {
+        #orientation-guard {
+          display: flex;
+        }
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="orientation-guard">请旋转到竖屏游玩。屏幕过窄时,部分按钮和手牌可能无法完整显示。</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
