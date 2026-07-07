@@ -88,6 +88,7 @@ export class StartScene extends Phaser.Scene {
         this.selectedTome = (this.selectedTome + 1) % tomeCount;
         this.render();
       }, 170, 44, tomeCount <= 1),
+      this.makeButton(312, 238, '说明', () => this.showTomeDetail(), 72, 44),
       this.makeButton(112, 292, '新局', () => this.startRun({ forceNew: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
       this.makeButton(278, 292, dailyLabel, () => this.showDailyDetail(character.id, this.selectedTome), 132, 50),
     );
@@ -293,6 +294,39 @@ export class StartScene extends Phaser.Scene {
       this.detailOverlay = undefined;
     }, 130, 46);
     this.detailOverlay = this.add.container(0, 0, [dim, panel, title, body, start, close]).setDepth(1000);
+  }
+
+  private showTomeDetail(): void {
+    this.detailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const lines = [
+      'Tome I:基础目标分,商店原价。',
+      'Tome II:目标分 ×1.35,商店原价。',
+      'Tome III:目标分 ×1.70,商店遗物/附魔 +$2。',
+      '通关当前最高 Tome 会解锁下一卷。',
+    ];
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 36, 300, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 124, 'Tome 难度', {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(cx - 150, cy - 82, lines.join('\n\n'), {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#c9b8d8',
+      wordWrap: { width: 300 },
+      lineSpacing: 4,
+    });
+    const close = this.makeButton(cx, cy + 104, '关闭', () => {
+      this.detailOverlay?.destroy(true);
+      this.detailOverlay = undefined;
+    }, 140, 46);
+    this.detailOverlay = this.add.container(0, 0, [dim, panel, title, body, close]).setDepth(1000);
   }
 
   private modifierText(challenge: FixedChallenge): string {

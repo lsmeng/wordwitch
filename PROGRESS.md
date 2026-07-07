@@ -403,6 +403,12 @@
 - StartScene 角色按钮展示角色最高词分与最高通关 Tome。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加首页说明 — Tome 面板
+
+- StartScene 在难度按钮旁新增「说明」入口。
+- Tome 面板解释 Tome I/II/III 的目标倍率、Tome III 商店加价和解锁逻辑。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
