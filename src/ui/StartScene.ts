@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES, type FixedChallenge } from '../engine/campaign';
 import { dailySeed, utcDateKey } from '../engine/challenge';
+import { DEMO_MODE, isDemoRequested } from '../engine/demo';
 import { defaultSettings } from '../engine/settings';
 import { characterResult, challengeResult, dailyResult, dailyWinCount, emptyMeta, unlockedTomes } from '../engine/meta';
 import type { MetaProgress } from '../engine/meta';
@@ -72,6 +73,17 @@ export class StartScene extends Phaser.Scene {
         })
         .setOrigin(0.5),
     );
+    if (DEMO_MODE || isDemoRequested()) {
+      children.push(
+        this.add
+          .text(cx, 140, 'Demo 模式 · 前 3 关 · 精简遗物池', {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            color: '#d4af37',
+          })
+          .setOrigin(0.5),
+      );
+    }
 
     const character = CHARACTER_PROFILES[this.selectedCharacterIndex] ?? CHARACTER_PROFILES[0];
     const meta = readMeta() ?? emptyMeta();

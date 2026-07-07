@@ -409,6 +409,12 @@
 - Tome 面板解释 Tome I/II/III 的目标倍率、Tome III 商店加价和解锁逻辑。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加 Demo 可读性 — 模式标记
+
+- StartScene 在 DEMO_MODE 或 URL `?demo=1` 时显示 Demo 模式限制。
+- RunScene 结算页在 Demo 局显示前 3 关、精简遗物池等限制说明。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

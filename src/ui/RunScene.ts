@@ -616,7 +616,17 @@ export class RunScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, summary, achievementText];
+    const demoLimitText = this.add
+      .text(cx, cy + 116, this.isDemo ? 'Demo 限制:前 3 关 · 精简遗物池 · 完整版进度另行开放' : '', {
+        fontFamily: FONT_BODY,
+        fontSize: '11px',
+        color: '#d4af37',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 80 },
+      })
+      .setOrigin(0.5);
+
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, summary, achievementText, demoLimitText];
 
     if (isDemoWin) {
       // 占位 CTA:不接真实商店/支付,只展示解锁完整版的引导按钮。
