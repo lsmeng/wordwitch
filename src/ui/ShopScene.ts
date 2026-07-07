@@ -602,6 +602,7 @@ export class ShopScene extends Phaser.Scene {
     const lines = [
       `遗物 ${this.run.owned.length} · 卷轴 ${this.run.scrolls.length}/${SCROLL_CAP}`,
       this.deckQualitySummary(tiles, enchantCounts),
+      this.lowestValueCandidates(tiles),
       `附魔 铜 ${enchantCounts.copper} · 银 ${enchantCounts.silver} · 金 ${enchantCounts.gold} · 双倍 ${enchantCounts.doubler} · 百搭 ${enchantCounts.wild}`,
       '',
       this.formatLetterCounts(letterCounts),
@@ -668,6 +669,16 @@ export class ShopScene extends Phaser.Scene {
       .map((tile) => `${tile.letter}${tile.bonusScore > 0 ? `+${tile.bonusScore}` : ''}`)
       .join(' ');
     return `均分 ${average.toFixed(1)} · 高分 ${bestTiles} · 稀有 ${rareCount} · Wild ${enchantCounts.wild}`;
+  }
+
+  private lowestValueCandidates(tiles: readonly Tile[]): string {
+    if (tiles.length === 0) return '移除候选:无';
+    const candidates = [...tiles]
+      .sort((a, b) => (a.baseScore + a.bonusScore) - (b.baseScore + b.bonusScore))
+      .slice(0, 5)
+      .map((tile) => `${tile.letter}${tile.bonusScore > 0 ? `+${tile.bonusScore}` : ''}:${tile.baseScore + tile.bonusScore}`)
+      .join(' ');
+    return `移除候选 ${candidates}`;
   }
 
   // ---------------------------------------------------------------------

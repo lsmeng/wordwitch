@@ -299,6 +299,12 @@
 - 未做选择直接离开时也会回传「没有选择」摘要。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加牌库查看器 — 移除候选
+
+- ShopScene 牌库面板新增「移除候选」行,按牌面总分显示最低分前 5 张。
+- 这个信息服务路线事件里的移除最低分牌、未来净化/删牌决策。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
