@@ -21,6 +21,8 @@ export interface GameEvents {
   onRelicOwned: { relicId: string };
   /** 成功使用一个卷轴时 */
   onScrollUsed: { scrollId: string };
+  /** 获得一张稀有字母牌时 */
+  onRareLetterGained: { letter: string };
   /** 关卡结束 */
   onRoundEnd: { won: boolean; totalScore: number; target: number };
   /** 进入盲注选择(三选一)时 */

@@ -1,13 +1,22 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
-import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta, relicResult, scrollResult } from '../engine/meta';
+import {
+  ACHIEVEMENTS,
+  bossResult,
+  careerVocabCount,
+  emptyMeta,
+  rareLetterResult,
+  relicResult,
+  scrollResult,
+} from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
+import { RARE_PASSIVES } from '../engine/rareLetters';
 import { SCROLLS } from '../engine/scroll';
 import { wordInsight, wordRarity } from '../engine/lexicon';
 import { readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 
-type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'achievements';
+type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'rare' | 'achievements';
 type RelicFilter = 'all' | 'common' | 'uncommon' | 'rare';
 type ScrollFilter = 'all' | 'target' | 'no-target';
 type RelicSort = 'name' | 'rarity';
@@ -60,11 +69,12 @@ export class CollectionScene extends Phaser.Scene {
     );
 
     children.push(
-      this.makeButton(40, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 66, 42, this.tab === 'relics'),
-      this.makeButton(118, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 66, 42, this.tab === 'scrolls'),
-      this.makeButton(196, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 66, 42, this.tab === 'bosses'),
-      this.makeButton(274, 104, `词库 ${careerVocabCount(readMeta() ?? emptyMeta())}`, () => this.switchTab('words'), 66, 42, this.tab === 'words'),
-      this.makeButton(352, 104, `成就 ${this.achievementCountLabel()}`, () => this.switchTab('achievements'), 66, 42, this.tab === 'achievements'),
+      this.makeButton(32, 104, `遗物${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 60, 42, this.tab === 'relics'),
+      this.makeButton(97, 104, `卷轴${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 60, 42, this.tab === 'scrolls'),
+      this.makeButton(162, 104, `Boss${BOSS_RULES.length}`, () => this.switchTab('bosses'), 60, 42, this.tab === 'bosses'),
+      this.makeButton(227, 104, `词${careerVocabCount(readMeta() ?? emptyMeta())}`, () => this.switchTab('words'), 60, 42, this.tab === 'words'),
+      this.makeButton(292, 104, '稀有', () => this.switchTab('rare'), 60, 42, this.tab === 'rare'),
+      this.makeButton(357, 104, `成就${this.achievementCountLabel()}`, () => this.switchTab('achievements'), 60, 42, this.tab === 'achievements'),
     );
 
     let listTop = 158;
@@ -189,6 +199,13 @@ export class CollectionScene extends Phaser.Scene {
         };
       });
     }
+    if (this.tab === 'rare') {
+      const meta = readMeta() ?? emptyMeta();
+      return Object.values(RARE_PASSIVES).map((passive) => ({
+        title: `${passive.letter} · ${passive.nameZh}`,
+        desc: `${this.rareLetterProgressLabel(meta, passive.letter)} · ${passive.desc}`,
+      }));
+    }
     const rarityRank = { rare: 0, uncommon: 1, common: 2 };
     const meta = readMeta() ?? emptyMeta();
     return Object.values(RELICS).filter((relic) => this.relicFilter === 'all' || relic.rarity === this.relicFilter).sort((a, b) => {
@@ -279,6 +296,11 @@ export class CollectionScene extends Phaser.Scene {
   private scrollProgressLabel(meta: ReturnType<typeof emptyMeta>, scrollId: string): string {
     const progress = scrollResult(meta, scrollId);
     return `使用过 ${progress?.usedCount ?? 0}`;
+  }
+
+  private rareLetterProgressLabel(meta: ReturnType<typeof emptyMeta>, letter: string): string {
+    const progress = rareLetterResult(meta, letter);
+    return `获得 ${progress?.gainedCount ?? 0} · 打出 ${progress?.playedCount ?? 0}`;
   }
 
   private achievementCountLabel(): string {

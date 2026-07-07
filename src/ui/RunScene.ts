@@ -15,6 +15,7 @@ import {
   recordBossResult,
   recordChallengeResult,
   recordDailyResult,
+  recordRareLetterProgress,
   recordRelicOwned,
   recordRun,
   recordScrollUsed,
@@ -23,6 +24,7 @@ import {
   type MetaProgress,
 } from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
+import { RARE_PASSIVES } from '../engine/rareLetters';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
@@ -42,6 +44,7 @@ import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } f
 
 /** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
 const DEFAULT_RUN_SEED = 12345;
+const RARE_LETTER_IDS = new Set(Object.keys(RARE_PASSIVES));
 
 export interface RunStartOptions {
   forceNew?: boolean;
@@ -119,6 +122,8 @@ export class RunScene extends Phaser.Scene {
   private bossIdsDefeated: string[] = [];
   private relicIdsOwned: string[] = [];
   private scrollIdsUsed: string[] = [];
+  private rareLettersGained: string[] = [];
+  private rareLettersPlayed: string[] = [];
   private lastRunWordSummary = '本局还没有词汇记录。';
   private newlyUnlockedAchievementTitles: string[] = [];
 
@@ -177,6 +182,8 @@ export class RunScene extends Phaser.Scene {
     this.bossIdsDefeated = [];
     this.relicIdsOwned = [];
     this.scrollIdsUsed = [];
+    this.rareLettersGained = [];
+    this.rareLettersPlayed = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
     this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
@@ -210,6 +217,9 @@ export class RunScene extends Phaser.Scene {
     this.bus.on('onScrollUsed', (payload) => {
       this.scrollIdsUsed.push(payload.scrollId);
     });
+    this.bus.on('onRareLetterGained', (payload) => {
+      this.rareLettersGained.push(payload.letter);
+    });
     if (!savedRun && character) applyCharacterProfile(this.run, character);
     if (!savedRun && fixedChallenge) applyFixedChallenge(this.run, fixedChallenge);
 
@@ -225,6 +235,9 @@ export class RunScene extends Phaser.Scene {
     this.unsubScore = this.bus.on('onScore', (payload) => {
       this.wordsPlayed.push(payload.word);
       this.wordScores.push(payload.score);
+      for (const letter of payload.word.toUpperCase()) {
+        if (RARE_LETTER_IDS.has(letter)) this.rareLettersPlayed.push(letter);
+      }
     });
 
     this.bus.on('onRoundEnd', (payload) => {
@@ -286,6 +299,7 @@ export class RunScene extends Phaser.Scene {
     next = this.recordBossProgress(next);
     next = this.recordRelicProgress(next);
     next = this.recordScrollProgress(next);
+    next = this.recordRareLetterMetaProgress(next);
     this.newlyUnlockedAchievementTitles = unlockedAchievements(next)
       .filter((achievement) => !beforeAchievementIds.has(achievement.id))
       .map((achievement) => achievement.title);
@@ -318,6 +332,17 @@ export class RunScene extends Phaser.Scene {
     let next = meta;
     for (const id of this.scrollIdsUsed) {
       next = recordScrollUsed(next, id);
+    }
+    return next;
+  }
+
+  private recordRareLetterMetaProgress(meta: MetaProgress): MetaProgress {
+    let next = meta;
+    for (const letter of this.rareLettersGained) {
+      next = recordRareLetterProgress(next, letter, { gained: 1 });
+    }
+    for (const letter of this.rareLettersPlayed) {
+      next = recordRareLetterProgress(next, letter, { played: 1 });
     }
     return next;
   }

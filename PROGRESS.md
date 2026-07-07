@@ -264,6 +264,14 @@
 - 新增 meta 测试覆盖旧存档缺 scrollResults 的兼容路径。
 - 验证:578 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加图鉴进度 — 稀有字母
+
+- MetaProgress 增加兼容式 rareLetterResults,分别记录 Q/Z/X/J 的 gainedCount 与 playedCount。
+- Run.addTileToDeck 对 Q/Z/X/J 派发 onRareLetterGained;RunScene 从成功计分词中统计打出次数。
+- CollectionScene 顶栏新增「稀有」页签,展示四个稀有字母的获得/打出进度与被动说明。
+- 新增 meta 测试覆盖旧存档缺 rareLetterResults 的兼容路径。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

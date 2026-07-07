@@ -19,6 +19,7 @@ export interface MetaProgress {
   bossResults?: Record<string, BossResult>; // boss id -> 遇到/击败统计;兼容旧 v1 存档
   relicResults?: Record<string, RelicResult>; // relic id -> 拥有过统计;兼容旧 v1 存档
   scrollResults?: Record<string, ScrollResult>; // scroll id -> 使用统计;兼容旧 v1 存档
+  rareLetterResults?: Record<string, RareLetterResult>; // Q/Z/X/J -> 获得/打出统计;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -67,6 +68,14 @@ export interface ScrollResult {
   lastUsedAt: number;
 }
 
+export interface RareLetterResult {
+  letter: string;
+  gainedCount: number;
+  playedCount: number;
+  firstSeenAt: number;
+  lastSeenAt: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -90,6 +99,7 @@ export function emptyMeta(): MetaProgress {
     bossResults: {},
     relicResults: {},
     scrollResults: {},
+    rareLetterResults: {},
   };
 }
 
@@ -426,6 +436,36 @@ export function recordScrollUsed(meta: MetaProgress, scrollId: string, usedAt = 
 
 export function scrollResult(meta: MetaProgress, scrollId: string): ScrollResult | undefined {
   return meta.scrollResults?.[scrollId];
+}
+
+export function recordRareLetterProgress(
+  meta: MetaProgress,
+  letter: string,
+  progress: { gained?: number; played?: number },
+  seenAt = Date.now(),
+): MetaProgress {
+  const upper = letter.toUpperCase();
+  const prev = meta.rareLetterResults?.[upper];
+  const gained = progress.gained ?? 0;
+  const played = progress.played ?? 0;
+  const next: RareLetterResult = {
+    letter: upper,
+    gainedCount: (prev?.gainedCount ?? 0) + gained,
+    playedCount: (prev?.playedCount ?? 0) + played,
+    firstSeenAt: prev ? Math.min(prev.firstSeenAt, seenAt) : seenAt,
+    lastSeenAt: Math.max(prev?.lastSeenAt ?? 0, seenAt),
+  };
+  return {
+    ...meta,
+    rareLetterResults: {
+      ...(meta.rareLetterResults ?? {}),
+      [upper]: next,
+    },
+  };
+}
+
+export function rareLetterResult(meta: MetaProgress, letter: string): RareLetterResult | undefined {
+  return meta.rareLetterResults?.[letter.toUpperCase()];
 }
 
 export function dailyWinCount(meta: MetaProgress): number {

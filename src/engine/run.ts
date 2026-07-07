@@ -19,6 +19,7 @@ import { SAVE_VERSION, type SaveData } from './save';
 import { SCROLLS, type ScrollUseResult } from './scroll';
 import { tomeTargetMult } from './meta';
 import { DEMO_LEVEL_COUNT } from './demo';
+import { RARE_PASSIVES } from './rareLetters';
 
 export interface LevelDef {
   idx: number;
@@ -253,6 +254,8 @@ export class Run {
   /** 把新字母牌加入跨关牌库(masterTiles),下一关起生效。 */
   addTileToDeck(tile: Tile): void {
     this.masterTiles.push(tile);
+    const letter = tile.letter.toUpperCase();
+    if (RARE_PASSIVES[letter]) this.bus.emit('onRareLetterGained', { letter });
   }
 
   removeLowestValueTile(): Tile | null {

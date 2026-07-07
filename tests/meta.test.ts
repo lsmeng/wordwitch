@@ -20,6 +20,8 @@ import {
   relicResult,
   recordScrollUsed,
   scrollResult,
+  recordRareLetterProgress,
+  rareLetterResult,
   dailyWinCount,
   fixedChallengeWinCount,
   unlockedAchievements,
@@ -61,6 +63,7 @@ describe('emptyMeta', () => {
     expect(meta.bossResults).toEqual({});
     expect(meta.relicResults).toEqual({});
     expect(meta.scrollResults).toEqual({});
+    expect(meta.rareLetterResults).toEqual({});
   });
 });
 
@@ -326,6 +329,25 @@ describe('scroll results', () => {
     });
     expect(scrollResult(meta, 'S15')?.usedCount).toBe(1);
     expect(scrollResult(meta, 'S99')).toBeUndefined();
+  });
+});
+
+describe('rare letter results', () => {
+  it('records gained and played counts while tolerating old meta without rareLetterResults', () => {
+    let meta: MetaProgress = { ...emptyMeta(), rareLetterResults: undefined };
+    meta = recordRareLetterProgress(meta, 'q', { gained: 1 }, 70);
+    meta = recordRareLetterProgress(meta, 'Q', { played: 2 }, 80);
+    meta = recordRareLetterProgress(meta, 'Z', { gained: 1, played: 1 }, 75);
+
+    expect(rareLetterResult(meta, 'Q')).toEqual({
+      letter: 'Q',
+      gainedCount: 1,
+      playedCount: 2,
+      firstSeenAt: 70,
+      lastSeenAt: 80,
+    });
+    expect(rareLetterResult(meta, 'Z')?.playedCount).toBe(1);
+    expect(rareLetterResult(meta, 'X')).toBeUndefined();
   });
 });
 
