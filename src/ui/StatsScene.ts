@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import type { MetaProgress } from '../engine/meta';
-import { careerVocabCount, ACHIEVEMENTS, nextAchievements, unlockedAchievements } from '../engine/meta';
+import {
+  careerVocabCount,
+  ACHIEVEMENTS,
+  dailyWinCount,
+  fixedChallengeWinCount,
+  nextAchievements,
+  unlockedAchievements,
+} from '../engine/meta';
 import { wordInsight } from '../engine/lexicon';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from './share';
@@ -49,6 +56,7 @@ export class StatsScene extends Phaser.Scene {
       `最长词:${this.meta.longestWord || '(暂无)'}`,
       `游玩局数:${this.meta.runsPlayed}`,
       `通关局数:${this.meta.runsWon}`,
+      `每日通关:${dailyWinCount(this.meta)} · 固定挑战通关:${fixedChallengeWinCount(this.meta)}`,
       `已解锁最高 Tome:${this.tomeLabel(this.meta.highestTomeCleared)}`,
     ];
 

@@ -426,3 +426,9 @@
 - RunScene 结算覆盖层显示本局出词数量、最高分单词与最长词。
 - 摘要复用 RunScene 已收集的 wordsPlayed/wordScores,不改 meta 写入路径。
 - 验证:571 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加统计汇总 — 每日与固定挑战
+
+- StatsScene 展示每日通关数与固定挑战通关数。
+- 汇总复用 dailyWinCount() / fixedChallengeWinCount(),与成就系统保持同一口径。
+- 验证:571 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
