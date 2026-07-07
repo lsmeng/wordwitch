@@ -52,15 +52,15 @@ export class SettingsScene extends Phaser.Scene {
 
     this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
     this.add
-      .text(cx, 90, '设置', {
+      .text(cx, 76, '设置', {
         fontFamily: FONT_TITLE,
         fontSize: '28px',
         color: '#e8d5a3',
       })
       .setOrigin(0.5);
 
-    let y = 148;
-    const rowGap = 62;
+    let y = 134;
+    const rowGap = 54;
 
     this.buildToggleRow(cx, y, '音效', () => this.settings.sfxOn, () => this.toggleSfx());
     y += rowGap;
@@ -80,12 +80,12 @@ export class SettingsScene extends Phaser.Scene {
     this.buildToggleRow(cx, y, '低刺激模式', () => this.settings.reducedMotion, () => this.toggleReducedMotion());
     y += rowGap;
 
-    this.buildButton(cx, y - 16, '复制反馈信息', () => {
+    this.buildButton(cx, 462, '复制反馈信息', () => {
       void this.copyFeedbackInfo();
-    });
+    }, 200, 46);
 
     this.feedbackStatusText = this.add
-      .text(cx, y + 20, `v${APP_VERSION} · build ${APP_BUILD_LABEL}`, {
+      .text(cx, 506, `v${APP_VERSION} · build ${APP_BUILD_LABEL}`, {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#9b7fb0',
@@ -95,26 +95,26 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(cx, y + 40, 'BGM: Erik Satie, Gymnopedie No.1 · Musopen/Public Domain', {
+      .text(cx, 528, 'BGM: Erik Satie, Gymnopedie No.1 · Musopen/Public Domain', {
         fontFamily: FONT_BODY,
-        fontSize: '10px',
+        fontSize: '9px',
         color: '#9b7fb0',
         align: 'center',
         wordWrap: { width: GAME_WIDTH - 64 },
       })
       .setOrigin(0.5);
 
-    this.buildButton(cx - 84, y + 62, '清存档', () => this.confirmClear('save'), 150, 42);
-    this.buildButton(cx + 84, y + 62, '清统计', () => this.confirmClear('meta'), 150, 42);
-    this.buildButton(cx - 84, y + 112, '导出数据', () => {
+    this.buildButton(cx - 84, 572, '清存档', () => this.confirmClear('save'), 150, 42);
+    this.buildButton(cx + 84, 572, '清统计', () => this.confirmClear('meta'), 150, 42);
+    this.buildButton(cx - 84, 622, '导出数据', () => {
       void this.exportLocalData();
     }, 150, 42);
-    this.buildButton(cx + 84, y + 112, '导入数据', () => {
+    this.buildButton(cx + 84, 622, '导入数据', () => {
       void this.importLocalData();
     }, 150, 42);
-    this.buildButton(cx, y + 162, '清全部数据', () => this.confirmClear('all'), 200, 42);
+    this.buildButton(cx, 674, '清全部数据', () => this.confirmClear('all'), 200, 42);
 
-    this.buildButton(cx, y + 214, '返回', () => {
+    this.buildButton(cx, 732, '返回', () => {
       this.scene.stop('Settings');
       this.onBack?.();
     });
