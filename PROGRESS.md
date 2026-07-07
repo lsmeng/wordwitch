@@ -465,6 +465,12 @@
 - docs/credits.md 已保留完整来源和授权记录。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加上架素材 — 截图清单
+
+- docs/store-listing.md 的截图占位扩展为 5 张可执行截图清单。
+- docs/release-checklist.md 同步列出手牌爆分、商店构筑、Boss 限制、图鉴进度、首页挑战五张画面。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
