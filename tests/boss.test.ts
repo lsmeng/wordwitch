@@ -137,10 +137,17 @@ describe('BOSS_RULES 规则单测', () => {
     expect(b6.extraLegal!('ACCT')).toBe(false); // C 重复
   });
 
-  it('BOSS_RULES 含 6 条规则,id 各异', () => {
-    expect(BOSS_RULES).toHaveLength(6);
+  it('B7 short-fuse: modifyConfig 把出词次数限制到 3', () => {
+    const b7 = findRule('B7');
+    expect(b7.modifyConfig).toBeDefined();
+    expect(b7.modifyConfig!(baseConfig({ maxPlays: 4 })).maxPlays).toBe(3);
+    expect(b7.modifyConfig!(baseConfig({ maxPlays: 2 })).maxPlays).toBe(2);
+  });
+
+  it('BOSS_RULES 含 7 条规则,id 各异', () => {
+    expect(BOSS_RULES).toHaveLength(7);
     const ids = new Set(BOSS_RULES.map((r) => r.id));
-    expect(ids.size).toBe(6);
+    expect(ids.size).toBe(BOSS_RULES.length);
   });
 });
 
@@ -205,6 +212,11 @@ describe('Round 集成 boss', () => {
     expect(round.isLegal()).toBe(true);
     expect(round.preview().legal).toBe(true);
     expect(round.play()).toBe(true);
+  });
+
+  it('B7 short-fuse: 构造时 playsLeft 被限制到 3', () => {
+    const { round } = makeRoundHarness({ maxPlays: 4 }, findRule('B7'));
+    expect(round.playsLeft).toBe(3);
   });
 });
 

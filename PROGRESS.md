@@ -225,3 +225,9 @@
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
 - 新增 S14 抄写(上一词得分 25% 作为下次加分)、S18 回声(下词同长度 +1 倍率)、S19 字母雨(补手牌到 12)并注册进 SCROLLS。
 - tests/scroll.test.ts 扩到 48 项,卷轴总数更新为 15;docs/scrolls.md / store-listing 同步更新。
+
+## 追加内容实现 — Boss B7
+
+- 新增 B7 Short Fuse/短引线:Boss 关最多 3 次出词,通过 modifyConfig 钳制 maxPlays。
+- Boss 单测扩到 19 项;runStructure 的 Boss 鲁棒性测试改为“全部 Boss 规则”动态覆盖,当前 7 条规则 × 各 Boss 目标 × 40 seed 全部可赢。
+- docs/bosses.md / store-listing 同步更新 Boss debuff 数量为 7。

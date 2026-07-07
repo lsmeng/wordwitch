@@ -22,10 +22,10 @@ export interface BossRule {
   tileScore?(tile: Tile): number | null;
 }
 
-export const BOSS_RULES: BossRule[] = [ /* B1..B6 */ ];
+export const BOSS_RULES: BossRule[] = [ /* B1..B7 */ ];
 ```
 
-## 6 条规则
+## 7 条规则
 
 | id | 名 | 钩子 | 效果 |
 |---|---|---|---|
@@ -35,6 +35,7 @@ export const BOSS_RULES: BossRule[] = [ /* B1..B6 */ ];
 | B4 small-hand | Cramped Grip 局促之握 | modifyConfig | handSize −3(最低不低于 5) |
 | B5 few-redraws | Frozen Hand 冻结之手 | modifyConfig | maxRedraws −2(最低 0) |
 | B6 no-repeats | Purity Seal 洁净封印 | extraLegal | 词内字母不得重复(uniqueLetterCount==len) |
+| B7 short-fuse | Short Fuse 短引线 | modifyConfig | 本关最多 3 次出词 |
 
 > B5 原计划书是「换牌要花钱」、B6 是「只认 SCOWL 常用词」——前者需 Round↔金钱耦合、后者需 SCOWL 分级
 > (tier() 尚未落地),都暂不实现;用等价的「换牌次数−2」「禁重复字母」替代,规则文案同样制造 build 压力。
@@ -55,7 +56,7 @@ export const BOSS_RULES: BossRule[] = [ /* B1..B6 */ ];
 ## 测试(tests/boss.test.ts + 扩 round 测试)
 
 - 每条规则单测:B1 含 S 词 extraLegal=false、不含=true;B2 元音牌 tileScore=0、辅音牌=null;B3 len<5 false;
-  B4 modifyConfig 使 handSize 减 3 且不低于 5;B5 maxRedraws 减 2 不低于 0;B6 有重复字母 false。
+  B4 modifyConfig 使 handSize 减 3 且不低于 5;B5 maxRedraws 减 2 不低于 0;B6 有重复字母 false;B7 maxPlays 限制到 3。
 - Round 集成:带 B1 时含 S 的合法词 preview.legal=false 且不能 play;带 B2 时同词得分低于无 boss(元音不计分);
   preview 与 play 口径一致。
 - Run:Boss 关(idx 2)currentBoss 非 null 且可复现(同 seed 同规则);普通关 currentBoss=null。

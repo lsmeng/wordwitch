@@ -17,7 +17,7 @@ import { encodeWords, filterWords, normalizeWords } from '@engine/dictCodec';
  *  2. 词池覆盖大量「≥5 且无重复字母」的真实英文词(latrine/retinal/inter/alien/train…),
  *     使 B3「词长 ≥5」、B6「字母不重复」在几乎任意手牌下都有可打的合法词(配合下方智能换牌)。
  *  3. 主牌库字母分很高(见 makeWinningMasterTiles),即使 B2「元音记 0」把 A/E/I 记 0,
- *     剩余辅音也足以在 4 次出词内越过终局 1000 目标。
+ *     剩余辅音也足以在 3 次出词内越过终局 1000 目标(B7 短引线也覆盖)。
  *  4. B4「手牌 −3」「B5 换牌 −2」只削资源不限合法性,词池足够密,取胜无虞。
  *
  * 出词策略见 pickBestWord/winRound:每回合选「当前 Boss 下合法且预览分最高」的词;拼不出时
@@ -127,7 +127,7 @@ function collect<K extends keyof GameEvents>(bus: EventBus, event: K): GameEvent
  * 历史实现里,Boss 关(idx 2/5/7)通过 `Run.chooseBlind` 内的 `rng.pick(BOSS_RULES)` 抽规则,
  * seed=7 恰好抽到 [B2, B2, B5](三条对旧词池"良性"的规则);一旦 BOSS_RULES 顺序 / seed /
  * LEVELS / rng 派生方式变化,可能改抽到会限制合法性或手牌大小的规则(B1/B3/B4/B6),旧词池就
- * 会"当前手牌找不到可拼词"而崩。现已把 WIN_WORDS + 主牌库重构为**对 6 条 Boss 规则都可赢**
+ * 会"当前手牌找不到可拼词"而崩。现已把 WIN_WORDS + 主牌库重构为**对全部 Boss 规则都可赢**
  * (见文件末尾 "Boss 规则鲁棒性" 守卫测试),因此该耦合被消除,seed 仅用于可复现性。
  */
 const WINNING_SEED = 7;
@@ -508,7 +508,7 @@ describe('Boss 规则鲁棒性(必胜词池对任意 BossRule 可赢)', () => {
     return round.status === 'won' ? 'won' : 'lost';
   }
 
-  it('6 条规则 × 各 Boss 关目标 × 多 seed 全部可赢', () => {
+  it('全部 Boss 规则 × 各 Boss 关目标 × 多 seed 全部可赢', () => {
     const dict = buildDict();
     // 覆盖三档真实 Boss 关目标(含最苛刻的终局 1000,B2 元音记 0 下最吃紧)。
     const bossTargets = [LEVELS[2].baseTarget, LEVELS[5].baseTarget, LEVELS[7].baseTarget];

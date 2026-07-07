@@ -13,6 +13,8 @@ const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
 const MIN_HAND_SIZE = 5;
 /** maxRedraws 下限(docs/bosses.md B5)。 */
 const MIN_MAX_REDRAWS = 0;
+/** short-fuse Boss 的出词次数上限。 */
+const SHORT_FUSE_MAX_PLAYS = 3;
 
 export interface BossRule {
   id: string;
@@ -89,6 +91,15 @@ export const BOSS_RULES: BossRule[] = [
     desc: 'Redraws are reduced by 2 (minimum 0).',
     modifyConfig(cfg: RoundConfig): RoundConfig {
       return { ...cfg, maxRedraws: Math.max(MIN_MAX_REDRAWS, cfg.maxRedraws - 2) };
+    },
+  },
+  {
+    id: 'B7',
+    name: 'Short Fuse',
+    nameZh: '短引线',
+    desc: 'Only 3 plays are available this round.',
+    modifyConfig(cfg: RoundConfig): RoundConfig {
+      return { ...cfg, maxPlays: Math.min(cfg.maxPlays, SHORT_FUSE_MAX_PLAYS) };
     },
   },
 ];
