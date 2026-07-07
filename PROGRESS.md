@@ -314,3 +314,10 @@
 - 成就不新增存档字段,完全从既有 MetaProgress 派生,旧存档兼容。
 - StatsScene 展示成就完成数量与下一个未完成目标,给跨局游玩一个明确牵引。
 - 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加局外可读性 — 图鉴
+
+- 新增 CollectionScene,首页可打开只读图鉴。
+- 图鉴包含遗物、卷轴、Boss 三页签,直接读取 RELICS / SCROLLS / BOSS_RULES 注册表,避免文档与实际内容分叉。
+- 首页增加「图鉴」入口,不影响 URL 复现局直进 RunScene 的路径。
+- 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

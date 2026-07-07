@@ -1,0 +1,161 @@
+import Phaser from 'phaser';
+import { BOSS_RULES } from '../engine/boss';
+import { RELICS } from '../engine/relics/index';
+import { SCROLLS } from '../engine/scroll';
+import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
+
+type CollectionTab = 'relics' | 'scrolls' | 'bosses';
+
+export class CollectionScene extends Phaser.Scene {
+  private tab: CollectionTab = 'relics';
+  private page = 0;
+  private root?: Phaser.GameObjects.Container;
+  private onBack?: () => void;
+
+  constructor() {
+    super('Collection');
+  }
+
+  create(data: { onBack?: () => void }): void {
+    this.onBack = data.onBack;
+    this.tab = 'relics';
+    this.page = 0;
+    this.render();
+  }
+
+  private render(): void {
+    this.root?.destroy(true);
+    const children: Phaser.GameObjects.GameObject[] = [];
+    const cx = GAME_WIDTH / 2;
+
+    children.push(this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.98));
+    children.push(
+      this.add
+        .text(cx, 50, '图鉴', {
+          fontFamily: FONT_TITLE,
+          fontSize: '28px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5),
+    );
+
+    children.push(
+      this.makeButton(86, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 104, 42, this.tab === 'relics'),
+      this.makeButton(195, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 104, 42, this.tab === 'scrolls'),
+      this.makeButton(304, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 104, 42, this.tab === 'bosses'),
+    );
+
+    const entries = this.entriesForTab();
+    const pageSize = this.tab === 'bosses' ? 6 : 7;
+    const maxPage = Math.max(0, Math.ceil(entries.length / pageSize) - 1);
+    this.page = Math.min(this.page, maxPage);
+    const start = this.page * pageSize;
+    const visible = entries.slice(start, start + pageSize);
+    let y = 158;
+    for (const entry of visible) {
+      children.push(this.entryBlock(28, y, entry.title, entry.desc));
+      y += this.tab === 'bosses' ? 90 : 78;
+    }
+
+    children.push(
+      this.makeButton(96, 770, '上一页', () => {
+        this.page = Math.max(0, this.page - 1);
+        this.render();
+      }, 110, 44, false, this.page === 0),
+      this.add
+        .text(cx, 756, `${this.page + 1}/${maxPage + 1}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(0.5),
+      this.makeButton(294, 770, '下一页', () => {
+        this.page = Math.min(maxPage, this.page + 1);
+        this.render();
+      }, 110, 44, false, this.page === maxPage),
+      this.makeButton(cx, 822, '返回', () => {
+        this.scene.stop('Collection');
+        this.onBack?.();
+      }, 150, 42),
+    );
+
+    this.root = this.add.container(0, 0, children);
+  }
+
+  private entriesForTab(): Array<{ title: string; desc: string }> {
+    if (this.tab === 'scrolls') {
+      return Object.values(SCROLLS).map((scroll) => ({
+        title: `${scroll.id} ${scroll.nameZh} / ${scroll.name}`,
+        desc: `${scroll.needsTarget ? '需选择手牌 · ' : ''}${scroll.desc}`,
+      }));
+    }
+    if (this.tab === 'bosses') {
+      return BOSS_RULES.map((boss) => ({
+        title: `${boss.id} ${boss.nameZh} / ${boss.name}`,
+        desc: boss.desc,
+      }));
+    }
+    return Object.values(RELICS).map((relic) => ({
+      title: `${relic.nameZh} / ${relic.name}`,
+      desc: `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
+    }));
+  }
+
+  private switchTab(tab: CollectionTab): void {
+    this.tab = tab;
+    this.page = 0;
+    this.render();
+  }
+
+  private rarityLabel(rarity: string): string {
+    if (rarity === 'rare') return '稀有';
+    if (rarity === 'uncommon') return '进阶';
+    return '常见';
+  }
+
+  private entryBlock(x: number, y: number, title: string, desc: string): Phaser.GameObjects.Container {
+    const titleText = this.add.text(0, 0, title, {
+      fontFamily: FONT_TITLE,
+      fontSize: '13px',
+      color: '#e8d5a3',
+      wordWrap: { width: GAME_WIDTH - 56 },
+    });
+    const descText = this.add.text(0, 24, desc, {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      color: '#9b7fb0',
+      wordWrap: { width: GAME_WIDTH - 56 },
+    });
+    return this.add.container(x, y, [titleText, descText]);
+  }
+
+  private makeButton(
+    x: number,
+    y: number,
+    label: string,
+    onClick: () => void,
+    w: number,
+    h: number,
+    active = false,
+    disabled = false,
+  ): Phaser.GameObjects.Container {
+    const fill = active ? COLORS.slotHighlight : disabled ? COLORS.illegalGray : COLORS.witch;
+    const bg = this.add
+      .rectangle(0, 0, w, h, fill, disabled ? 0.4 : 0.82)
+      .setStrokeStyle(2, active ? COLORS.parchment : COLORS.illegalGray);
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: disabled ? '#9b7fb0' : '#e8d5a3',
+        align: 'center',
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x, y, [bg, text]);
+    if (!disabled) {
+      bg.setInteractive({ useHandCursor: true });
+      bg.on('pointerdown', () => onClick());
+    }
+    return container;
+  }
+}

@@ -59,15 +59,16 @@ export class StartScene extends Phaser.Scene {
         this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
         this.render();
       }, 320, 66),
-      this.makeButton(cx, 252, '新局', () => this.startRun({ forceNew: true, characterId: character.id }), 150, 58),
-      this.makeButton(cx, 322, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id }), 150, 58),
+      this.makeButton(112, 252, '新局', () => this.startRun({ forceNew: true, characterId: character.id }), 132, 54),
+      this.makeButton(278, 252, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id }), 132, 54),
+      this.makeButton(cx, 320, '图鉴', () => this.openCollection(), 150, 50),
     );
 
     if (hasSave()) {
-      children.push(this.makeButton(cx, 392, '继续存档', () => this.startRun({}), 150, 58));
+      children.push(this.makeButton(cx, 384, '继续存档', () => this.startRun({}), 150, 54));
     }
 
-    const challengeTop = hasSave() ? 462 : 392;
+    const challengeTop = hasSave() ? 450 : 382;
     children.push(
       this.add
         .text(cx, challengeTop, '固定挑战', {
@@ -117,6 +118,13 @@ export class StartScene extends Phaser.Scene {
 
   private startRun(options: RunStartOptions): void {
     this.scene.start('Run', options);
+  }
+
+  private openCollection(): void {
+    this.scene.launch('Collection', {
+      onBack: () => this.scene.bringToTop('Start'),
+    });
+    this.scene.bringToTop('Collection');
   }
 
   private makeButton(
