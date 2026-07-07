@@ -317,6 +317,13 @@
 - 建议会根据 long-tail/tiny-titan/vowel-crown 等遗物、稀有字母数量和元音比例给出轻量方向。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内卷轴 — 详情弹层
+
+- HandScene 中点击卷轴不再直接使用,而是先打开详情弹层。
+- 详情展示卷轴中英文名、效果说明和是否需要目标;确认后才立即生效或进入选目标模式。
+- 这同时降低了移动端误触消耗卷轴的风险。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

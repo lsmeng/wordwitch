@@ -85,6 +85,7 @@ export class HandScene extends Phaser.Scene {
   // 覆盖层
   private overlayContainer?: Phaser.GameObjects.Container;
   private wordbookOverlay?: Phaser.GameObjects.Container;
+  private scrollDetailOverlay?: Phaser.GameObjects.Container;
   private wordbookPage = 0;
 
   // 换牌选择模式
@@ -121,6 +122,7 @@ export class HandScene extends Phaser.Scene {
     this.markedForRedraw = new Set<string>();
     this.overlayContainer = undefined;
     this.wordbookOverlay = undefined;
+    this.scrollDetailOverlay = undefined;
     this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
@@ -709,6 +711,48 @@ export class HandScene extends Phaser.Scene {
       return;
     }
 
+    this.showScrollDetail(id);
+  }
+
+  private showScrollDetail(id: string): void {
+    const scroll = SCROLLS[id];
+    if (!scroll) return;
+    this.scrollDetailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = 420;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, 844, COLORS.bg, 0.74).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 44, 276, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 104, `${scroll.nameZh} / ${scroll.name}`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(54, cy - 62, `${scroll.desc}\n\n${scroll.needsTarget ? '使用方式:先确认,再点一张手牌作为目标。' : '使用方式:确认后立即生效。'}`, {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 108 },
+      lineSpacing: 6,
+    });
+    const cancel = this.makeButton(cx - 78, cy + 98, '取消', () => {
+      this.scrollDetailOverlay?.destroy(true);
+      this.scrollDetailOverlay = undefined;
+    });
+    const use = this.makeButton(cx + 78, cy + 98, '使用', () => {
+      this.scrollDetailOverlay?.destroy(true);
+      this.scrollDetailOverlay = undefined;
+      this.prepareOrUseScroll(id);
+    });
+    dim.on('pointerdown', () => {
+      this.scrollDetailOverlay?.destroy(true);
+      this.scrollDetailOverlay = undefined;
+    });
+    this.scrollDetailOverlay = this.add.container(0, 0, [dim, panel, title, body, cancel, use]).setDepth(1000);
+  }
+
+  private prepareOrUseScroll(id: string): void {
     const scroll = SCROLLS[id];
     if (scroll?.needsTarget) {
       this.pendingScrollTarget = id;
