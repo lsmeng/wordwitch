@@ -329,3 +329,10 @@
 - StartScene 把 tomeLevel 传给 RunScene,新局/每日挑战/固定挑战都会使用对应目标分倍率。
 - 存档恢复仍走 SaveData 中的 tomeLevel,不会被首页当前选择覆盖。
 - 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加统计记忆 — 最近战绩
+
+- MetaProgress 兼容式新增 recentRuns 可选字段,旧 v1 存档缺字段时按空列表处理。
+- recordRun 记录最近 10 局摘要:胜负、Tome、出词数、最高词、挑战标签、seed。
+- StatsScene 展示最近 3 局,让玩家能回看刚才几局的结果。
+- 验证:566 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

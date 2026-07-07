@@ -99,6 +99,27 @@ export class StatsScene extends Phaser.Scene {
       y += 32;
     }
 
+    const recentRuns = this.meta.recentRuns ?? [];
+    if (recentRuns.length > 0) {
+      this.add.text(cx - (GAME_WIDTH - 64) / 2, y, '最近记录', {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: '#d4af37',
+      });
+      y += 22;
+      for (const run of recentRuns.slice(0, 3)) {
+        const result = run.won ? '通关' : '落败';
+        const best = run.bestWord ? `${run.bestWord} ${run.bestWordScore}` : '暂无最高词';
+        this.add.text(cx - (GAME_WIDTH - 64) / 2, y, `${result} · ${this.tomeRunLabel(run.tomeLevel)} · ${best}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          color: '#9b7fb0',
+          wordWrap: { width: GAME_WIDTH - 64 },
+        });
+        y += 24;
+      }
+    }
+
     this.buildButton(cx, y + 32, '分享战绩', () => {
       this.shareStats();
     });
@@ -142,6 +163,10 @@ export class StatsScene extends Phaser.Scene {
     // 只读展示口径:0 显示"尚未通关",否则显示第几册的罗马数字。
     const names = ['尚未通关', 'Tome I', 'Tome II', 'Tome III'];
     return names[highestTomeCleared] ?? `Tome ${highestTomeCleared}`;
+  }
+
+  private tomeRunLabel(tomeLevel: number): string {
+    return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
   }
 
   private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {

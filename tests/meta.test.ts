@@ -43,6 +43,7 @@ describe('emptyMeta', () => {
     expect(meta.runsPlayed).toBe(0);
     expect(meta.runsWon).toBe(0);
     expect(meta.highestTomeCleared).toBe(0);
+    expect(meta.recentRuns).toEqual([]);
   });
 });
 
@@ -132,6 +133,32 @@ describe('recordRun', () => {
     expect(meta.longestWord).toBe('ELEPHANT');
     expect(meta.runsPlayed).toBe(1);
     expect(meta.runsWon).toBe(1);
+    expect(meta.recentRuns?.[0]).toMatchObject({
+      id: 'run-1',
+      won: true,
+      bestWord: 'ELEPHANT',
+      bestWordScore: 99,
+      wordsPlayed: 3,
+    });
+  });
+
+  it('keeps only the latest ten run history entries and tolerates old v1 meta without recentRuns', () => {
+    let meta: MetaProgress = { ...baseMeta(), recentRuns: undefined };
+    for (let i = 0; i < 12; i++) {
+      meta = recordRun(meta, {
+        wordsPlayed: [`word${i}`],
+        wordScores: [i],
+        won: i % 2 === 0,
+        tomeLevel: 0,
+        label: `run ${i}`,
+        seed: i,
+      });
+    }
+
+    expect(meta.recentRuns).toHaveLength(10);
+    expect(meta.recentRuns?.[0]?.id).toBe('run-12');
+    expect(meta.recentRuns?.[0]?.label).toBe('run 11');
+    expect(meta.recentRuns?.[9]?.id).toBe('run-3');
   });
 });
 

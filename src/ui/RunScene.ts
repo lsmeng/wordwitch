@@ -240,6 +240,8 @@ export class RunScene extends Phaser.Scene {
       wordScores: this.wordScores,
       won,
       tomeLevel: this.run.tomeLevel,
+      label: this.challengeLabel,
+      seed: this.runSeed,
     });
     writeMeta(next);
   }

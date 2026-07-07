@@ -13,6 +13,18 @@ export interface MetaProgress {
   runsPlayed: number;
   runsWon: number;
   highestTomeCleared: number; // 已通关的最高卷册(0=还没通关;通关 Tome I 记 1……)
+  recentRuns?: RunHistoryEntry[]; // 兼容旧 v1 存档:缺失时按 [] 处理
+}
+
+export interface RunHistoryEntry {
+  id: string;
+  won: boolean;
+  tomeLevel: number;
+  wordsPlayed: number;
+  bestWord: string;
+  bestWordScore: number;
+  label?: string;
+  seed?: number;
 }
 
 export interface Achievement {
@@ -32,6 +44,7 @@ export function emptyMeta(): MetaProgress {
     runsPlayed: 0,
     runsWon: 0,
     highestTomeCleared: 0,
+    recentRuns: [],
   };
 }
 
@@ -59,7 +72,7 @@ export function recordWord(meta: MetaProgress, word: string, score: number): Met
 /** 用一局结束时的数据更新元进度(纯函数,返回新对象)。 */
 export function recordRun(
   meta: MetaProgress,
-  r: { wordsPlayed: string[]; wordScores: number[]; won: boolean; tomeLevel: number },
+  r: { wordsPlayed: string[]; wordScores: number[]; won: boolean; tomeLevel: number; label?: string; seed?: number },
 ): MetaProgress {
   let next = meta;
 
@@ -80,7 +93,35 @@ export function recordRun(
     };
   }
 
-  return next;
+  return {
+    ...next,
+    recentRuns: [buildRunHistoryEntry(r, next.runsPlayed), ...(next.recentRuns ?? [])].slice(0, 10),
+  };
+}
+
+function buildRunHistoryEntry(
+  r: { wordsPlayed: string[]; wordScores: number[]; won: boolean; tomeLevel: number; label?: string; seed?: number },
+  runNumber: number,
+): RunHistoryEntry {
+  let bestWord = '';
+  let bestWordScore = 0;
+  for (let i = 0; i < r.wordsPlayed.length; i++) {
+    const score = r.wordScores[i] ?? 0;
+    if (score > bestWordScore) {
+      bestWord = r.wordsPlayed[i]?.toUpperCase() ?? '';
+      bestWordScore = score;
+    }
+  }
+  return {
+    id: `run-${runNumber}`,
+    won: r.won,
+    tomeLevel: r.tomeLevel,
+    wordsPlayed: r.wordsPlayed.length,
+    bestWord,
+    bestWordScore,
+    label: r.label,
+    seed: r.seed,
+  };
 }
 
 /** Tome N+1 在 highestTomeCleared>=N 时可选,封顶 3(0=Tome I,1=Tome II,2=Tome III)。 */
