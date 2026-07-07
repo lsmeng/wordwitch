@@ -201,3 +201,9 @@
 - 这些内容暂不注册进主随机池,避免未经真人 playtest 的内容影响当前平衡;作为战役/后续版本/事件 UI 的可测内容源。
 - 新增 specsByTag/validateUniqueIds 工具与 tests/contentExpansion.test.ts。
 - 验证:529 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加词汇体验 — 统计页洞察
+
+- RunScene 在结算写入 meta 前计算本局新词摘要,StatsScene 展示最长词洞察与本局新增词汇摘要。
+- 复用 lexicon.ts 的常见词释义/罕见词标签,先做轻量内置词库;完整释义库仍需外部授权数据源。
+- 验证:529 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

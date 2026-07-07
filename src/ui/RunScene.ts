@@ -9,6 +9,7 @@ import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
 import { emptyMeta, recordRun, tomeTargetMult } from '../engine/meta';
+import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
@@ -84,6 +85,7 @@ export class RunScene extends Phaser.Scene {
    */
   private wordsPlayed: string[] = [];
   private wordScores: number[] = [];
+  private lastRunWordSummary = '本局还没有词汇记录。';
 
   /**
    * T21 新手引导:仅当本机从未看过引导(localStorage 'wordwitch.tutorialSeen' 未置 'true')时启用。
@@ -134,6 +136,7 @@ export class RunScene extends Phaser.Scene {
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
+    this.lastRunWordSummary = '本局还没有词汇记录。';
     const fixedChallenge = requestedChallenge();
     this.isDemo = fixedChallenge?.demo ?? resolveDemoMode();
     const daily = !fixedChallenge && isDailyRequested();
@@ -188,6 +191,7 @@ export class RunScene extends Phaser.Scene {
    */
   private persistMeta(won: boolean): void {
     const meta = readMeta() ?? emptyMeta();
+    this.lastRunWordSummary = summarizeNewWords(this.wordsPlayed, meta.careerWords);
     const next = recordRun(meta, {
       wordsPlayed: this.wordsPlayed,
       wordScores: this.wordScores,
@@ -437,6 +441,7 @@ export class RunScene extends Phaser.Scene {
     this.scene.launch('Stats', {
       meta,
       contextLines: [this.challengeLabel, `Seed ${this.runSeed}`],
+      wordSummary: this.lastRunWordSummary,
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Stats');

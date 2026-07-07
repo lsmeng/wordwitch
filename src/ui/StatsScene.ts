@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { MetaProgress } from '../engine/meta';
 import { careerVocabCount } from '../engine/meta';
+import { wordInsight } from '../engine/lexicon';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from './share';
 
@@ -17,15 +18,17 @@ export class StatsScene extends Phaser.Scene {
   private meta!: MetaProgress;
   private onBack?: () => void;
   private contextLines: string[] = [];
+  private wordSummary = '';
   private shareStatusText?: Phaser.GameObjects.Text;
 
   constructor() {
     super('Stats');
   }
 
-  create(data: { meta: MetaProgress; contextLines?: string[]; onBack?: () => void }): void {
+  create(data: { meta: MetaProgress; contextLines?: string[]; wordSummary?: string; onBack?: () => void }): void {
     this.meta = data.meta;
     this.contextLines = data.contextLines ?? [];
+    this.wordSummary = data.wordSummary ?? '';
     this.onBack = data.onBack;
 
     const cx = GAME_WIDTH / 2;
@@ -57,6 +60,25 @@ export class StatsScene extends Phaser.Scene {
         color: '#d4af37',
       });
       y += 40;
+    }
+
+    const longestInsight = this.meta.longestWord ? wordInsight(this.meta.longestWord).label : '最长词释义:(暂无)';
+    this.add.text(cx - (GAME_WIDTH - 64) / 2, y + 8, longestInsight, {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      color: '#9b7fb0',
+      wordWrap: { width: GAME_WIDTH - 64 },
+    });
+    y += 46;
+
+    if (this.wordSummary) {
+      this.add.text(cx - (GAME_WIDTH - 64) / 2, y, this.wordSummary, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#9b7fb0',
+        wordWrap: { width: GAME_WIDTH - 64 },
+      });
+      y += 34;
     }
 
     this.buildButton(cx, y + 40, '分享战绩', () => {
