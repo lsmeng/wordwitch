@@ -21,12 +21,14 @@ const CHALLENGE_FILTERS = [
   { label: '短词', tag: 'short-words' },
   { label: '长词', tag: 'long-words' },
 ] as const;
+type StartMenuMode = 'home' | 'challenges';
 
 export class StartScene extends Phaser.Scene {
   private selectedCharacterIndex = 0;
   private selectedTome = 0;
   private challengePage = 0;
   private challengeFilterIndex = 0;
+  private menuMode: StartMenuMode = 'home';
   private root?: Phaser.GameObjects.Container;
   private detailOverlay?: Phaser.GameObjects.Container;
 
@@ -92,6 +94,13 @@ export class StartScene extends Phaser.Scene {
     const today = dailyResult(meta, utcDateKey(new Date()));
     const dailyLabel = today ? (today.won ? '每日 已通关' : `每日 已尝试${today.attempts}`) : '每日挑战';
     this.selectedTome = Math.min(this.selectedTome, tomeCount - 1);
+
+    if (this.menuMode === 'challenges') {
+      this.renderChallengeMenu(children, cx, meta, character.id, character.nameZh, this.selectedTome);
+      this.root = this.add.container(0, 0, children);
+      return;
+    }
+
     children.push(
       this.makeButton(cx, 170, this.characterButtonLabel(character, meta), () => {
         this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
@@ -122,23 +131,64 @@ export class StartScene extends Phaser.Scene {
       );
     }
 
-    const challengeTop = hasSave() ? 464 : 398;
+    const challengeButtonY = hasSave() ? 492 : 416;
+    const completedChallenges = Object.values(meta.challengeResults ?? {}).filter((result) => result.won).length;
     children.push(
+      this.makeButton(cx, challengeButtonY, `固定挑战\n已通关 ${completedChallenges}/${FIXED_CHALLENGES.length}`, () => {
+        this.menuMode = 'challenges';
+        this.render();
+      }, 260, 58),
       this.add
-        .text(cx, challengeTop, '固定挑战', {
-          fontFamily: FONT_TITLE,
-          fontSize: '18px',
-          color: '#e8d5a3',
+        .text(cx, challengeButtonY + 50, '固定挑战使用当前角色/难度,有普通存档时开始前会先确认。', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          color: '#9b7fb0',
+          align: 'center',
+          wordWrap: { width: GAME_WIDTH - 72 },
         })
         .setOrigin(0.5),
     );
+
+    this.root = this.add.container(0, 0, children);
+  }
+
+  private renderChallengeMenu(
+    children: Phaser.GameObjects.GameObject[],
+    cx: number,
+    meta: MetaProgress,
+    characterId: string,
+    characterName: string,
+    tomeLevel: number,
+  ): void {
+    const challengeTop = 162;
+    children.push(
+      this.makeButton(68, challengeTop - 30, '返回', () => {
+        this.menuMode = 'home';
+        this.render();
+      }, 92, 42),
+      this.add
+        .text(cx, challengeTop - 30, '固定挑战', {
+          fontFamily: FONT_TITLE,
+          fontSize: '22px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5),
+      this.add
+        .text(cx, challengeTop + 6, `角色 ${characterName} · ${this.tomeLabel(tomeLevel)}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(0.5),
+    );
+
     const filter = CHALLENGE_FILTERS[this.challengeFilterIndex] ?? CHALLENGE_FILTERS[0];
     children.push(
-      this.makeButton(cx, challengeTop + 34, `筛选 ${filter.label}`, () => {
+      this.makeButton(cx, challengeTop + 46, `筛选 ${filter.label}`, () => {
         this.challengeFilterIndex = (this.challengeFilterIndex + 1) % CHALLENGE_FILTERS.length;
         this.challengePage = 0;
         this.render();
-      }, 150, 36),
+      }, 150, 38),
     );
 
     const challenges = this.filteredChallenges();
@@ -152,11 +202,11 @@ export class StartScene extends Phaser.Scene {
       children.push(
         this.makeButton(
           cx,
-          challengeTop + 84 + i * 74,
+          challengeTop + 106 + i * 104,
           `${challenge.title} · ${status}\n${challenge.desc}`,
-          () => this.showChallengeDetail(challenge, character.id, this.selectedTome),
+          () => this.showChallengeDetail(challenge, characterId, tomeLevel),
           320,
-          62,
+          82,
         ),
       );
     });
@@ -174,24 +224,22 @@ export class StartScene extends Phaser.Scene {
     }
 
     children.push(
-      this.makeButton(112, 804, '上一页', () => {
+      this.makeButton(112, 786, '上一页', () => {
         this.challengePage = Math.max(0, this.challengePage - 1);
         this.render();
       }, 110, 44, this.challengePage === 0),
       this.add
-        .text(cx, 790, `${this.challengePage + 1}/${maxPage + 1}`, {
+        .text(cx, 772, `${this.challengePage + 1}/${maxPage + 1}`, {
           fontFamily: FONT_BODY,
           fontSize: '13px',
           color: '#9b7fb0',
         })
         .setOrigin(0.5),
-      this.makeButton(278, 804, '下一页', () => {
+      this.makeButton(278, 786, '下一页', () => {
         this.challengePage = Math.min(maxPage, this.challengePage + 1);
         this.render();
       }, 110, 44, this.challengePage === maxPage),
     );
-
-    this.root = this.add.container(0, 0, children);
   }
 
   private startRun(options: RunStartOptions): void {
