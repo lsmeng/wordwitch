@@ -11,7 +11,7 @@ import type { TutorialState } from '../engine/tutorial';
 import { emptyMeta, recordRun, tomeTargetMult } from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
-import { readMeta, writeMeta, readSettings } from '../save/storage';
+import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
@@ -139,23 +139,32 @@ export class RunScene extends Phaser.Scene {
     this.lastRunWordSummary = '本局还没有词汇记录。';
     const fixedChallenge = requestedChallenge();
     const character = requestedCharacter();
-    this.isDemo = fixedChallenge?.demo ?? resolveDemoMode();
+    const explicitDemo = resolveDemoMode();
+    this.isDemo = fixedChallenge?.demo ?? explicitDemo;
     const daily = !fixedChallenge && isDailyRequested();
-    this.runSeed = fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
+    const canResumeSave = !fixedChallenge && !daily && !character && !explicitDemo;
+    const savedRun = canResumeSave ? readSave() : null;
+    this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
     const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
-    this.challengeLabel = character ? `${seedLabel} · 角色 ${character.nameZh}` : seedLabel;
+    this.challengeLabel = savedRun ? '恢复存档' : character ? `${seedLabel} · 角色 ${character.nameZh}` : seedLabel;
 
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
 
     this.bus = makeEventBus();
-    this.run = new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
-    if (character) applyCharacterProfile(this.run, character);
+    this.run = savedRun
+      ? Run.deserialize(savedRun, getDict(), this.bus)
+      : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
+    if (!savedRun && character) applyCharacterProfile(this.run, character);
 
-    this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
+    this.unsubBlind = this.bus.on('onBlind', () => {
+      this.persistRunSave();
+      this.showBlindOverlay();
+    });
     this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => {
       this.persistMeta(payload.won);
+      this.clearRunSave();
       this.showRunEndOverlay(payload.won);
     });
     this.unsubScore = this.bus.on('onScore', (payload) => {
@@ -175,9 +184,14 @@ export class RunScene extends Phaser.Scene {
       }
     });
 
+    this.bus.on('onShopEnter', () => this.persistRunSave());
+
     // 首帧:Run 构造时已经 emit 过一次 onBlind(构造器里发的),这里补渲染。
     if (this.run.status === 'blind') {
+      this.persistRunSave();
       this.showBlindOverlay();
+    } else if (this.run.status === 'shop') {
+      this.launchShop();
     }
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -202,6 +216,22 @@ export class RunScene extends Phaser.Scene {
       tomeLevel: this.run.tomeLevel,
     });
     writeMeta(next);
+  }
+
+  private persistRunSave(): void {
+    try {
+      writeSave(this.run.serialize());
+    } catch {
+      // localStorage 不可用时不阻塞游戏流程。
+    }
+  }
+
+  private clearRunSave(): void {
+    try {
+      clearSave();
+    } catch {
+      // localStorage 不可用时不阻塞结算。
+    }
   }
 
   // ---------------------------------------------------------------------

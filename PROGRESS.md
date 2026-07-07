@@ -249,3 +249,9 @@
 - CharacterProfile 增加可选 startingScrollIds,新增 Oracle/预言者角色(开局带 S15 照明)。
 - 新增 requestedCharacter() 与 applyCharacterProfile(),支持起始金钱/遗物/卷轴资源;Run 增加 addMoney()。
 - RunScene 支持 `?character=<id>` 并把角色名追加进挑战/分享/反馈上下文;默认无参数不改变现有固定种子局。
+
+## 追加 UI 存档接线 — 自动恢复
+
+- RunScene 普通入口会 readSave()/Run.deserialize() 续档;显式 `?daily`、`?challenge`、`?demo`、`?character` 时开新局,避免破坏复现。
+- onBlind/onShopEnter 写入 run.serialize(),onRunEnd 清除存档;storage 异常静默降级,不阻塞游戏。
+- docs/save.md 同步记录实际 UI 接线策略。

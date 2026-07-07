@@ -61,8 +61,8 @@ export function hasSave(): boolean;
 
 ## 自动存档接入(改 RunScene,可后补;本任务先给引擎 + storage)
 
-- 在 onBlind / onShopEnter / onRunEnd 时机 writeSave(run.serialize());onRunEnd(won/lost)后 clearSave()。
-- 启动时 readSave():有档则 Run.deserialize 续上,无则新局。(UI 接入可作为 T18 的 UI 收尾,引擎 + storage + 往返测试是核心验收。)
+- RunScene 在普通入口启动时 readSave():有档则 Run.deserialize 续上;显式 `?daily` / `?challenge` / `?demo` / `?character` 时开新局以保证复现。
+- RunScene 在 onBlind / onShopEnter 时 writeSave(run.serialize());onRunEnd(won/lost)后 clearSave()。
 
 ## 测试(tests/save.test.ts)
 
