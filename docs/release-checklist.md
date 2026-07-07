@@ -2,6 +2,9 @@
 
 ## 真机 smoke test
 
+- 自动化护栏:
+  - `tests/mobileReadiness.test.ts` 覆盖 `viewport-fit=cover`、safe-area padding、移动端手势禁用、横屏/窄屏遮罩和 44px 最小触控尺寸。
+  - 每次上架前跑 `npm test && npm run lint && npm run build`,确认移动壳护栏仍为绿。
 - iPhone SE 尺寸:盲注、手牌、商店、设置、统计页不被刘海/底部手势条挡住。
 - 普通 iPhone:长词、Boss 提示、卷轴栏、结算覆盖层不重叠。
 - Android 小屏:返回键在战斗/商店/设置中的行为符合预期。

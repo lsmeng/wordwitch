@@ -471,6 +471,13 @@
 - docs/release-checklist.md 同步列出手牌爆分、商店构筑、Boss 限制、图鉴进度、首页挑战五张画面。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加移动护栏 — 静态验收测试
+
+- tests/mobileReadiness.test.ts 固定 viewport-fit=cover、safe-area padding、移动端手势禁用、横屏/窄屏遮罩和 44px 最小触控尺寸。
+- docs/release-checklist.md 标明自动化护栏与真机 smoke test 的边界。
+- 这只覆盖分辨率/壳层配置,不能替代 iOS/Android 真机肉眼验收。
+- 验证:584 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
