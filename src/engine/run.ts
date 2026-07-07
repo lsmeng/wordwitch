@@ -245,6 +245,21 @@ export class Run {
     this.masterTiles.push(tile);
   }
 
+  removeLowestValueTile(): Tile | null {
+    if (this.masterTiles.length === 0) return null;
+    let bestIdx = 0;
+    let bestValue = this.masterTiles[0].baseScore + this.masterTiles[0].bonusScore;
+    for (let i = 1; i < this.masterTiles.length; i++) {
+      const value = this.masterTiles[i].baseScore + this.masterTiles[i].bonusScore;
+      if (value < bestValue) {
+        bestIdx = i;
+        bestValue = value;
+      }
+    }
+    const [removed] = this.masterTiles.splice(bestIdx, 1);
+    return removed ?? null;
+  }
+
   // ---- 卷轴库存(T16,docs/scrolls.md 第四节) ----
 
   /** 加入卷轴库存(id);满容量(SCROLL_CAP)返回 false,不改变库存。 */

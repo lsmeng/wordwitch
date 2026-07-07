@@ -270,3 +270,10 @@
 - Run 新增 RELIC_SLOT_CAP=8、RELIC_SELL_VALUE=3、sellRelic();Shop 支持锁定遗物,reroll 保留锁定项;ShopScene 接入锁定/卖出/槽位显示。
 - 新增 RouteScene,盲注页可打开章节路线与事件预览。
 - 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加事件节点 — 商店事件选择
+
+- 新增 EventScene,商店阶段可每店调查一次事件;事件选择实际作用于当前 Run。
+- 已接效果:获得 $4、随机卷轴、随机稀有字母、花 $2 移除最低分牌、花 $3 获得诅咒词典、离开。
+- Run 新增 removeLowestValueTile(),ShopScene 事件按钮用确定性 seed 派生事件随机。
+- 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

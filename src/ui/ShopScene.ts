@@ -40,6 +40,7 @@ export class ShopScene extends Phaser.Scene {
   private root!: Phaser.GameObjects.Container;
   private pendingEnchant?: EnchantId;
   private deckOverlay?: Phaser.GameObjects.Container;
+  private eventUsed = false;
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -60,6 +61,7 @@ export class ShopScene extends Phaser.Scene {
     this.run = data.run;
     this.shop = data.shop;
     this.pendingEnchant = undefined;
+    this.eventUsed = false;
     this.onTutorialChange = data.onTutorialChange;
     // 派生 seed:与 RunScene.deriveShopSeed 同族写法,levelIndex 混合一个不同常量避免
     // 与 Shop 自己的 offering rng 撞种子(仅用于本商店实例内挑随机卷轴,不影响其它随机性)。
@@ -134,6 +136,9 @@ export class ShopScene extends Phaser.Scene {
     // 卷轴区(T16 收尾,取舍见文件顶部注释:随机 scroll id,买后直接 addScroll)
     y = this.buildScrollShopRow(16, y);
     y += 12;
+
+    y = this.buildEventRow(16, y);
+    y += 8;
 
     y = this.buildOwnedRelicRow(16, y);
     y += 8;
@@ -378,6 +383,31 @@ export class ShopScene extends Phaser.Scene {
     });
     if (!canAfford) this.dimContainer(btn);
 
+    return y + 40;
+  }
+
+  private buildEventRow(x: number, y: number): number {
+    this.addText(x, y, '路线事件', { fontSize: '14px', color: '#9b7fb0' }, 0);
+    y += 22;
+
+    if (this.eventUsed) {
+      this.addText(x, y, '(本店事件已处理)', { fontSize: '11px', color: '#6b5b7a' }, 0);
+      return y + 24;
+    }
+
+    this.buildButton(x, y, '调查事件', 140, 32, () => {
+      this.eventUsed = true;
+      this.scene.launch('Event', {
+        run: this.run,
+        seed: (this.run.levelIndex + 1) * 0x27d4eb2d,
+        onDone: () => {
+          this.scene.bringToTop('Shop');
+          this.refresh();
+        },
+      });
+      this.scene.bringToTop('Event');
+      this.refresh();
+    });
     return y + 40;
   }
 
