@@ -16,10 +16,13 @@ import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY, MIN_TOUCH_SIZE } from './constants';
 import { renderTileFace, addTileBadges } from './tileFace';
 import { comboBeeper } from './audio';
+import { bossIntroLine, preloadPortraits, renderStoryModal, wordwitchLine } from './story';
 
 const TILE_W = 62;
 const TILE_H = 82;
 const TILE_RADIUS = 10;
+const HAND_START_Y = 520;
+const REDRAW_HINT_Y = 456;
 
 /** 独立开发兜底路径专用(无 RunScene 传入 run 时)。正式流程一律经 RunScene 传 run。 */
 const DEV_FALLBACK_ROUND_CONFIG = {
@@ -118,6 +121,10 @@ export class HandScene extends Phaser.Scene {
     super('Hand');
   }
 
+  preload(): void {
+    preloadPortraits(this);
+  }
+
   create(data: {
     run?: Run;
     bus?: EventBus;
@@ -200,6 +207,7 @@ export class HandScene extends Phaser.Scene {
     this.renderHand();
     this.renderSlotAndPreview(this.round.preview());
     this.updateHud();
+    this.showOpeningStory();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scrollHintTimer?.remove();
@@ -370,6 +378,19 @@ export class HandScene extends Phaser.Scene {
     this.warningText.setText(warnings.length > 0 ? `警告:${warnings.join(' · ')}` : '');
   }
 
+  private showOpeningStory(): void {
+    if (!this.run) return;
+    const level = this.run.currentLevel;
+    const boss = this.run.currentBoss;
+    if (boss) {
+      renderStoryModal(this, bossIntroLine(level.idx, boss), () => undefined);
+      return;
+    }
+    if (level.idx === 0) {
+      renderStoryModal(this, wordwitchLine(level.idx), () => undefined);
+    }
+  }
+
   // ---------------------------------------------------------------------
   // 拼词槽 (y≈180)
   // ---------------------------------------------------------------------
@@ -483,14 +504,15 @@ export class HandScene extends Phaser.Scene {
 
     // 换牌模式提示条(仅在模式内显示)
     this.redrawHintText = this.add
-      .text(GAME_WIDTH / 2, y + 74, '', {
+      .text(GAME_WIDTH / 2, REDRAW_HINT_Y, '', {
         fontFamily: FONT_BODY,
-        fontSize: '12px',
+        fontSize: '11px',
         color: '#e8d5a3',
         align: 'center',
         wordWrap: { width: GAME_WIDTH - 40 },
       })
       .setOrigin(0.5)
+      .setDepth(20)
       .setVisible(false);
 
     this.refreshButtonStates();
@@ -963,7 +985,7 @@ export class HandScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------
-  // 手牌区 (y≈480–780), 2 行 x 5 列
+  // 手牌区,2 行 x 5 列
   // ---------------------------------------------------------------------
 
   private buildHandArea(): void {
@@ -978,7 +1000,7 @@ export class HandScene extends Phaser.Scene {
     const tiles = this.round.hand.filter((t) => !slotIds.has(t.id));
     const cols = 5;
     const startX = (GAME_WIDTH - (cols * TILE_W + (cols - 1) * 10)) / 2 + TILE_W / 2;
-    const startY = 480;
+    const startY = HAND_START_Y;
     const gapX = TILE_W + 10;
     const gapY = TILE_H + 12;
 
@@ -1060,15 +1082,19 @@ export class HandScene extends Phaser.Scene {
       this.slotPlaceholder.setVisible(true);
     } else {
       this.slotPlaceholder.setVisible(false);
-      const gapX = TILE_W - 8;
-      const totalWidth = slotTiles.length * gapX;
-      const startX = GAME_WIDTH / 2 - totalWidth / 2 + gapX / 2;
+      const minGap = 4;
+      const availableWidth = GAME_WIDTH - 32;
+      const scale = Math.min(1, (availableWidth - (slotTiles.length - 1) * minGap) / (slotTiles.length * TILE_W));
+      const gapX = TILE_W * scale + minGap;
+      const totalWidth = slotTiles.length * TILE_W * scale + (slotTiles.length - 1) * minGap;
+      const startX = GAME_WIDTH / 2 - totalWidth / 2 + (TILE_W * scale) / 2;
 
       slotTiles.forEach((tile, i) => {
         const x = startX + i * gapX;
         const tileObj = this.makeTile(x, 0, tile, COLORS.slotHighlight, () => {
           this.round.unselect(tile.id);
         });
+        tileObj.setScale(scale);
         this.slotContainer.add(tileObj);
       });
     }

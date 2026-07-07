@@ -12,6 +12,7 @@ import { RELIC_SELL_VALUE, RELIC_SLOT_CAP, SCROLL_CAP } from '../engine/run';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import type { Rarity } from '../engine/relics/types';
 import { readSettings } from '../save/storage';
+import { merchantLine, preloadPortraits } from './story';
 
 /**
  * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
@@ -59,6 +60,7 @@ export class ShopScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image('bg-shop', './assets/art/shop-bg.png');
+    preloadPortraits(this);
   }
 
   create(data: {
@@ -112,6 +114,7 @@ export class ShopScene extends Phaser.Scene {
     this.addText(cx, y, `金钱 $${this.run.money} · 遗物 ${this.run.owned.length}/${RELIC_SLOT_CAP}`, { fontSize: '16px', color: '#d4af37' }, 0.5);
     this.buildButton(GAME_WIDTH - 92, y - 6, '牌库', 76, 28, () => this.showDeckOverlay());
     this.renderShopLog(16, y + 24);
+    this.renderMerchantCameo();
     y += 34;
 
     const offering = this.shop.offering;
@@ -137,7 +140,7 @@ export class ShopScene extends Phaser.Scene {
     }
     for (const relic of offering.relics) {
       this.buildRelicCard(16, y, relic);
-      y += 64;
+      y += 82;
     }
     if (offering.relics.length === 0) {
       this.addText(16, y, '(本店遗物已售罄)', { fontSize: '12px', color: '#6b5b7a' }, 0);
@@ -248,6 +251,21 @@ export class ShopScene extends Phaser.Scene {
     }, 0);
   }
 
+  private renderMerchantCameo(): void {
+    const line = merchantLine(this.run.money, this.run.owned.length);
+    const portrait = this.add.image(42, 62, line.portraitKey).setDisplaySize(48, 48).setAlpha(0.95);
+    const bubble = this.add.rectangle(134, 94, 172, 30, COLORS.bg, 0.62).setStrokeStyle(1, COLORS.parchment, 0.55);
+    const text = this.add
+      .text(60, 84, line.body, {
+        fontFamily: FONT_BODY,
+        fontSize: '10px',
+        color: '#c9b8d8',
+        wordWrap: { width: 148 },
+      })
+      .setOrigin(0, 0);
+    this.root.add([portrait, bubble, text]);
+  }
+
   private pushShopLog(message: string): void {
     this.shopLog = [message, ...this.shopLog].slice(0, 3);
   }
@@ -271,7 +289,7 @@ export class ShopScene extends Phaser.Scene {
     relic: { id: string; name: string; nameZh: string; desc: string; rarity: Rarity },
   ): void {
     const w = GAME_WIDTH - 32;
-    const h = 56;
+    const h = 74;
     const g = this.add.graphics();
     g.fillStyle(COLORS.witch, 0.25);
     g.lineStyle(2, COLORS.parchment, 1);
@@ -279,12 +297,17 @@ export class ShopScene extends Phaser.Scene {
     g.strokeRoundedRect(x, y, w, h, 8);
     this.root.add(g);
 
-    this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0);
+    this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, {
+      fontSize: '12px',
+      color: '#e8d5a3',
+      fontFamily: FONT_TITLE,
+      wordWrap: { width: w - 188 },
+    }, 0);
     this.addText(
       x + 10,
-      y + 26,
+      y + 30,
       `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
-      { fontSize: '11px', color: this.rarityColor(relic.rarity), wordWrap: { width: w - 106 } },
+      { fontSize: '11px', color: this.rarityColor(relic.rarity), wordWrap: { width: w - 188 } },
       0,
     );
 
@@ -292,13 +315,13 @@ export class ShopScene extends Phaser.Scene {
     const slotsFull = this.run.owned.length >= RELIC_SLOT_CAP;
     const canAfford = this.run.money >= price && !slotsFull;
     const locked = this.shop.offering.lockedRelicIds.includes(relic.id);
-    const lockBtn = this.buildButton(x + w - 160, y + h / 2 - 14, locked ? '解锁' : '锁定', 66, 28, () => {
+    const lockBtn = this.buildButton(x + w - 160, y + 12, locked ? '解锁' : '锁定', 66, 28, () => {
       this.shop.toggleRelicLock(relic.id);
       this.pushShopLog(`${locked ? '解锁' : '锁定'}遗物 ${relic.nameZh}`);
       this.refresh();
     });
     if (locked) this.highlightContainer(lockBtn);
-    const buyBtn = this.buildButton(x + w - 82, y + h / 2 - 14, slotsFull ? '槽满' : this.buyLabel('买', price), 70, 28, () => {
+    const buyBtn = this.buildButton(x + w - 82, y + 34, slotsFull ? '槽满' : this.buyLabel('买', price), 70, 28, () => {
       if (this.shop.buyRelic(relic.id)) {
         this.pushShopLog(`买入遗物 ${relic.nameZh} -$${price}`);
         this.refresh();
@@ -745,8 +768,10 @@ export class ShopScene extends Phaser.Scene {
         fontSize: '12px',
         color: '#e8d5a3',
         align: 'center',
+        wordWrap: { width: Math.max(24, w - 8) },
       })
       .setOrigin(0.5);
+    this.fitButtonText(text, w - 8, h - 8);
     const container = this.add.container(x + w / 2, y + h / 2, [bg, text]);
     bg.on('pointerdown', () => onClick());
     this.root.add(container);
@@ -773,5 +798,13 @@ export class ShopScene extends Phaser.Scene {
   private buyLabel(label: string, price: number): string {
     if (this.run.money >= price) return `${label} $${price}`;
     return `差 $${price - this.run.money}`;
+  }
+
+  private fitButtonText(text: Phaser.GameObjects.Text, maxWidth: number, maxHeight: number): void {
+    let size = Number.parseInt(String(text.style.fontSize ?? '12'), 10);
+    while ((text.width > maxWidth || text.height > maxHeight) && size > 9) {
+      size -= 1;
+      text.setFontSize(size);
+    }
   }
 }

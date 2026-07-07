@@ -42,6 +42,7 @@ import {
 import { getDict } from './dictHolder';
 import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { bossIntroLine, preloadPortraits, renderDialogueStrip } from './story';
 
 /** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
 const DEFAULT_RUN_SEED = 12345;
@@ -173,6 +174,7 @@ export class RunScene extends Phaser.Scene {
    */
   preload(): void {
     this.load.image('bg-study', './assets/art/menu-bg.png');
+    preloadPortraits(this);
   }
 
   create(data?: RunStartOptions): void {
@@ -461,22 +463,22 @@ export class RunScene extends Phaser.Scene {
     const children: Phaser.GameObjects.GameObject[] = [dim, title, moneyText];
     const upcomingBoss = this.run.upcomingBossRule;
     if (upcomingBoss) {
-      children.push(
-        this.add
-          .text(cx, cy - 114, `${upcomingBoss.nameZh} / ${upcomingBoss.name}\n${upcomingBoss.desc}\n${upcomingBoss.example}`, {
-            fontFamily: FONT_BODY,
-            fontSize: '12px',
-            color: '#e05a5a',
-            align: 'center',
-            wordWrap: { width: GAME_WIDTH - 48 },
-            lineSpacing: 3,
-          })
-          .setOrigin(0.5),
-      );
+      const strip = renderDialogueStrip(this, 18, cy - 136, GAME_WIDTH - 36, bossIntroLine(level.idx, upcomingBoss));
+      const rule = this.add
+        .text(cx, cy - 48, `${upcomingBoss.nameZh} / ${upcomingBoss.name}\n${upcomingBoss.example}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '11px',
+          color: '#e05a5a',
+          align: 'center',
+          wordWrap: { width: GAME_WIDTH - 48 },
+          lineSpacing: 2,
+        })
+        .setOrigin(0.5);
+      children.push(strip, rule);
     }
 
     this.run.blindOptions.forEach((option, i) => {
-      const y = (upcomingBoss ? cy - 16 : cy - 60) + i * 90;
+      const y = (upcomingBoss ? cy + 18 : cy - 60) + i * 90;
       const target = this.targetForBlind(option);
       const label = this.labelForBlind(option, target);
       const btn = this.makeBigButton(cx, y, label, () => {
@@ -487,7 +489,7 @@ export class RunScene extends Phaser.Scene {
       children.push(btn);
     });
 
-    const routeY = (upcomingBoss ? cy + 88 : cy + 44) + this.run.blindOptions.length * 90;
+    const routeY = (upcomingBoss ? cy + 100 : cy + 44) + this.run.blindOptions.length * 90;
     const routeBtn = this.makeBigButton(cx, routeY, '路线', () => {
       this.openRoute();
     });
