@@ -42,6 +42,7 @@ export class ShopScene extends Phaser.Scene {
   private pendingEnchant?: EnchantId;
   private deckOverlay?: Phaser.GameObjects.Container;
   private eventUsed = false;
+  private scrollOfferId = '';
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -71,6 +72,7 @@ export class ShopScene extends Phaser.Scene {
     // 派生 seed:与 RunScene.deriveShopSeed 同族写法,levelIndex 混合一个不同常量避免
     // 与 Shop 自己的 offering rng 撞种子(仅用于本商店实例内挑随机卷轴,不影响其它随机性)。
     this.scrollRng = makeRng((this.run.levelIndex + 1) * 0x85ebca6b);
+    this.scrollOfferId = this.rollScrollOfferId();
 
     // 进入商店 → shopEntered 事件推进引导(redraw 步骤会被直接带到 shop;
     // shop 步骤自身重复进店会保持 shop 并重新展示提示)。
@@ -420,17 +422,28 @@ export class ShopScene extends Phaser.Scene {
       return y + 24;
     }
 
+    const scroll = SCROLLS[this.scrollOfferId] ?? SCROLLS[Object.keys(SCROLLS)[0]];
+    this.addText(x, y, `${scroll.nameZh} · ${scroll.desc}`, {
+      fontSize: '11px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 48 },
+    }, 0);
+    y += 30;
+
     const canAfford = this.run.money >= SCROLL_SHOP_PRICE;
-    const btn = this.buildButton(x, y, `${this.buyLabel('买卷轴', SCROLL_SHOP_PRICE)}(随机)`, 176, 32, () => {
+    const btn = this.buildButton(x, y, this.buyLabel('买卷轴', SCROLL_SHOP_PRICE), 176, 32, () => {
       if (!this.run.spend(SCROLL_SHOP_PRICE)) return;
-      const ids = Object.keys(SCROLLS);
-      const id = this.scrollRng.pick(ids);
-      this.run.addScroll(id);
+      this.run.addScroll(this.scrollOfferId);
+      this.scrollOfferId = this.rollScrollOfferId();
       this.refresh();
     });
     if (!canAfford) this.dimContainer(btn);
 
     return y + 40;
+  }
+
+  private rollScrollOfferId(): string {
+    return this.scrollRng.pick(Object.keys(SCROLLS));
   }
 
   private buildEventRow(x: number, y: number): number {
