@@ -10,12 +10,14 @@ import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './consta
 type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'achievements';
 type RelicFilter = 'all' | 'common' | 'uncommon' | 'rare';
 type ScrollFilter = 'all' | 'target' | 'no-target';
+type RelicSort = 'name' | 'rarity';
 
 export class CollectionScene extends Phaser.Scene {
   private tab: CollectionTab = 'relics';
   private page = 0;
   private relicFilter: RelicFilter = 'all';
   private scrollFilter: ScrollFilter = 'all';
+  private relicSort: RelicSort = 'name';
   private root?: Phaser.GameObjects.Container;
   private onBack?: () => void;
 
@@ -57,12 +59,21 @@ export class CollectionScene extends Phaser.Scene {
     let listTop = 158;
     if (this.tab === 'relics' || this.tab === 'scrolls') {
       children.push(
-        this.makeButton(cx, 148, this.filterLabel(), () => {
+        this.makeButton(this.tab === 'relics' ? 112 : cx, 148, this.filterLabel(), () => {
           this.cycleFilter();
           this.page = 0;
           this.render();
         }, 150, 34),
       );
+      if (this.tab === 'relics') {
+        children.push(
+          this.makeButton(278, 148, this.sortLabel(), () => {
+            this.relicSort = this.relicSort === 'name' ? 'rarity' : 'name';
+            this.page = 0;
+            this.render();
+          }, 150, 34),
+        );
+      }
       listTop = 194;
     }
 
@@ -140,7 +151,14 @@ export class CollectionScene extends Phaser.Scene {
         };
       });
     }
-    return Object.values(RELICS).filter((relic) => this.relicFilter === 'all' || relic.rarity === this.relicFilter).map((relic) => ({
+    const rarityRank = { rare: 0, uncommon: 1, common: 2 };
+    return Object.values(RELICS).filter((relic) => this.relicFilter === 'all' || relic.rarity === this.relicFilter).sort((a, b) => {
+      if (this.relicSort === 'rarity') {
+        const rank = rarityRank[a.rarity] - rarityRank[b.rarity];
+        if (rank !== 0) return rank;
+      }
+      return a.nameZh.localeCompare(b.nameZh);
+    }).map((relic) => ({
       title: `${relic.nameZh} / ${relic.name}`,
       desc: `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
     }));
@@ -162,6 +180,10 @@ export class CollectionScene extends Phaser.Scene {
     if (this.relicFilter === 'uncommon') return '筛选 进阶';
     if (this.relicFilter === 'rare') return '筛选 稀有';
     return '筛选 全部遗物';
+  }
+
+  private sortLabel(): string {
+    return this.relicSort === 'rarity' ? '排序 稀有度' : '排序 名称';
   }
 
   private cycleFilter(): void {
