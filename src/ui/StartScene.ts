@@ -3,7 +3,7 @@ import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
 import { utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
 import { challengeResult, dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
-import { hasSave, readMeta, readSettings } from '../save/storage';
+import { hasSave, readMeta, readSave, readSettings } from '../save/storage';
 import { APP_BUILD_LABEL, APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
 
@@ -77,11 +77,12 @@ export class StartScene extends Phaser.Scene {
     );
 
     if (hasSave()) {
+      const saved = readSave();
       children.push(
         this.makeButton(70, 350, '图鉴', () => this.openCollection(), 96, 46),
         this.makeButton(195, 350, '统计', () => this.openStats(), 96, 46),
         this.makeButton(320, 350, '设置', () => this.openSettings(), 96, 46),
-        this.makeButton(cx, 410, '继续存档', () => this.startRun({}), 150, 46),
+        this.makeButton(cx, 410, this.saveButtonLabel(saved), () => this.startRun({}), 220, 52),
       );
     } else {
       children.push(
@@ -188,6 +189,28 @@ export class StartScene extends Phaser.Scene {
 
   private tomeLabel(tomeLevel: number): string {
     return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
+  }
+
+  private saveButtonLabel(save: ReturnType<typeof readSave>): string {
+    if (!save) return '继续存档';
+    return `继续 第${save.levelIndex + 1}关 · $${save.money}\n${this.statusLabel(save.status)} · ${this.tomeLabel(save.tomeLevel ?? 0)}`;
+  }
+
+  private statusLabel(status: string): string {
+    switch (status) {
+      case 'blind':
+        return '盲注';
+      case 'playing':
+        return '战斗';
+      case 'shop':
+        return '商店';
+      case 'won':
+        return '通关';
+      case 'lost':
+        return '落败';
+      default:
+        return status;
+    }
   }
 
   private makeButton(

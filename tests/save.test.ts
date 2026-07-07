@@ -101,10 +101,10 @@ function winRound(run: Run): void {
   }
 }
 
-function makeRunHarness(seed: number, masterTiles: Tile[] = makeWinningMasterTiles()) {
+function makeRunHarness(seed: number, masterTiles: Tile[] = makeWinningMasterTiles(), tomeLevel = 0) {
   const bus = makeEventBus();
   const dict = buildDict();
-  const run = new Run(seed, masterTiles, dict, bus);
+  const run = new Run(seed, masterTiles, dict, bus, false, tomeLevel);
   return { run, bus, dict };
 }
 
@@ -117,7 +117,7 @@ function pickTwoRelicIds(): [string, string] {
 
 describe('Run 往返序列化', () => {
   it('推进若干关 + 买遗物 + 加稀有字母牌后,serialize→deserialize 全字段一致', () => {
-    const { run, dict } = makeRunHarness(WINNING_SEED);
+    const { run, dict } = makeRunHarness(WINNING_SEED, makeWinningMasterTiles(), 2);
 
     // 推进 2 关(打赢 idx0,再打赢 idx1),期间买遗物、加牌、攒钱。
     run.chooseBlind('safe');
@@ -155,6 +155,7 @@ describe('Run 往返序列化', () => {
     expect(data.levelIndex).toBe(1);
     expect(data.status).toBe('shop');
     expect(data.money).toBe(run.money);
+    expect(data.tomeLevel).toBe(2);
     expect(data.ownedRelicIds.sort()).toEqual([relicIdA, relicIdB].sort());
     expect(data.scrolls).toEqual(['S15', 'S19']);
     expect(data.playedWordsThisRun.sort()).toEqual([...run.playedWordsThisRun].sort());
@@ -166,6 +167,7 @@ describe('Run 往返序列化', () => {
 
     expect(restored.levelIndex).toBe(run.levelIndex);
     expect(restored.money).toBe(run.money);
+    expect(restored.tomeLevel).toBe(run.tomeLevel);
     expect(restored.status).toBe(run.status);
     expect(restored.owned.map((r) => r.id).sort()).toEqual(run.owned.map((r) => r.id).sort());
     expect(restored.scrolls).toEqual(run.scrolls);
@@ -207,6 +209,15 @@ describe('Run 往返序列化', () => {
     const handOrig = run.round!.hand.map((t) => t.id);
     const handRestored = restored.round!.hand.map((t) => t.id);
     expect(handRestored).toEqual(handOrig);
+  });
+
+  it('deserialize 兼容旧 v1 存档缺 tomeLevel 字段', () => {
+    const { run, dict } = makeRunHarness(WINNING_SEED);
+    const data: SaveData = run.serialize();
+    delete data.tomeLevel;
+
+    const restored = Run.deserialize(data, dict, makeEventBus());
+    expect(restored.tomeLevel).toBe(0);
   });
 
   it('playing 中途 serialize→deserialize 降级为 blind(该关重打),levelIndex/money/owned 保留', () => {

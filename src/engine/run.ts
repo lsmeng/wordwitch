@@ -407,6 +407,7 @@ export class Run {
       levelIndex: this.levelIndexValue,
       status: this.statusValue,
       money: this.moneyValue,
+      tomeLevel: this.tomeLevelValue,
       ownedRelicIds: this.ownedValue.map((r) => r.id),
       scrolls: [...this.scrollsValue],
       playedWordsThisRun: [...this.playedWordsThisRunValue],
@@ -429,7 +430,7 @@ export class Run {
    * blind/shop/won/lost 这几种状态本身就是安全的恢复点,原样还原即可。
    */
   static deserialize(data: SaveData, dict: Dict, bus: EventBus): Run {
-    const run = new Run(data.seed, data.masterTiles, dict, bus, true);
+    const run = new Run(data.seed, data.masterTiles, dict, bus, true, data.tomeLevel ?? 0);
 
     run.levelIndexValue = data.levelIndex;
     run.moneyValue = data.money;

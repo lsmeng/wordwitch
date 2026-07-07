@@ -451,3 +451,10 @@
 - SettingsScene 显示 `v版本 · build 标签`。
 - StartScene 的反馈信息包含 build label,方便测试反馈定位构建。
 - 验证:572 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加继续存档详情 — 首页存档摘要
+
+- SaveData 兼容式新增 tomeLevel 字段;旧 v1 存档缺字段时恢复为 Tome I。
+- Run.serialize()/deserialize() 保留 Tome 难度,避免继续存档时丢难度。
+- StartScene 继续按钮显示第几关、金钱、状态、Tome。
+- 验证:573 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

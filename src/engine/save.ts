@@ -24,6 +24,7 @@ export interface SaveData {
   levelIndex: number;
   status: RunStatus; // 'blind' | 'playing' | 'shop' | 'won' | 'lost'
   money: number;
+  tomeLevel?: number; // 可选兼容旧 v1 存档;缺失按 Tome I(0)
   ownedRelicIds: string[]; // 用 id,读档时从 RELICS 还原为 Relic 对象
   scrolls?: string[]; // 卷轴库存 id;可选以兼容旧 v1 存档
   playedWordsThisRun: string[];
