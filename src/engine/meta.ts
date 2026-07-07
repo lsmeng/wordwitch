@@ -16,6 +16,7 @@ export interface MetaProgress {
   recentRuns?: RunHistoryEntry[]; // 兼容旧 v1 存档:缺失时按 [] 处理
   dailyResults?: Record<string, DailyResult>; // UTC 日期 key -> 当日最好结果;兼容旧 v1 存档
   challengeResults?: Record<string, ChallengeResult>; // fixed challenge id -> 最好结果;兼容旧 v1 存档
+  bossResults?: Record<string, BossResult>; // boss id -> 遇到/击败统计;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -43,6 +44,13 @@ export interface ChallengeResult {
   bestWordScore: number;
 }
 
+export interface BossResult {
+  bossId: string;
+  encounters: number;
+  defeats: number;
+  lastSeenAt: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -63,6 +71,7 @@ export function emptyMeta(): MetaProgress {
     recentRuns: [],
     dailyResults: {},
     challengeResults: {},
+    bossResults: {},
   };
 }
 
@@ -331,6 +340,32 @@ export function recordChallengeResult(
 
 export function challengeResult(meta: MetaProgress, challengeId: string): ChallengeResult | undefined {
   return meta.challengeResults?.[challengeId];
+}
+
+export function recordBossResult(
+  meta: MetaProgress,
+  bossId: string,
+  defeated: boolean,
+  seenAt = Date.now(),
+): MetaProgress {
+  const prev = meta.bossResults?.[bossId];
+  const next: BossResult = {
+    bossId,
+    encounters: (prev?.encounters ?? 0) + 1,
+    defeats: (prev?.defeats ?? 0) + (defeated ? 1 : 0),
+    lastSeenAt: Math.max(prev?.lastSeenAt ?? 0, seenAt),
+  };
+  return {
+    ...meta,
+    bossResults: {
+      ...(meta.bossResults ?? {}),
+      [bossId]: next,
+    },
+  };
+}
+
+export function bossResult(meta: MetaProgress, bossId: string): BossResult | undefined {
+  return meta.bossResults?.[bossId];
 }
 
 export function dailyWinCount(meta: MetaProgress): number {

@@ -240,6 +240,14 @@
 - 新增测试覆盖 Boss 例子非空、预览不消耗 RNG、预览与实际 Boss 一致。
 - 验证:575 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加图鉴进度 — Boss 遭遇/击败
+
+- MetaProgress 增加兼容式 bossResults,记录每条 Boss 的 encounters/defeats/lastSeenAt。
+- RunScene 在进入 Boss 战时记遭遇,过关时记击败,整局结算时写入 meta。
+- CollectionScene 的 Boss 图鉴页展示「遇到 / 击败」进度。
+- 新增 meta 测试覆盖旧存档缺 bossResults 的兼容路径。
+- 验证:576 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

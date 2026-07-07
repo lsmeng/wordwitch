@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
-import { ACHIEVEMENTS, careerVocabCount, emptyMeta } from '../engine/meta';
+import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { wordInsight, wordRarity } from '../engine/lexicon';
@@ -157,9 +157,10 @@ export class CollectionScene extends Phaser.Scene {
       }));
     }
     if (this.tab === 'bosses') {
+      const meta = readMeta() ?? emptyMeta();
       return BOSS_RULES.map((boss) => ({
         title: `${boss.id} ${boss.nameZh} / ${boss.name}`,
-        desc: boss.desc,
+        desc: `${this.bossProgressLabel(meta, boss.id)} · ${boss.desc}`,
       }));
     }
     if (this.tab === 'words') {
@@ -261,6 +262,11 @@ export class CollectionScene extends Phaser.Scene {
 
   private wordRarityLabel(word: string): string {
     return this.rarityLabel(wordRarity(word));
+  }
+
+  private bossProgressLabel(meta: ReturnType<typeof emptyMeta>, bossId: string): string {
+    const progress = bossResult(meta, bossId);
+    return `遇到 ${progress?.encounters ?? 0} · 击败 ${progress?.defeats ?? 0}`;
   }
 
   private achievementCountLabel(): string {

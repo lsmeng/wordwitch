@@ -14,6 +14,8 @@ import {
   challengeResult,
   recordChallengeResult,
   recordDailyResult,
+  recordBossResult,
+  bossResult,
   dailyWinCount,
   fixedChallengeWinCount,
   unlockedAchievements,
@@ -52,6 +54,7 @@ describe('emptyMeta', () => {
     expect(meta.recentRuns).toEqual([]);
     expect(meta.dailyResults).toEqual({});
     expect(meta.challengeResults).toEqual({});
+    expect(meta.bossResults).toEqual({});
   });
 });
 
@@ -263,6 +266,24 @@ describe('daily results', () => {
     const oldMeta: MetaProgress = { ...emptyMeta(), dailyResults: undefined };
     const next = recordDailyResult(oldMeta, '2026-07-07', false, 7);
     expect(dailyResult(next, '2026-07-07')?.attempts).toBe(1);
+  });
+});
+
+describe('boss results', () => {
+  it('records encounters and defeats while tolerating old meta without bossResults', () => {
+    let meta: MetaProgress = { ...emptyMeta(), bossResults: undefined };
+    meta = recordBossResult(meta, 'B1', false, 10);
+    meta = recordBossResult(meta, 'B1', true, 20);
+    meta = recordBossResult(meta, 'B2', true, 15);
+
+    expect(bossResult(meta, 'B1')).toEqual({
+      bossId: 'B1',
+      encounters: 2,
+      defeats: 1,
+      lastSeenAt: 20,
+    });
+    expect(bossResult(meta, 'B2')?.defeats).toBe(1);
+    expect(bossResult(meta, 'B9')).toBeUndefined();
   });
 });
 

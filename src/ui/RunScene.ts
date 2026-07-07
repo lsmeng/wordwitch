@@ -12,11 +12,13 @@ import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
 import {
   emptyMeta,
+  recordBossResult,
   recordChallengeResult,
   recordDailyResult,
   recordRun,
   tomeTargetMult,
   unlockedAchievements,
+  type MetaProgress,
 } from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
@@ -108,9 +110,11 @@ export class RunScene extends Phaser.Scene {
    * 本局累积的打出词/单词得分(T19 收尾,docs/phase6-ui.md T-UIA §2):onScore 事件里
    * 逐词 push,onRunEnd 时一并交给 recordRun 写入跨局 meta(生涯词汇/最高分/最长词/
    * 局数/通关 Tome)。只在本场景累积,不反向持有 Run 内部状态。
-   */
+  */
   private wordsPlayed: string[] = [];
   private wordScores: number[] = [];
+  private bossIdsEncountered: string[] = [];
+  private bossIdsDefeated: string[] = [];
   private lastRunWordSummary = '本局还没有词汇记录。';
   private newlyUnlockedAchievementTitles: string[] = [];
 
@@ -165,6 +169,8 @@ export class RunScene extends Phaser.Scene {
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
+    this.bossIdsEncountered = [];
+    this.bossIdsDefeated = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
     this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
@@ -217,6 +223,7 @@ export class RunScene extends Phaser.Scene {
       // 因此直接用 payload.won 判断:won → 进商店(下一帧 Run 已经是 'shop');
       // 落败则什么都不做——'lost' 情形由 onRunEnd 事件(Run 内部随后同步 emit)负责显示覆盖层。
       if (payload.won) {
+        if (this.run.currentBoss) this.bossIdsDefeated.push(this.run.currentBoss.id);
         this.launchShop();
       }
     });
@@ -264,10 +271,25 @@ export class RunScene extends Phaser.Scene {
       const bestScore = this.wordScores.reduce((best, score) => Math.max(best, score), 0);
       next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
     }
+    next = this.recordBossProgress(next);
     this.newlyUnlockedAchievementTitles = unlockedAchievements(next)
       .filter((achievement) => !beforeAchievementIds.has(achievement.id))
       .map((achievement) => achievement.title);
     writeMeta(next);
+  }
+
+  private recordBossProgress(meta: MetaProgress): MetaProgress {
+    let next = meta;
+    const defeatsLeft = new Map<string, number>();
+    for (const id of this.bossIdsDefeated) {
+      defeatsLeft.set(id, (defeatsLeft.get(id) ?? 0) + 1);
+    }
+    for (const id of this.bossIdsEncountered) {
+      const defeated = (defeatsLeft.get(id) ?? 0) > 0;
+      if (defeated) defeatsLeft.set(id, (defeatsLeft.get(id) ?? 0) - 1);
+      next = recordBossResult(next, id, defeated);
+    }
+    return next;
   }
 
   private persistRunSave(): void {
@@ -392,6 +414,7 @@ export class RunScene extends Phaser.Scene {
   /** chooseBlind 是同步状态转移;点击后立即检查 run.status 决定切场景还是重新显示(skip)。 */
   private afterBlindChoice(): void {
     if (this.run.status === 'playing') {
+      if (this.run.currentBoss) this.bossIdsEncountered.push(this.run.currentBoss.id);
       this.clearBlindOverlay();
       this.launchHand();
     } else if (this.run.status === 'blind') {
