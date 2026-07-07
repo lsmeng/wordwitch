@@ -263,13 +263,16 @@ export class StartScene extends Phaser.Scene {
         color: '#e8d5a3',
       })
       .setOrigin(0.5);
-    const body = this.add.text(cx - 150, cy - 54, '开始新局会覆盖当前普通存档。继续存档按钮仍可返回旧进度。', {
+    const body = this.add
+      .text(cx, cy - 54, '开始新局会覆盖当前普通存档。\n确认前仍可取消。', {
       fontFamily: FONT_BODY,
       fontSize: '14px',
       color: '#c9b8d8',
-      wordWrap: { width: 300 },
+      align: 'center',
+      wordWrap: { width: 284 },
       lineSpacing: 5,
-    });
+    })
+      .setOrigin(0.5, 0);
     const confirm = this.makeButton(cx - 82, cy + 82, '开始', () => {
       this.scene.start('Run', options);
     }, 130, 46);
