@@ -232,6 +232,14 @@
 - 弹层按最近优先分页展示词、长度、稀有度与释义/提示,直接复用 Run.playedWordsThisRun。
 - 验证:574 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加 Boss 预告 — 规则例子
+
+- BossRule 增加 example 字段,每条 Boss 规则都有面向玩家的中文例子。
+- Run 增加 upcomingBossRule 只读预览,用 RNG 状态副本计算,不会消耗实际 Boss 抽取。
+- RunScene 在 Boss 盲注页显示即将遭遇的 Boss 名称、规则说明和例子。
+- 新增测试覆盖 Boss 例子非空、预览不消耗 RNG、预览与实际 Boss 一致。
+- 验证:575 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

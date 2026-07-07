@@ -271,4 +271,20 @@ describe('Run 集成 boss', () => {
     runB.chooseBlind('safe');
     expect(runB.currentBoss!.id).toBe(bossIdA);
   });
+
+  it('Boss 预告有例子,且不消耗实际抽取 RNG', () => {
+    for (const boss of BOSS_RULES) {
+      expect(boss.example.length).toBeGreaterThan(0);
+    }
+
+    const { run } = makeRunHarness(42);
+    run.chooseBlind('skip');
+    run.chooseBlind('skip');
+    const preview = run.upcomingBossRule;
+    expect(preview).not.toBeNull();
+    expect(run.upcomingBossRule?.id).toBe(preview!.id);
+
+    run.chooseBlind('safe');
+    expect(run.currentBoss?.id).toBe(preview!.id);
+  });
 });

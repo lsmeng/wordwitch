@@ -347,9 +347,24 @@ export class RunScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const children: Phaser.GameObjects.GameObject[] = [dim, title, moneyText];
+    const upcomingBoss = this.run.upcomingBossRule;
+    if (upcomingBoss) {
+      children.push(
+        this.add
+          .text(cx, cy - 114, `${upcomingBoss.nameZh} / ${upcomingBoss.name}\n${upcomingBoss.desc}\n${upcomingBoss.example}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            color: '#e05a5a',
+            align: 'center',
+            wordWrap: { width: GAME_WIDTH - 48 },
+            lineSpacing: 3,
+          })
+          .setOrigin(0.5),
+      );
+    }
 
     this.run.blindOptions.forEach((option, i) => {
-      const y = cy - 60 + i * 90;
+      const y = (upcomingBoss ? cy - 16 : cy - 60) + i * 90;
       const target = this.targetForBlind(option);
       const label = this.labelForBlind(option, target);
       const btn = this.makeBigButton(cx, y, label, () => {
@@ -360,7 +375,7 @@ export class RunScene extends Phaser.Scene {
       children.push(btn);
     });
 
-    const routeY = cy + 44 + this.run.blindOptions.length * 90;
+    const routeY = (upcomingBoss ? cy + 88 : cy + 44) + this.run.blindOptions.length * 90;
     const routeBtn = this.makeBigButton(cx, routeY, '路线', () => {
       this.openRoute();
     });

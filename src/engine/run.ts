@@ -194,6 +194,15 @@ export class Run {
     return this.currentBossValue;
   }
 
+  get upcomingBossRule(): BossRule | null {
+    const level = this.levels[this.levelIndexValue];
+    if (level.kind !== 'boss' && level.kind !== 'final') return null;
+    const candidates = BOSS_RULES.length > 1 && this.lastBossRuleId
+      ? BOSS_RULES.filter((b) => b.id !== this.lastBossRuleId)
+      : BOSS_RULES;
+    return makeRngFromState(this.rng.state()).pick(candidates);
+  }
+
   /** 当前持有的卷轴 id 列表(容量上限 SCROLL_CAP)。 */
   get scrolls(): readonly string[] {
     return this.scrollsValue;

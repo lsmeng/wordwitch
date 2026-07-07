@@ -21,6 +21,7 @@ export interface BossRule {
   name: string; // 英文
   nameZh: string; // 中文
   desc: string; // 一行英文规则说明
+  example: string; // 面向玩家的中文例子
   /** 关卡开始前改配置(手牌上限、换牌次数等)。默认不改。 */
   modifyConfig?(cfg: RoundConfig): RoundConfig;
   /** 词典判定通过后再加一道额外合法性约束;返回 false 则该词禁止打出。 */
@@ -44,6 +45,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Vowel Void',
     nameZh: '元音虚无',
     desc: 'All vowel tiles (AEIOU) score 0 base points.',
+    example: '例:ACE 可以打出,但 A/E 的基础分变为 0。',
     tileScore(tile: Tile): number | null {
       return VOWELS.has(tile.letter.toUpperCase()) ? 0 : null;
     },
@@ -53,6 +55,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Cramped Grip',
     nameZh: '局促之握',
     desc: 'Hand size is reduced by 3 (minimum 5).',
+    example: '例:通常 10 张手牌,本关只抽 7 张。',
     modifyConfig(cfg: RoundConfig): RoundConfig {
       return { ...cfg, handSize: Math.max(MIN_HAND_SIZE, cfg.handSize - 3) };
     },
@@ -62,6 +65,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Silence Ward',
     nameZh: '缄默结界',
     desc: 'Words containing the letter S cannot be played.',
+    example: '例:STONE 会被禁止,TONE 可以。',
     extraLegal(word: string): boolean {
       return countChar(word, 'S') === 0;
     },
@@ -71,6 +75,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Long Decree',
     nameZh: '长词敕令',
     desc: 'Words must be at least 5 letters long.',
+    example: '例:CAT 太短,TRAIN 可以。',
     extraLegal(word: string): boolean {
       return word.length >= 5;
     },
@@ -80,6 +85,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Purity Seal',
     nameZh: '洁净封印',
     desc: 'Words cannot contain repeated letters.',
+    example: '例:LETTER 有重复字母,ALERT 可以。',
     extraLegal(word: string): boolean {
       return uniqueLetterCount(word) === word.length;
     },
@@ -89,6 +95,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Frozen Hand',
     nameZh: '冻结之手',
     desc: 'Redraws are reduced by 2 (minimum 0).',
+    example: '例:通常 3 次换牌,本关只剩 1 次。',
     modifyConfig(cfg: RoundConfig): RoundConfig {
       return { ...cfg, maxRedraws: Math.max(MIN_MAX_REDRAWS, cfg.maxRedraws - 2) };
     },
@@ -98,6 +105,7 @@ export const BOSS_RULES: BossRule[] = [
     name: 'Short Fuse',
     nameZh: '短引线',
     desc: 'Only 3 plays are available this round.',
+    example: '例:通常 4 次出词,本关只有 3 次。',
     modifyConfig(cfg: RoundConfig): RoundConfig {
       return { ...cfg, maxPlays: Math.min(cfg.maxPlays, SHORT_FUSE_MAX_PLAYS) };
     },
