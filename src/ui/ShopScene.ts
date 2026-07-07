@@ -43,6 +43,7 @@ export class ShopScene extends Phaser.Scene {
   private deckOverlay?: Phaser.GameObjects.Container;
   private eventUsed = false;
   private scrollOfferId = '';
+  private shopLog: string[] = [];
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -68,6 +69,7 @@ export class ShopScene extends Phaser.Scene {
     this.shop = data.shop;
     this.pendingEnchant = undefined;
     this.eventUsed = false;
+    this.shopLog = [];
     this.onTutorialChange = data.onTutorialChange;
     // 派生 seed:与 RunScene.deriveShopSeed 同族写法,levelIndex 混合一个不同常量避免
     // 与 Shop 自己的 offering rng 撞种子(仅用于本商店实例内挑随机卷轴,不影响其它随机性)。
@@ -104,6 +106,7 @@ export class ShopScene extends Phaser.Scene {
     y += 34;
     this.addText(cx, y, `金钱 $${this.run.money} · 遗物 ${this.run.owned.length}/${RELIC_SLOT_CAP}`, { fontSize: '16px', color: '#d4af37' }, 0.5);
     this.buildButton(GAME_WIDTH - 92, y - 6, '牌库', 76, 28, () => this.showDeckOverlay());
+    this.renderShopLog(16, y + 24);
     y += 34;
 
     const offering = this.shop.offering;
@@ -160,8 +163,11 @@ export class ShopScene extends Phaser.Scene {
 
     // 刷新按钮
     const rerollBtn = this.buildButton(16, y, this.buyLabel('刷新', offering.rerollCost), 140, 36, () => {
-      this.shop.reroll();
-      this.refresh();
+      const cost = offering.rerollCost;
+      if (this.shop.reroll()) {
+        this.pushShopLog(`刷新商品 -$${cost}`);
+        this.refresh();
+      }
     });
     if (this.run.money < offering.rerollCost) this.dimContainer(rerollBtn);
 
@@ -220,6 +226,19 @@ export class ShopScene extends Phaser.Scene {
     }
   }
 
+  private renderShopLog(x: number, y: number): void {
+    const line = this.shopLog.length > 0 ? this.shopLog.join(' / ') : '最近操作:暂无';
+    this.addText(x, y, `最近操作:${line.replace(/^最近操作:/, '')}`, {
+      fontSize: '11px',
+      color: '#9b7fb0',
+      wordWrap: { width: GAME_WIDTH - 32 },
+    }, 0);
+  }
+
+  private pushShopLog(message: string): void {
+    this.shopLog = [message, ...this.shopLog].slice(0, 3);
+  }
+
   private dismissTutorial(): void {
     if (!this.tutorial) return;
     const next = advanceTutorial(this.tutorial, 'dismiss');
@@ -267,6 +286,7 @@ export class ShopScene extends Phaser.Scene {
     if (locked) this.highlightContainer(lockBtn);
     const buyBtn = this.buildButton(x + w - 82, y + h / 2 - 14, slotsFull ? '槽满' : this.buyLabel('买', price), 70, 28, () => {
       if (this.shop.buyRelic(relic.id)) {
+        this.pushShopLog(`买入遗物 ${relic.nameZh} -$${price}`);
         this.refresh();
       }
     });
@@ -350,6 +370,7 @@ export class ShopScene extends Phaser.Scene {
       const tileY = ty + row * (tileW + gap);
       this.buildButton(cx, tileY, tile.letter, tileW, tileW, () => {
         if (this.shop.buyEnchant(enchantId, tile)) {
+          this.pushShopLog(`附魔 ${tile.letter} ${this.enchantLabel(enchantId)} -$${this.priceWithTome(ENCHANT_PRICE)}`);
           this.pendingEnchant = undefined;
           this.refresh();
         }
@@ -371,6 +392,7 @@ export class ShopScene extends Phaser.Scene {
       const w = 60;
       const btn = this.buildButton(cx, y, this.buyLabel(letter, RARE_LETTER_PRICE), w, 32, () => {
         if (this.shop.buyRareLetter(letter)) {
+          this.pushShopLog(`买入稀有字母 ${letter} -$${RARE_LETTER_PRICE}`);
           this.refresh();
         }
       });
@@ -401,7 +423,10 @@ export class ShopScene extends Phaser.Scene {
       }
       const yy = y + row * 38;
       this.buildButton(cx, yy, `卖 ${relic.nameZh}`, btnW, 32, () => {
-        if (this.run.sellRelic(relic.id)) this.refresh();
+        if (this.run.sellRelic(relic.id)) {
+          this.pushShopLog(`卖出遗物 ${relic.nameZh} +$${RELIC_SELL_VALUE}`);
+          this.refresh();
+        }
       });
       cx += btnW + gap;
     }
@@ -434,6 +459,7 @@ export class ShopScene extends Phaser.Scene {
     const btn = this.buildButton(x, y, this.buyLabel('买卷轴', SCROLL_SHOP_PRICE), 176, 32, () => {
       if (!this.run.spend(SCROLL_SHOP_PRICE)) return;
       this.run.addScroll(this.scrollOfferId);
+      this.pushShopLog(`买入卷轴 ${scroll.nameZh} -$${SCROLL_SHOP_PRICE}`);
       this.scrollOfferId = this.rollScrollOfferId();
       this.refresh();
     });

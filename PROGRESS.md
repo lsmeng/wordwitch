@@ -272,6 +272,13 @@
 - 新增 meta 测试覆盖旧存档缺 rareLetterResults 的兼容路径。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加商店反馈 — 最近操作日志
+
+- ShopScene 顶部增加「最近操作」行,保留本店最近 3 条操作。
+- 买入遗物、买入卷轴、买入稀有字母、附魔、卖出遗物、刷新商品都会记录金额与对象。
+- 日志随 refresh 保留在当前商店实例内,不改存档。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
