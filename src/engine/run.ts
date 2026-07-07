@@ -178,6 +178,10 @@ export class Run {
     return this.ownedValue;
   }
 
+  get deckTiles(): readonly Tile[] {
+    return this.masterTiles;
+  }
+
   get playedWordsThisRun(): Set<string> {
     return this.playedWordsThisRunValue;
   }

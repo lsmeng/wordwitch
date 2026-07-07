@@ -255,3 +255,9 @@
 - RunScene 普通入口会 readSave()/Run.deserialize() 续档;显式 `?daily`、`?challenge`、`?demo`、`?character` 时开新局,避免破坏复现。
 - onBlind/onShopEnter 写入 run.serialize(),onRunEnd 清除存档;storage 异常静默降级,不阻塞游戏。
 - docs/save.md 同步记录实际 UI 接线策略。
+
+## 追加商店决策 — 牌库查看器
+
+- Run 增加 deckTiles 只读快照,供 UI 查看跨关主牌库。
+- ShopScene 标题区新增「牌库」按钮,打开模态展示总牌数、遗物/卷轴数量、附魔计数、A-Z 字母分布。
+- 验证:560 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

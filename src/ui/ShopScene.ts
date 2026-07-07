@@ -9,7 +9,7 @@ import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
 import { makeRng } from '../engine/rng';
 import { SCROLL_CAP } from '../engine/run';
-import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
  * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
@@ -39,6 +39,7 @@ export class ShopScene extends Phaser.Scene {
 
   private root!: Phaser.GameObjects.Container;
   private pendingEnchant?: EnchantId;
+  private deckOverlay?: Phaser.GameObjects.Container;
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -75,6 +76,7 @@ export class ShopScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pendingEnchant = undefined;
       this.tutorialOverlay = undefined;
+      this.deckOverlay = undefined;
     });
   }
 
@@ -91,6 +93,7 @@ export class ShopScene extends Phaser.Scene {
     this.addText(cx, y, '商店', { fontSize: '24px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0.5);
     y += 34;
     this.addText(cx, y, `金钱 $${this.run.money}`, { fontSize: '16px', color: '#d4af37' }, 0.5);
+    this.buildButton(GAME_WIDTH - 92, y - 6, '牌库', 76, 28, () => this.showDeckOverlay());
     y += 34;
 
     const offering = this.shop.offering;
@@ -339,6 +342,88 @@ export class ShopScene extends Phaser.Scene {
     if (!canAfford) this.dimContainer(btn);
 
     return y + 40;
+  }
+
+  // ---------------------------------------------------------------------
+  // 牌库查看器:商店内模态,帮助玩家决定买附魔/稀有字母/遗物。
+  // ---------------------------------------------------------------------
+
+  private showDeckOverlay(): void {
+    this.deckOverlay?.destroy(true);
+
+    const cx = GAME_WIDTH / 2;
+    const cy = 420;
+    const w = GAME_WIDTH - 32;
+    const h = 560;
+    const tiles = this.run.deckTiles;
+    const letterCounts = this.countLetters(tiles);
+    const enchantCounts = this.countEnchants(tiles);
+
+    const bg = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.88).setInteractive();
+    const panel = this.add.rectangle(cx, cy, w, h, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - h / 2 + 18, `牌库 ${tiles.length} 张`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '20px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5, 0);
+
+    const lines = [
+      `遗物 ${this.run.owned.length} · 卷轴 ${this.run.scrolls.length}/${SCROLL_CAP}`,
+      `附魔 铜 ${enchantCounts.copper} · 银 ${enchantCounts.silver} · 金 ${enchantCounts.gold} · 双倍 ${enchantCounts.doubler} · 百搭 ${enchantCounts.wild}`,
+      '',
+      this.formatLetterCounts(letterCounts),
+    ];
+
+    const body = this.add.text(cx - w / 2 + 18, cy - h / 2 + 62, lines.join('\n'), {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      color: '#c9b8d8',
+      lineSpacing: 8,
+      wordWrap: { width: w - 36 },
+    });
+
+    const close = this.buildButton(cx - 60, cy + h / 2 - 48, '关闭', 120, 34, () => {
+      this.deckOverlay?.destroy(true);
+      this.deckOverlay = undefined;
+    }, true);
+    this.root.remove(close);
+
+    this.deckOverlay = this.add.container(0, 0, [bg, panel, title, body, close]);
+    this.deckOverlay.setDepth(1000);
+  }
+
+  private countLetters(tiles: readonly Tile[]): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const tile of tiles) {
+      counts.set(tile.letter, (counts.get(tile.letter) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  private countEnchants(tiles: readonly Tile[]): Record<EnchantId, number> {
+    const counts: Record<EnchantId, number> = { copper: 0, silver: 0, gold: 0, doubler: 0, wild: 0 };
+    for (const tile of tiles) {
+      for (const enchant of tile.enchants) {
+        if (enchant in counts) counts[enchant as EnchantId] += 1;
+      }
+    }
+    return counts;
+  }
+
+  private formatLetterCounts(counts: Map<string, number>): string {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const groups: string[] = [];
+    for (let i = 0; i < letters.length; i += 7) {
+      groups.push(
+        letters
+          .slice(i, i + 7)
+          .map((letter) => `${letter}:${counts.get(letter) ?? 0}`)
+          .join('  '),
+      );
+    }
+    return groups.join('\n');
   }
 
   // ---------------------------------------------------------------------
