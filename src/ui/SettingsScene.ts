@@ -94,6 +94,16 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    this.add
+      .text(cx, y + 40, 'BGM: Erik Satie, Gymnopedie No.1 · Musopen/Public Domain', {
+        fontFamily: FONT_BODY,
+        fontSize: '10px',
+        color: '#9b7fb0',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 64 },
+      })
+      .setOrigin(0.5);
+
     this.buildButton(cx - 84, y + 62, '清存档', () => this.confirmClear('save'), 150, 42);
     this.buildButton(cx + 84, y + 62, '清统计', () => this.confirmClear('meta'), 150, 42);
     this.buildButton(cx - 84, y + 112, '导出数据', () => {

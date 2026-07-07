@@ -459,6 +459,12 @@
 - HandScene 既有低刺激逻辑继续跳过分数弹跳、粒子和震屏。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加署名入口 — BGM 来源
+
+- SettingsScene 显示 BGM 曲目署名:Satie Gymnopedie No.1,Musopen/Public Domain。
+- docs/credits.md 已保留完整来源和授权记录。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
