@@ -10,6 +10,7 @@ import { SCROLLS } from '../engine/scroll';
 import { makeRng } from '../engine/rng';
 import { RELIC_SELL_VALUE, RELIC_SLOT_CAP, SCROLL_CAP } from '../engine/run';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import type { Rarity } from '../engine/relics/types';
 
 /**
  * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
@@ -108,7 +109,14 @@ export class ShopScene extends Phaser.Scene {
     const enchantPrice = this.priceWithTome(ENCHANT_PRICE);
 
     // 遗物区
-    this.addText(16, y, `遗物($${relicPrice})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    const relicSlotsFull = this.run.owned.length >= RELIC_SLOT_CAP;
+    this.addText(
+      16,
+      y,
+      relicSlotsFull ? `遗物($${relicPrice}) · 槽位已满,可先卖出` : `遗物($${relicPrice})`,
+      { fontSize: '14px', color: relicSlotsFull ? '#e05a5a' : '#9b7fb0' },
+      0,
+    );
     y += 22;
     for (const relic of offering.relics) {
       this.buildRelicCard(16, y, relic);
@@ -223,7 +231,11 @@ export class ShopScene extends Phaser.Scene {
   // 若购买失败——钱不够——保留原样不刷新提示,按钮仍可再点直到钱够或本身消失)。
   // ---------------------------------------------------------------------
 
-  private buildRelicCard(x: number, y: number, relic: { id: string; name: string; nameZh: string; desc: string }): void {
+  private buildRelicCard(
+    x: number,
+    y: number,
+    relic: { id: string; name: string; nameZh: string; desc: string; rarity: Rarity },
+  ): void {
     const w = GAME_WIDTH - 32;
     const h = 56;
     const g = this.add.graphics();
@@ -234,17 +246,24 @@ export class ShopScene extends Phaser.Scene {
     this.root.add(g);
 
     this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0);
-    this.addText(x + 10, y + 28, relic.desc, { fontSize: '11px', color: '#c9b8d8', wordWrap: { width: w - 100 } }, 0);
+    this.addText(
+      x + 10,
+      y + 26,
+      `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
+      { fontSize: '11px', color: this.rarityColor(relic.rarity), wordWrap: { width: w - 106 } },
+      0,
+    );
 
     const price = this.priceWithTome(RELIC_PRICE);
-    const canAfford = this.run.money >= price && this.run.owned.length < RELIC_SLOT_CAP;
+    const slotsFull = this.run.owned.length >= RELIC_SLOT_CAP;
+    const canAfford = this.run.money >= price && !slotsFull;
     const locked = this.shop.offering.lockedRelicIds.includes(relic.id);
     const lockBtn = this.buildButton(x + w - 160, y + h / 2 - 14, locked ? '解锁' : '锁定', 66, 28, () => {
       this.shop.toggleRelicLock(relic.id);
       this.refresh();
     });
     if (locked) this.highlightContainer(lockBtn);
-    const buyBtn = this.buildButton(x + w - 82, y + h / 2 - 14, this.buyLabel('买', price), 70, 28, () => {
+    const buyBtn = this.buildButton(x + w - 82, y + h / 2 - 14, slotsFull ? '槽满' : this.buyLabel('买', price), 70, 28, () => {
       if (this.shop.buyRelic(relic.id)) {
         this.refresh();
       }
@@ -289,6 +308,18 @@ export class ShopScene extends Phaser.Scene {
       default:
         return id;
     }
+  }
+
+  private rarityLabel(rarity: Rarity): string {
+    if (rarity === 'rare') return '稀有';
+    if (rarity === 'uncommon') return '进阶';
+    return '常见';
+  }
+
+  private rarityColor(rarity: Rarity): string {
+    if (rarity === 'rare') return '#d4af37';
+    if (rarity === 'uncommon') return '#c9b8d8';
+    return '#9b7fb0';
   }
 
   /** 简化:列出当前手牌(run.round.hand),点击其中一张即对其施加所选附魔并扣钱。 */
