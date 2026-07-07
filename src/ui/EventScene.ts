@@ -73,13 +73,22 @@ export class EventScene extends Phaser.Scene {
   }
 
   private buildChoiceButton(x: number, y: number, choice: EventChoiceSpec): void {
-    const label = choice.cost ? `${choice.label}\n${choice.effect} / ${choice.cost}` : `${choice.label}\n${choice.effect}`;
+    const canTake = this.canTakeChoice(choice.id);
+    const cost = choice.cost ? ` / ${choice.cost}` : '';
+    const afford = canTake ? '' : ' / 金钱不足';
+    const label = `${choice.label}\n${choice.effect}${cost}${afford}`;
     this.buildButton(x, y, label, () => {
       if (this.choiceTaken) return;
       this.choiceTaken = true;
       const result = this.applyChoice(choice.id);
       this.statusText?.setText(result);
-    });
+    }, !canTake);
+  }
+
+  private canTakeChoice(id: string): boolean {
+    if (id === 'sort-carefully') return this.run.money >= 2;
+    if (id === 'buy-curse') return this.run.money >= 3;
+    return true;
   }
 
   private applyChoice(id: string): string {
@@ -142,22 +151,24 @@ export class EventScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
   }
 
-  private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
+  private buildButton(x: number, y: number, label: string, onClick: () => void, disabled = false): Phaser.GameObjects.Container {
     const bg = this.add
-      .rectangle(0, 0, 292, 58, COLORS.witch, 0.85)
-      .setStrokeStyle(2, COLORS.parchment)
-      .setInteractive({ useHandCursor: true });
+      .rectangle(0, 0, 292, 58, disabled ? COLORS.illegalGray : COLORS.witch, disabled ? 0.45 : 0.85)
+      .setStrokeStyle(2, disabled ? COLORS.illegalGray : COLORS.parchment);
     const text = this.add
       .text(0, 0, label, {
         fontFamily: FONT_TITLE,
         fontSize: '13px',
-        color: '#e8d5a3',
+        color: disabled ? '#9b7fb0' : '#e8d5a3',
         align: 'center',
         wordWrap: { width: 270 },
       })
       .setOrigin(0.5);
     const container = this.add.container(x, y, [bg, text]);
-    bg.on('pointerdown', () => onClick());
+    if (!disabled) {
+      bg.setInteractive({ useHandCursor: true });
+      bg.on('pointerdown', () => onClick());
+    }
     return container;
   }
 }
