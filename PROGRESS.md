@@ -179,3 +179,9 @@
 - 盲注页显示当前是「固定种子」还是「每日挑战 YYYY-MM-DD」;设置页复制反馈信息也包含 challenge 与 seed。
 - 新增 tests/challenge.test.ts 覆盖日期 key、同日 seed 稳定、隔日不同、URL 参数检测。
 - 验证:516 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加体验改进 — 分享复现信息
+
+- StatsScene 打开分享图时追加当前 challenge label 与 seed,每日挑战/固定种子局都能通过分享图复现。
+- share.ts 的 buildShareLines 支持附加上下文行;新增 tests/share.test.ts 覆盖上下文拼接与文件名格式。
+- 验证:518 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

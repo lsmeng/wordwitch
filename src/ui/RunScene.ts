@@ -434,6 +434,7 @@ export class RunScene extends Phaser.Scene {
     const meta = readMeta() ?? emptyMeta();
     this.scene.launch('Stats', {
       meta,
+      contextLines: [this.challengeLabel, `Seed ${this.runSeed}`],
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Stats');

@@ -16,13 +16,14 @@ export const SHARE_CANVAS_HEIGHT = 1280;
  * 之后每行一条统计——与 shareStatline() 的口径一致,只是从"一行 · 分隔"拆成多行,
  * 更适合竖版海报的排版(逐行更大更清楚)。
  */
-export function buildShareLines(meta: MetaProgress): string[] {
-  return [
+export function buildShareLines(meta: MetaProgress, contextLines: string[] = []): string[] {
+  const lines = [
     `生涯词汇量 ${careerVocabCount(meta)}`,
     `最高单词分 ${meta.highestWordScore}`,
     `最长词 ${meta.longestWord || '(暂无)'}`,
     `游玩局数 ${meta.runsPlayed} · 通关 ${meta.runsWon}`,
   ];
+  return [...lines, ...contextLines];
 }
 
 /** 分享图默认下载文件名(纯函数,便于单测,不依赖 Date.now 之外的不确定性)。 */

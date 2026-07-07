@@ -16,14 +16,16 @@ import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from
 export class StatsScene extends Phaser.Scene {
   private meta!: MetaProgress;
   private onBack?: () => void;
+  private contextLines: string[] = [];
   private shareStatusText?: Phaser.GameObjects.Text;
 
   constructor() {
     super('Stats');
   }
 
-  create(data: { meta: MetaProgress; onBack?: () => void }): void {
+  create(data: { meta: MetaProgress; contextLines?: string[]; onBack?: () => void }): void {
     this.meta = data.meta;
+    this.contextLines = data.contextLines ?? [];
     this.onBack = data.onBack;
 
     const cx = GAME_WIDTH / 2;
@@ -84,7 +86,7 @@ export class StatsScene extends Phaser.Scene {
    */
   private shareStats(): void {
     try {
-      const lines = buildShareLines(this.meta);
+      const lines = buildShareLines(this.meta, this.contextLines);
       const canvas = buildShareCanvas(lines);
       downloadCanvas(canvas, shareFilename());
       this.shareStatusText?.setText('战绩图已生成,请查看下载。');
