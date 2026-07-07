@@ -370,6 +370,12 @@
 - 当只剩 1 次出词或 1 次换牌时显示「最后一次出词 / 最后一次换牌」。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内反馈 — 长词奖励文字
+
+- 6+ 字母词结算时,除已有粒子外新增「长词奖励 · N 字母」浮动文字。
+- 文字随 tween 上浮淡出,不阻塞交互,低刺激模式下随 animateScore 一起跳过。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

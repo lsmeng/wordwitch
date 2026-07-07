@@ -1171,6 +1171,7 @@ export class HandScene extends Phaser.Scene {
     //    (不依赖 Phaser ParticleEmitter 素材纹理,零图片零素材)。
     if (word.length >= HandScene.LONG_WORD_LEN) {
       this.spawnWordBurst();
+      this.showLongWordText(word.length);
     }
 
     // 3) 高分或高连击:轻微震屏。
@@ -1206,6 +1207,24 @@ export class HandScene extends Phaser.Scene {
         onComplete: () => dot.destroy(),
       });
     }
+  }
+
+  private showLongWordText(length: number): void {
+    const text = this.add
+      .text(GAME_WIDTH / 2, 262, `长词奖励 · ${length} 字母`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '18px',
+        color: '#d4af37',
+      })
+      .setOrigin(0.5);
+    this.tweens.add({
+      targets: text,
+      y: 230,
+      alpha: 0,
+      duration: 900,
+      ease: 'Cubic.Out',
+      onComplete: () => text.destroy(),
+    });
   }
 
   // ---------------------------------------------------------------------
