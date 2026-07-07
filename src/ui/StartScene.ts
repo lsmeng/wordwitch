@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
+import { defaultSettings } from '../engine/settings';
 import { emptyMeta, unlockedTomes } from '../engine/meta';
-import { hasSave, readMeta } from '../save/storage';
-import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
+import { hasSave, readMeta, readSettings } from '../save/storage';
+import { APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
 
 const PAGE_SIZE = 4;
@@ -75,16 +76,18 @@ export class StartScene extends Phaser.Scene {
       children.push(
         this.makeButton(70, 350, '图鉴', () => this.openCollection(), 96, 46),
         this.makeButton(195, 350, '统计', () => this.openStats(), 96, 46),
-        this.makeButton(320, 350, '继续', () => this.startRun({}), 96, 46),
+        this.makeButton(320, 350, '设置', () => this.openSettings(), 96, 46),
+        this.makeButton(cx, 410, '继续存档', () => this.startRun({}), 150, 46),
       );
     } else {
       children.push(
-        this.makeButton(112, 350, '图鉴', () => this.openCollection(), 132, 46),
-        this.makeButton(278, 350, '统计', () => this.openStats(), 132, 46),
+        this.makeButton(70, 350, '图鉴', () => this.openCollection(), 96, 46),
+        this.makeButton(195, 350, '统计', () => this.openStats(), 96, 46),
+        this.makeButton(320, 350, '设置', () => this.openSettings(), 96, 46),
       );
     }
 
-    const challengeTop = hasSave() ? 408 : 398;
+    const challengeTop = hasSave() ? 464 : 398;
     children.push(
       this.add
         .text(cx, challengeTop, '固定挑战', {
@@ -155,6 +158,25 @@ export class StartScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Start'),
     });
     this.scene.bringToTop('Stats');
+  }
+
+  private openSettings(): void {
+    this.scene.launch('Settings', {
+      settings: readSettings() ?? defaultSettings(),
+      feedbackText: this.buildFeedbackText(),
+      onBack: () => this.scene.bringToTop('Start'),
+    });
+    this.scene.bringToTop('Settings');
+  }
+
+  private buildFeedbackText(): string {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown';
+    return [
+      `Wordwitch ${APP_VERSION}`,
+      'context=start-menu',
+      `url=${typeof location !== 'undefined' ? location.href : 'unknown'}`,
+      `ua=${ua}`,
+    ].join('\n');
   }
 
   private tomeLabel(tomeLevel: number): string {
