@@ -11,6 +11,7 @@ import { advanceTutorial, stepText } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
 import { SCROLLS } from '../engine/scroll';
 import type { GameSettings } from '../engine/settings';
+import { wordInsight } from '../engine/lexicon';
 import { getDict } from './dictHolder';
 import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { renderTileFace, addTileBadges } from './tileFace';
@@ -83,6 +84,8 @@ export class HandScene extends Phaser.Scene {
 
   // 覆盖层
   private overlayContainer?: Phaser.GameObjects.Container;
+  private wordbookOverlay?: Phaser.GameObjects.Container;
+  private wordbookPage = 0;
 
   // 换牌选择模式
   private redrawMode = false;
@@ -117,6 +120,8 @@ export class HandScene extends Phaser.Scene {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
     this.overlayContainer = undefined;
+    this.wordbookOverlay = undefined;
+    this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
     this.scrollHintTimer = undefined;
@@ -278,6 +283,20 @@ export class HandScene extends Phaser.Scene {
         .setOrigin(gearOrigin, 0)
         .setInteractive({ useHandCursor: true });
       gearBtn.on('pointerdown', () => this.onOpenSettings?.());
+    }
+
+    if (this.run) {
+      const bookX = this.leftHanded ? GAME_WIDTH - 16 : 16;
+      const bookOrigin = this.leftHanded ? 1 : 0;
+      const bookBtn = this.add
+        .text(bookX, 116, '本局词库', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(bookOrigin, 0)
+        .setInteractive({ useHandCursor: true });
+      bookBtn.on('pointerdown', () => this.showRunWordbook());
     }
   }
 
@@ -507,6 +526,102 @@ export class HandScene extends Phaser.Scene {
   private setButtonLabel(container: Phaser.GameObjects.Container, label: string): void {
     const text = container.list[1] as Phaser.GameObjects.Text;
     text.setText(label);
+  }
+
+  private showRunWordbook(): void {
+    this.wordbookPage = 0;
+    this.renderRunWordbook();
+  }
+
+  private renderRunWordbook(): void {
+    this.wordbookOverlay?.destroy(true);
+    const words = Array.from(this.run?.playedWordsThisRun ?? []).reverse();
+    const pageSize = 8;
+    const maxPage = Math.max(0, Math.ceil(words.length / pageSize) - 1);
+    this.wordbookPage = Math.min(this.wordbookPage, maxPage);
+    const visible = words.slice(this.wordbookPage * pageSize, this.wordbookPage * pageSize + pageSize);
+    const cx = GAME_WIDTH / 2;
+    const children: Phaser.GameObjects.GameObject[] = [];
+
+    const shade = this.add.rectangle(cx, 422, GAME_WIDTH, 844, COLORS.bg, 0.76).setInteractive();
+    const panel = this.add.rectangle(cx, 420, GAME_WIDTH - 40, 520, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, 190, `本局词库 ${words.length}`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '24px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    children.push(shade, panel, title);
+
+    if (visible.length === 0) {
+      children.push(
+        this.add
+          .text(cx, 402, '还没有成功打出单词。', {
+            fontFamily: FONT_BODY,
+            fontSize: '14px',
+            color: '#9b7fb0',
+          })
+          .setOrigin(0.5),
+      );
+    } else {
+      visible.forEach((word, i) => {
+        const insight = wordInsight(word);
+        const y = 238 + i * 44;
+        children.push(
+          this.add.text(48, y, insight.word, {
+            fontFamily: FONT_TITLE,
+            fontSize: '14px',
+            color: '#e8d5a3',
+          }),
+          this.add.text(130, y, `${insight.word.length} 字母 · ${this.lexiconRarityLabel(insight.rarity)}`, {
+            fontFamily: FONT_BODY,
+            fontSize: '12px',
+            color: '#e8d5a3',
+          }),
+          this.add.text(48, y + 18, insight.definition ?? '暂未收录释义', {
+            fontFamily: FONT_BODY,
+            fontSize: '11px',
+            color: '#9b7fb0',
+            wordWrap: { width: GAME_WIDTH - 96 },
+          }),
+        );
+      });
+    }
+
+    const prev = this.makeButton(104, 612, '上一页', () => {
+      this.wordbookPage = Math.max(0, this.wordbookPage - 1);
+      this.renderRunWordbook();
+    });
+    const pageText = this.add
+      .text(cx, 612, `${this.wordbookPage + 1}/${maxPage + 1}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#9b7fb0',
+      })
+      .setOrigin(0.5);
+    const next = this.makeButton(292, 612, '下一页', () => {
+      this.wordbookPage = Math.min(maxPage, this.wordbookPage + 1);
+      this.renderRunWordbook();
+    });
+    this.setButtonEnabled(prev, this.wordbookPage > 0);
+    this.setButtonEnabled(next, this.wordbookPage < maxPage);
+    const close = this.makeButton(cx, 662, '关闭', () => {
+      this.wordbookOverlay?.destroy(true);
+      this.wordbookOverlay = undefined;
+    });
+    shade.on('pointerdown', () => {
+      this.wordbookOverlay?.destroy(true);
+      this.wordbookOverlay = undefined;
+    });
+    children.push(prev, pageText, next, close);
+    this.wordbookOverlay = this.add.container(0, 0, children).setDepth(1000);
+  }
+
+  private lexiconRarityLabel(rarity: 'common' | 'uncommon' | 'rare'): string {
+    if (rarity === 'rare') return '稀有';
+    if (rarity === 'uncommon') return '进阶';
+    return '常见';
   }
 
   private toggleMark(tileId: string): void {

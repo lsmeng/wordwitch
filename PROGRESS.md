@@ -226,6 +226,12 @@
 - 详情展示单词长度、稀有度、已收录释义或轻量词汇提示,复用 lexicon.ts 的 wordInsight/wordRarity。
 - 验证:574 单测绿;完整 lint/build 随本批提交门禁执行。
 
+## 追加局内回看 — 本局词库
+
+- HandScene 战斗 HUD 增加「本局词库」入口,可随时打开本局已成功打出的词。
+- 弹层按最近优先分页展示词、长度、稀有度与释义/提示,直接复用 Run.playedWordsThisRun。
+- 验证:574 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
