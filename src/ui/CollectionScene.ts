@@ -3,7 +3,7 @@ import { BOSS_RULES } from '../engine/boss';
 import { ACHIEVEMENTS, careerVocabCount, emptyMeta } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
-import { wordInsight } from '../engine/lexicon';
+import { wordInsight, wordRarity } from '../engine/lexicon';
 import { readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 
@@ -11,6 +11,12 @@ type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'achievements';
 type RelicFilter = 'all' | 'common' | 'uncommon' | 'rare';
 type ScrollFilter = 'all' | 'target' | 'no-target';
 type RelicSort = 'name' | 'rarity';
+
+interface CollectionEntry {
+  title: string;
+  desc: string;
+  onClick?: () => void;
+}
 
 export class CollectionScene extends Phaser.Scene {
   private tab: CollectionTab = 'relics';
@@ -21,6 +27,7 @@ export class CollectionScene extends Phaser.Scene {
   private wordPrefix = '';
   private wordPadOpen = false;
   private root?: Phaser.GameObjects.Container;
+  private wordDetailOverlay?: Phaser.GameObjects.Container;
   private onBack?: () => void;
 
   constructor() {
@@ -36,6 +43,8 @@ export class CollectionScene extends Phaser.Scene {
 
   private render(): void {
     this.root?.destroy(true);
+    this.wordDetailOverlay?.destroy(true);
+    this.wordDetailOverlay = undefined;
     const children: Phaser.GameObjects.GameObject[] = [];
     const cx = GAME_WIDTH / 2;
 
@@ -107,7 +116,7 @@ export class CollectionScene extends Phaser.Scene {
     const visible = entries.slice(start, start + pageSize);
     let y = listTop;
     for (const entry of visible) {
-      children.push(this.entryBlock(28, y, entry.title, entry.desc));
+      children.push(this.entryBlock(28, y, entry));
       y += this.tab === 'bosses' ? 90 : 78;
     }
 
@@ -136,7 +145,7 @@ export class CollectionScene extends Phaser.Scene {
     this.root = this.add.container(0, 0, children);
   }
 
-  private entriesForTab(): Array<{ title: string; desc: string }> {
+  private entriesForTab(): CollectionEntry[] {
     if (this.tab === 'scrolls') {
       return Object.values(SCROLLS).filter((scroll) => {
         if (this.scrollFilter === 'target') return scroll.needsTarget;
@@ -165,6 +174,7 @@ export class CollectionScene extends Phaser.Scene {
       return words.map((word) => ({
         title: word,
         desc: wordInsight(word).label,
+        onClick: () => this.showWordDetail(word),
       }));
     }
     if (this.tab === 'achievements') {
@@ -249,26 +259,84 @@ export class CollectionScene extends Phaser.Scene {
     return '常见';
   }
 
+  private wordRarityLabel(word: string): string {
+    return this.rarityLabel(wordRarity(word));
+  }
+
   private achievementCountLabel(): string {
     const meta = readMeta() ?? emptyMeta();
     const unlocked = ACHIEVEMENTS.filter((achievement) => achievement.isUnlocked(meta)).length;
     return `${unlocked}/${ACHIEVEMENTS.length}`;
   }
 
-  private entryBlock(x: number, y: number, title: string, desc: string): Phaser.GameObjects.Container {
-    const titleText = this.add.text(0, 0, title, {
+  private showWordDetail(word: string): void {
+    this.wordDetailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const insight = wordInsight(word);
+    const detailText = insight.definition ?? '暂未收录完整释义,先按长度和稀有度标记。';
+    const shade = this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.72);
+    const panel = this.add.rectangle(cx, 410, GAME_WIDTH - 56, 260, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, 314, insight.word, {
+        fontFamily: FONT_TITLE,
+        fontSize: '28px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const stats = this.add
+      .text(56, 360, `长度 ${insight.word.length} · 稀有度 ${this.wordRarityLabel(insight.word)}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: '#e8d5a3',
+      });
+    const desc = this.add.text(56, 392, detailText, {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#e8d5a3',
+      wordWrap: { width: GAME_WIDTH - 112 },
+      lineSpacing: 6,
+    });
+    const label = this.add.text(56, 480, insight.known ? '释义已收录' : '词汇提示', {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      color: '#9b7fb0',
+    });
+    const close = this.makeButton(cx, 548, '关闭', () => {
+      this.wordDetailOverlay?.destroy(true);
+      this.wordDetailOverlay = undefined;
+    }, 140, 42);
+    shade.setInteractive();
+    shade.on('pointerdown', () => {
+      this.wordDetailOverlay?.destroy(true);
+      this.wordDetailOverlay = undefined;
+    });
+    this.wordDetailOverlay = this.add.container(0, 0, [shade, panel, title, stats, desc, label, close]).setDepth(1000);
+  }
+
+  private entryBlock(x: number, y: number, entry: CollectionEntry): Phaser.GameObjects.Container {
+    const children: Phaser.GameObjects.GameObject[] = [];
+    if (entry.onClick) {
+      const hit = this.add
+        .rectangle((GAME_WIDTH - 56) / 2, 30, GAME_WIDTH - 56, 66, COLORS.witch, 0.12)
+        .setStrokeStyle(1, COLORS.witch, 0.4)
+        .setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => entry.onClick?.());
+      children.push(hit);
+    }
+    const titleText = this.add.text(0, 0, entry.title, {
       fontFamily: FONT_TITLE,
       fontSize: '13px',
       color: '#e8d5a3',
       wordWrap: { width: GAME_WIDTH - 56 },
     });
-    const descText = this.add.text(0, 24, desc, {
+    const descText = this.add.text(0, 24, entry.desc, {
       fontFamily: FONT_BODY,
       fontSize: '12px',
       color: '#9b7fb0',
       wordWrap: { width: GAME_WIDTH - 56 },
     });
-    return this.add.container(x, y, [titleText, descText]);
+    children.push(titleText, descText);
+    return this.add.container(x, y, children);
   }
 
   private makeButton(

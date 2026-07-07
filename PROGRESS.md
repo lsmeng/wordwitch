@@ -220,6 +220,12 @@
 - 新增 hasConsonantRun 谓词;R41 用负 flatBonus 表达短词副作用,R45 按 wild 牌数量给 chips。
 - 新增 tests/relics_R41_R45.test.ts,并把 docs/relics.md / design / store-listing 的遗物数量更新为 45。
 
+## 追加词库体验 — 生涯词详情
+
+- CollectionScene 词库条目可点击,打开详情弹层。
+- 详情展示单词长度、稀有度、已收录释义或轻量词汇提示,复用 lexicon.ts 的 wordInsight/wordRarity。
+- 验证:574 单测绿;完整 lint/build 随本批提交门禁执行。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
