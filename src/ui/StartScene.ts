@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
+import { FIXED_CHALLENGES, CHARACTER_PROFILES, type FixedChallenge } from '../engine/campaign';
 import { utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
 import { challengeResult, dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
+import { RELICS } from '../engine/relics/index';
+import { SCROLLS } from '../engine/scroll';
 import { hasSave, readMeta, readSave, readSettings } from '../save/storage';
 import { APP_BUILD_LABEL, APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
@@ -24,6 +26,7 @@ export class StartScene extends Phaser.Scene {
   private challengePage = 0;
   private challengeFilterIndex = 0;
   private root?: Phaser.GameObjects.Container;
+  private detailOverlay?: Phaser.GameObjects.Container;
 
   constructor() {
     super('Start');
@@ -39,6 +42,8 @@ export class StartScene extends Phaser.Scene {
 
   private render(): void {
     this.root?.destroy(true);
+    this.detailOverlay?.destroy(true);
+    this.detailOverlay = undefined;
     const children: Phaser.GameObjects.GameObject[] = [];
     const cx = GAME_WIDTH / 2;
 
@@ -134,12 +139,7 @@ export class StartScene extends Phaser.Scene {
           cx,
           challengeTop + 84 + i * 74,
           `${challenge.title} · ${status}\n${challenge.desc}`,
-          () => this.startRun({
-            forceNew: true,
-            challengeId: challenge.id,
-            characterId: character.id,
-            tomeLevel: this.selectedTome,
-          }),
+          () => this.showChallengeDetail(challenge, character.id, this.selectedTome),
           320,
           62,
         ),
@@ -206,6 +206,63 @@ export class StartScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Start'),
     });
     this.scene.bringToTop('Settings');
+  }
+
+  private showChallengeDetail(challenge: FixedChallenge, characterId: string, tomeLevel: number): void {
+    this.detailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const meta = readMeta() ?? emptyMeta();
+    const result = challengeResult(meta, challenge.id);
+    const history = result
+      ? `${result.won ? '已通关' : '未通关'} · 尝试 ${result.attempts} · 最高词分 ${result.bestWordScore}`
+      : '未挑战';
+    const lines = [
+      challenge.desc,
+      `Seed ${challenge.seed} · 标签 ${challenge.ruleTags.join(', ')}`,
+      `历史 ${history}`,
+      this.modifierText(challenge),
+    ];
+
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 36, 360, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 154, challenge.title, {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(cx - 150, cy - 112, lines.join('\n\n'), {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      color: '#c9b8d8',
+      wordWrap: { width: 300 },
+      lineSpacing: 3,
+    });
+    const start = this.makeButton(cx - 82, cy + 132, '开始', () => {
+      this.startRun({ forceNew: true, challengeId: challenge.id, characterId, tomeLevel });
+    }, 130, 46);
+    const close = this.makeButton(cx + 82, cy + 132, '关闭', () => {
+      this.detailOverlay?.destroy(true);
+      this.detailOverlay = undefined;
+    }, 130, 46);
+    this.detailOverlay = this.add.container(0, 0, [dim, panel, title, body, start, close]).setDepth(1000);
+  }
+
+  private modifierText(challenge: FixedChallenge): string {
+    const modifiers = challenge.modifiers;
+    if (!modifiers) return '起始变化:无';
+    const parts: string[] = [];
+    if (modifiers.money) parts.push(`金币 +$${modifiers.money}`);
+    if (modifiers.relicIds?.length) {
+      parts.push(`遗物 ${modifiers.relicIds.map((id) => RELICS[id]?.nameZh ?? id).join('/')}`);
+    }
+    if (modifiers.scrollIds?.length) {
+      parts.push(`卷轴 ${modifiers.scrollIds.map((id) => SCROLLS[id]?.nameZh ?? id).join('/')}`);
+    }
+    if (modifiers.rareLetters?.length) parts.push(`稀有字母 ${modifiers.rareLetters.join('/')}`);
+    return `起始变化:${parts.length > 0 ? parts.join(' · ') : '无'}`;
   }
 
   private buildFeedbackText(): string {
