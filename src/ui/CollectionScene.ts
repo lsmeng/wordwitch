@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
-import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta, relicResult } from '../engine/meta';
+import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta, relicResult, scrollResult } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { wordInsight, wordRarity } from '../engine/lexicon';
@@ -147,13 +147,14 @@ export class CollectionScene extends Phaser.Scene {
 
   private entriesForTab(): CollectionEntry[] {
     if (this.tab === 'scrolls') {
+      const meta = readMeta() ?? emptyMeta();
       return Object.values(SCROLLS).filter((scroll) => {
         if (this.scrollFilter === 'target') return scroll.needsTarget;
         if (this.scrollFilter === 'no-target') return !scroll.needsTarget;
         return true;
       }).map((scroll) => ({
         title: `${scroll.id} ${scroll.nameZh} / ${scroll.name}`,
-        desc: `${scroll.needsTarget ? '需选择手牌 · ' : ''}${scroll.desc}`,
+        desc: `${this.scrollProgressLabel(meta, scroll.id)} · ${scroll.needsTarget ? '需选择手牌 · ' : ''}${scroll.desc}`,
       }));
     }
     if (this.tab === 'bosses') {
@@ -273,6 +274,11 @@ export class CollectionScene extends Phaser.Scene {
   private relicProgressLabel(meta: ReturnType<typeof emptyMeta>, relicId: string): string {
     const progress = relicResult(meta, relicId);
     return `拥有过 ${progress?.ownedCount ?? 0}`;
+  }
+
+  private scrollProgressLabel(meta: ReturnType<typeof emptyMeta>, scrollId: string): string {
+    const progress = scrollResult(meta, scrollId);
+    return `使用过 ${progress?.usedCount ?? 0}`;
   }
 
   private achievementCountLabel(): string {

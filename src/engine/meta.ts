@@ -18,6 +18,7 @@ export interface MetaProgress {
   challengeResults?: Record<string, ChallengeResult>; // fixed challenge id -> 最好结果;兼容旧 v1 存档
   bossResults?: Record<string, BossResult>; // boss id -> 遇到/击败统计;兼容旧 v1 存档
   relicResults?: Record<string, RelicResult>; // relic id -> 拥有过统计;兼容旧 v1 存档
+  scrollResults?: Record<string, ScrollResult>; // scroll id -> 使用统计;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -59,6 +60,13 @@ export interface RelicResult {
   lastOwnedAt: number;
 }
 
+export interface ScrollResult {
+  scrollId: string;
+  usedCount: number;
+  firstUsedAt: number;
+  lastUsedAt: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -81,6 +89,7 @@ export function emptyMeta(): MetaProgress {
     challengeResults: {},
     bossResults: {},
     relicResults: {},
+    scrollResults: {},
   };
 }
 
@@ -396,6 +405,27 @@ export function recordRelicOwned(meta: MetaProgress, relicId: string, ownedAt = 
 
 export function relicResult(meta: MetaProgress, relicId: string): RelicResult | undefined {
   return meta.relicResults?.[relicId];
+}
+
+export function recordScrollUsed(meta: MetaProgress, scrollId: string, usedAt = Date.now()): MetaProgress {
+  const prev = meta.scrollResults?.[scrollId];
+  const next: ScrollResult = {
+    scrollId,
+    usedCount: (prev?.usedCount ?? 0) + 1,
+    firstUsedAt: prev ? Math.min(prev.firstUsedAt, usedAt) : usedAt,
+    lastUsedAt: Math.max(prev?.lastUsedAt ?? 0, usedAt),
+  };
+  return {
+    ...meta,
+    scrollResults: {
+      ...(meta.scrollResults ?? {}),
+      [scrollId]: next,
+    },
+  };
+}
+
+export function scrollResult(meta: MetaProgress, scrollId: string): ScrollResult | undefined {
+  return meta.scrollResults?.[scrollId];
 }
 
 export function dailyWinCount(meta: MetaProgress): number {

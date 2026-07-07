@@ -18,6 +18,8 @@ import {
   bossResult,
   recordRelicOwned,
   relicResult,
+  recordScrollUsed,
+  scrollResult,
   dailyWinCount,
   fixedChallengeWinCount,
   unlockedAchievements,
@@ -58,6 +60,7 @@ describe('emptyMeta', () => {
     expect(meta.challengeResults).toEqual({});
     expect(meta.bossResults).toEqual({});
     expect(meta.relicResults).toEqual({});
+    expect(meta.scrollResults).toEqual({});
   });
 });
 
@@ -305,6 +308,24 @@ describe('relic results', () => {
     });
     expect(relicResult(meta, 'tiny-titan')?.ownedCount).toBe(1);
     expect(relicResult(meta, 'missing')).toBeUndefined();
+  });
+});
+
+describe('scroll results', () => {
+  it('records scroll usage while tolerating old meta without scrollResults', () => {
+    let meta: MetaProgress = { ...emptyMeta(), scrollResults: undefined };
+    meta = recordScrollUsed(meta, 'S01', 50);
+    meta = recordScrollUsed(meta, 'S01', 45);
+    meta = recordScrollUsed(meta, 'S15', 60);
+
+    expect(scrollResult(meta, 'S01')).toEqual({
+      scrollId: 'S01',
+      usedCount: 2,
+      firstUsedAt: 45,
+      lastUsedAt: 50,
+    });
+    expect(scrollResult(meta, 'S15')?.usedCount).toBe(1);
+    expect(scrollResult(meta, 'S99')).toBeUndefined();
   });
 });
 

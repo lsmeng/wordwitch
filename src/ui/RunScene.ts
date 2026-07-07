@@ -17,6 +17,7 @@ import {
   recordDailyResult,
   recordRelicOwned,
   recordRun,
+  recordScrollUsed,
   tomeTargetMult,
   unlockedAchievements,
   type MetaProgress,
@@ -117,6 +118,7 @@ export class RunScene extends Phaser.Scene {
   private bossIdsEncountered: string[] = [];
   private bossIdsDefeated: string[] = [];
   private relicIdsOwned: string[] = [];
+  private scrollIdsUsed: string[] = [];
   private lastRunWordSummary = '本局还没有词汇记录。';
   private newlyUnlockedAchievementTitles: string[] = [];
 
@@ -174,6 +176,7 @@ export class RunScene extends Phaser.Scene {
     this.bossIdsEncountered = [];
     this.bossIdsDefeated = [];
     this.relicIdsOwned = [];
+    this.scrollIdsUsed = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
     this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
@@ -203,6 +206,9 @@ export class RunScene extends Phaser.Scene {
       : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, tomeLevel, this.isDemo);
     this.bus.on('onRelicOwned', (payload) => {
       this.relicIdsOwned.push(payload.relicId);
+    });
+    this.bus.on('onScrollUsed', (payload) => {
+      this.scrollIdsUsed.push(payload.scrollId);
     });
     if (!savedRun && character) applyCharacterProfile(this.run, character);
     if (!savedRun && fixedChallenge) applyFixedChallenge(this.run, fixedChallenge);
@@ -279,6 +285,7 @@ export class RunScene extends Phaser.Scene {
     }
     next = this.recordBossProgress(next);
     next = this.recordRelicProgress(next);
+    next = this.recordScrollProgress(next);
     this.newlyUnlockedAchievementTitles = unlockedAchievements(next)
       .filter((achievement) => !beforeAchievementIds.has(achievement.id))
       .map((achievement) => achievement.title);
@@ -303,6 +310,14 @@ export class RunScene extends Phaser.Scene {
     let next = meta;
     for (const id of this.relicIdsOwned) {
       next = recordRelicOwned(next, id);
+    }
+    return next;
+  }
+
+  private recordScrollProgress(meta: MetaProgress): MetaProgress {
+    let next = meta;
+    for (const id of this.scrollIdsUsed) {
+      next = recordScrollUsed(next, id);
     }
     return next;
   }

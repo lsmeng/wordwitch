@@ -19,6 +19,8 @@ export interface GameEvents {
   onShopEnter: { money: number; level: number };
   /** 首次或再次获得一个遗物时 */
   onRelicOwned: { relicId: string };
+  /** 成功使用一个卷轴时 */
+  onScrollUsed: { scrollId: string };
   /** 关卡结束 */
   onRoundEnd: { won: boolean; totalScore: number; target: number };
   /** 进入盲注选择(三选一)时 */

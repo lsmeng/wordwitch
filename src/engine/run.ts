@@ -296,6 +296,7 @@ export class Run {
     if (result.ok) {
       this.scrollsValue.splice(idx, 1);
       if (result.moneyGain) this.moneyValue += result.moneyGain;
+      this.bus.emit('onScrollUsed', { scrollId: id });
     }
     return result;
   }

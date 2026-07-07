@@ -256,6 +256,14 @@
 - 新增 meta 测试覆盖旧存档缺 relicResults 的兼容路径。
 - 验证:577 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加图鉴进度 — 卷轴使用记录
+
+- MetaProgress 增加兼容式 scrollResults,记录每个卷轴 usedCount/firstUsedAt/lastUsedAt。
+- Run.useScroll 成功消耗卷轴后派发 onScrollUsed,失败或取消目标不计数。
+- RunScene 监听卷轴使用并在结算写入 meta;CollectionScene 卷轴图鉴展示「使用过 N」。
+- 新增 meta 测试覆盖旧存档缺 scrollResults 的兼容路径。
+- 验证:578 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
