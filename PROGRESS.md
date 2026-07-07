@@ -358,3 +358,10 @@
 - 首页反馈信息上下文改为 start-menu,方便玩家从首屏复制环境信息。
 - 已用 390x844 浏览器视口检查首页设置按钮与 SettingsScene,无控制台错误。
 - 验证:566 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加每日回访 — 每日挑战记录
+
+- MetaProgress 兼容式新增 dailyResults 可选字段,按 UTC date key 记录每日尝试次数、seed、是否通关。
+- RunScene 在每日挑战结算时写入 recordDailyResult(),普通/固定挑战不影响每日记录。
+- StartScene 的每日按钮会显示「每日挑战」「每日 已尝试N」「每日 已通关」三种状态。
+- 验证:568 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

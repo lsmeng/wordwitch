@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
+import { utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
-import { emptyMeta, unlockedTomes } from '../engine/meta';
+import { dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
 import { hasSave, readMeta, readSettings } from '../save/storage';
 import { APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
@@ -57,7 +58,10 @@ export class StartScene extends Phaser.Scene {
     );
 
     const character = CHARACTER_PROFILES[this.selectedCharacterIndex] ?? CHARACTER_PROFILES[0];
-    const tomeCount = unlockedTomes(readMeta() ?? emptyMeta());
+    const meta = readMeta() ?? emptyMeta();
+    const tomeCount = unlockedTomes(meta);
+    const today = dailyResult(meta, utcDateKey(new Date()));
+    const dailyLabel = today ? (today.won ? '每日 已通关' : `每日 已尝试${today.attempts}`) : '每日挑战';
     this.selectedTome = Math.min(this.selectedTome, tomeCount - 1);
     children.push(
       this.makeButton(cx, 170, `角色 ${character.nameZh}\n${character.desc}`, () => {
@@ -69,7 +73,7 @@ export class StartScene extends Phaser.Scene {
         this.render();
       }, 170, 44, tomeCount <= 1),
       this.makeButton(112, 292, '新局', () => this.startRun({ forceNew: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
-      this.makeButton(278, 292, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
+      this.makeButton(278, 292, dailyLabel, () => this.startRun({ forceNew: true, daily: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
     );
 
     if (hasSave()) {

@@ -10,6 +10,8 @@ import {
   shareStatline,
   ACHIEVEMENTS,
   nextAchievements,
+  dailyResult,
+  recordDailyResult,
   unlockedAchievements,
   type MetaProgress,
 } from '@engine/meta';
@@ -44,6 +46,7 @@ describe('emptyMeta', () => {
     expect(meta.runsWon).toBe(0);
     expect(meta.highestTomeCleared).toBe(0);
     expect(meta.recentRuns).toEqual([]);
+    expect(meta.dailyResults).toEqual({});
   });
 });
 
@@ -220,6 +223,29 @@ describe('achievements', () => {
   it('returns the next locked achievements in definition order', () => {
     const meta = emptyMeta();
     expect(nextAchievements(meta, 2).map((a) => a.id)).toEqual(['first-run', 'first-win']);
+  });
+});
+
+describe('daily results', () => {
+  it('records attempts and keeps a win once achieved for a date', () => {
+    let meta = emptyMeta();
+    meta = recordDailyResult(meta, '2026-07-07', false, 123);
+    meta = recordDailyResult(meta, '2026-07-07', true, 123);
+    meta = recordDailyResult(meta, '2026-07-07', false, 123);
+
+    expect(dailyResult(meta, '2026-07-07')).toEqual({
+      dateKey: '2026-07-07',
+      seed: 123,
+      won: true,
+      attempts: 3,
+    });
+    expect(dailyResult(meta, '2026-07-08')).toBeUndefined();
+  });
+
+  it('tolerates old meta without dailyResults', () => {
+    const oldMeta: MetaProgress = { ...emptyMeta(), dailyResults: undefined };
+    const next = recordDailyResult(oldMeta, '2026-07-07', false, 7);
+    expect(dailyResult(next, '2026-07-07')?.attempts).toBe(1);
   });
 });
 

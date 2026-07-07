@@ -14,6 +14,7 @@ export interface MetaProgress {
   runsWon: number;
   highestTomeCleared: number; // 已通关的最高卷册(0=还没通关;通关 Tome I 记 1……)
   recentRuns?: RunHistoryEntry[]; // 兼容旧 v1 存档:缺失时按 [] 处理
+  dailyResults?: Record<string, DailyResult>; // UTC 日期 key -> 当日最好结果;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -25,6 +26,13 @@ export interface RunHistoryEntry {
   bestWordScore: number;
   label?: string;
   seed?: number;
+}
+
+export interface DailyResult {
+  dateKey: string;
+  seed: number;
+  won: boolean;
+  attempts: number;
 }
 
 export interface Achievement {
@@ -45,6 +53,7 @@ export function emptyMeta(): MetaProgress {
     runsWon: 0,
     highestTomeCleared: 0,
     recentRuns: [],
+    dailyResults: {},
   };
 }
 
@@ -210,4 +219,25 @@ export function unlockedAchievements(meta: MetaProgress): Achievement[] {
 
 export function nextAchievements(meta: MetaProgress, limit = 3): Achievement[] {
   return ACHIEVEMENTS.filter((achievement) => !achievement.isUnlocked(meta)).slice(0, limit);
+}
+
+export function recordDailyResult(meta: MetaProgress, dateKey: string, won: boolean, seed: number): MetaProgress {
+  const prev = meta.dailyResults?.[dateKey];
+  const next: DailyResult = {
+    dateKey,
+    seed,
+    won: Boolean(prev?.won || won),
+    attempts: (prev?.attempts ?? 0) + 1,
+  };
+  return {
+    ...meta,
+    dailyResults: {
+      ...(meta.dailyResults ?? {}),
+      [dateKey]: next,
+    },
+  };
+}
+
+export function dailyResult(meta: MetaProgress, dateKey: string): DailyResult | undefined {
+  return meta.dailyResults?.[dateKey];
 }

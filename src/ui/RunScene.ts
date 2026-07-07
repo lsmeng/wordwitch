@@ -10,13 +10,13 @@ import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
-import { emptyMeta, recordRun, tomeTargetMult } from '../engine/meta';
+import { emptyMeta, recordDailyResult, recordRun, tomeTargetMult } from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
-import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
+import { dailyLabel, dailySeed, isDailyRequested, utcDateKey } from '../engine/challenge';
 import {
   applyCharacterProfile,
   applyFixedChallenge,
@@ -135,6 +135,7 @@ export class RunScene extends Phaser.Scene {
   private isDemo = false;
   private runSeed = DEFAULT_RUN_SEED;
   private challengeLabel = '固定种子';
+  private dailyDateKey?: string;
 
   constructor() {
     super('Run');
@@ -162,6 +163,7 @@ export class RunScene extends Phaser.Scene {
     this.isDemo = fixedChallenge?.demo ?? explicitDemo;
     const tomeLevel = data?.tomeLevel ?? 0;
     const daily = !fixedChallenge && (data?.daily ?? isDailyRequested());
+    this.dailyDateKey = daily ? utcDateKey(new Date()) : undefined;
     const canResumeSave = !data?.forceNew && !fixedChallenge && !daily && !character && !explicitDemo;
     const savedRun = canResumeSave ? readSave() : null;
     this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
@@ -235,7 +237,7 @@ export class RunScene extends Phaser.Scene {
   private persistMeta(won: boolean): void {
     const meta = readMeta() ?? emptyMeta();
     this.lastRunWordSummary = summarizeNewWords(this.wordsPlayed, meta.careerWords);
-    const next = recordRun(meta, {
+    let next = recordRun(meta, {
       wordsPlayed: this.wordsPlayed,
       wordScores: this.wordScores,
       won,
@@ -243,6 +245,9 @@ export class RunScene extends Phaser.Scene {
       label: this.challengeLabel,
       seed: this.runSeed,
     });
+    if (this.dailyDateKey) {
+      next = recordDailyResult(next, this.dailyDateKey, won, this.runSeed);
+    }
     writeMeta(next);
   }
 
