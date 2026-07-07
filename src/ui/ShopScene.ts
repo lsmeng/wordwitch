@@ -41,6 +41,7 @@ export class ShopScene extends Phaser.Scene {
   private root!: Phaser.GameObjects.Container;
   private pendingEnchant?: EnchantId;
   private deckOverlay?: Phaser.GameObjects.Container;
+  private sellOverlay?: Phaser.GameObjects.Container;
   private eventUsed = false;
   private scrollOfferId = '';
   private shopLog: string[] = [];
@@ -88,6 +89,7 @@ export class ShopScene extends Phaser.Scene {
       this.pendingEnchant = undefined;
       this.tutorialOverlay = undefined;
       this.deckOverlay = undefined;
+      this.sellOverlay = undefined;
     });
   }
 
@@ -423,14 +425,73 @@ export class ShopScene extends Phaser.Scene {
       }
       const yy = y + row * 38;
       this.buildButton(cx, yy, `卖 ${relic.nameZh}`, btnW, 32, () => {
-        if (this.run.sellRelic(relic.id)) {
-          this.pushShopLog(`卖出遗物 ${relic.nameZh} +$${RELIC_SELL_VALUE}`);
-          this.refresh();
-        }
+        this.showSellRelicOverlay(relic);
       });
       cx += btnW + gap;
     }
     return y + (row + 1) * 38;
+  }
+
+  private showSellRelicOverlay(relic: { id: string; name: string; nameZh: string; desc: string; rarity: Rarity }): void {
+    this.sellOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.78).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 44, 260, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 92, `卖出 ${relic.nameZh}`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(54, cy - 52, `${this.rarityLabel(relic.rarity)} · ${relic.name}\n${relic.desc}\n\n卖出后获得 $${RELIC_SELL_VALUE}。`, {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 108 },
+      lineSpacing: 5,
+    });
+    const cancel = this.makeOverlayButton(cx - 78, cy + 90, '取消', 120, 38, () => {
+      this.sellOverlay?.destroy(true);
+      this.sellOverlay = undefined;
+    });
+    const confirm = this.makeOverlayButton(cx + 78, cy + 90, `卖出 +$${RELIC_SELL_VALUE}`, 120, 38, () => {
+      if (this.run.sellRelic(relic.id)) {
+        this.pushShopLog(`卖出遗物 ${relic.nameZh} +$${RELIC_SELL_VALUE}`);
+      }
+      this.sellOverlay?.destroy(true);
+      this.sellOverlay = undefined;
+      this.refresh();
+    });
+    dim.on('pointerdown', () => {
+      this.sellOverlay?.destroy(true);
+      this.sellOverlay = undefined;
+    });
+    this.sellOverlay = this.add.container(0, 0, [dim, panel, title, body, cancel, confirm]).setDepth(1000);
+  }
+
+  private makeOverlayButton(
+    x: number,
+    y: number,
+    label: string,
+    w: number,
+    h: number,
+    onClick: () => void,
+  ): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, w, h, COLORS.witch, 0.9)
+      .setStrokeStyle(2, COLORS.parchment)
+      .setInteractive({ useHandCursor: true });
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: FONT_TITLE,
+        fontSize: '13px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    bg.on('pointerdown', onClick);
+    return this.add.container(x, y, [bg, text]);
   }
 
   // ---------------------------------------------------------------------

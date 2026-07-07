@@ -279,6 +279,13 @@
 - 日志随 refresh 保留在当前商店实例内,不改存档。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加商店安全 — 卖遗物确认
+
+- ShopScene 的「卖遗物」改为先打开确认弹层。
+- 弹层展示遗物名称、稀有度、英文名、效果说明和卖出收益。
+- 确认卖出后写入最近操作日志,取消或点背景关闭不会改变金钱/遗物。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
