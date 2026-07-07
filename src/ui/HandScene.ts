@@ -59,6 +59,7 @@ export class HandScene extends Phaser.Scene {
   private statusLineText!: Phaser.GameObjects.Text;
   private bossText!: Phaser.GameObjects.Text;
   private recentWordsText!: Phaser.GameObjects.Text;
+  private warningText!: Phaser.GameObjects.Text;
   private recentWords: Array<{ word: string; score: number }> = [];
 
   // 卷轴按钮条(T16 收尾:UI 接线)
@@ -298,6 +299,16 @@ export class HandScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
+    this.warningText = this.add
+      .text(cx, 140, '', {
+        fontFamily: FONT_TITLE,
+        fontSize: '12px',
+        color: '#e05a5a',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 32 },
+      })
+      .setOrigin(0.5, 0);
+
     // T24 设置入口:局内小按钮,仅当 RunScene 传了 onOpenSettings 时才绘制
     // (独立开发兜底路径没有该回调,不显示)。左手模式下放到左上角,避免与镜像后
     // 更靠右手一侧的常用操作区争位置;非左手模式沿用右上角(scoreText 下方一行)。
@@ -353,6 +364,10 @@ export class HandScene extends Phaser.Scene {
         ? `最近 ${this.recentWords.map((entry) => `${entry.word} ${entry.score}`).join(' / ')}`
         : '',
     );
+    const warnings: string[] = [];
+    if (this.round.playsLeft === 1) warnings.push('最后一次出词');
+    if (this.round.redrawsLeft === 1) warnings.push('最后一次换牌');
+    this.warningText.setText(warnings.length > 0 ? `警告:${warnings.join(' · ')}` : '');
   }
 
   // ---------------------------------------------------------------------

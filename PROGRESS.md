@@ -364,6 +364,12 @@
 - 面板展示牌面筹码、加分、长度倍率、遗物/附魔/稀有倍率、连击倍率和最终分。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内警告 — 最后资源提示
+
+- HandScene HUD 增加红色警告行。
+- 当只剩 1 次出词或 1 次换牌时显示「最后一次出词 / 最后一次换牌」。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
