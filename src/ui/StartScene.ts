@@ -79,7 +79,7 @@ export class StartScene extends Phaser.Scene {
     const dailyLabel = today ? (today.won ? '每日 已通关' : `每日 已尝试${today.attempts}`) : '每日挑战';
     this.selectedTome = Math.min(this.selectedTome, tomeCount - 1);
     children.push(
-      this.makeButton(cx, 170, `角色 ${character.nameZh}\n${character.desc}`, () => {
+      this.makeButton(cx, 170, this.characterButtonLabel(character), () => {
         this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
         this.render();
       }, 320, 66),
@@ -322,6 +322,17 @@ export class StartScene extends Phaser.Scene {
 
   private tomeLabel(tomeLevel: number): string {
     return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
+  }
+
+  private characterButtonLabel(character: (typeof CHARACTER_PROFILES)[number]): string {
+    const relics = character.startingRelicIds.length > 0
+      ? character.startingRelicIds.map((id) => RELICS[id]?.nameZh ?? id).join('/')
+      : '无遗物';
+    const scrolls = (character.startingScrollIds ?? []).length > 0
+      ? (character.startingScrollIds ?? []).map((id) => SCROLLS[id]?.nameZh ?? id).join('/')
+      : '无卷轴';
+    const blind = character.preferredBlind === 'risky' ? '偏冒险' : '偏稳妥';
+    return `角色 ${character.nameZh} · $${character.startingMoney} · ${blind}\n${relics} · ${scrolls}`;
   }
 
   private filteredChallenges(): readonly (typeof FIXED_CHALLENGES)[number][] {

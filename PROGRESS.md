@@ -382,6 +382,12 @@
 - HandScene 预览条会直接显示「触发 Boss「某某」:规则说明」。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加首页角色 — 起始资源详情
+
+- StartScene 角色按钮从描述文案改为资源摘要。
+- 展示起始金币、偏好盲注、起始遗物和起始卷轴。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
