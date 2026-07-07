@@ -35,3 +35,9 @@
 - Apple Developer Program / Google Play Console 账号。
 - iOS Bundle ID / Android applicationId 是否最终确认。
 - 签名证书、版本号、隐私问卷。
+
+## 2026-07-07 包壳验证记录
+
+- ✅ `npm run cap:sync`:成功同步 Web assets 到 Android/iOS。
+- ✅ iOS simulator Debug:`xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build` 成功。
+- 🔴 Android debug APK:`./gradlew assembleDebug` 被本机环境阻断,原因是缺少 Java Runtime;安装 JDK 后重跑。

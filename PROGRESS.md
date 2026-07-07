@@ -478,6 +478,12 @@
 - 这只覆盖分辨率/壳层配置,不能替代 iOS/Android 真机肉眼验收。
 - 验证:584 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加包壳验证 — Capacitor 同步与 iOS simulator
+
+- npm run cap:sync 成功,Android/iOS 均已复制 dist 产物并更新 Capacitor 插件。
+- iOS simulator Debug xcodebuild 成功,使用 CODE_SIGNING_ALLOWED=NO 避开账号签名。
+- Android debug APK 构建被本机缺少 Java Runtime 阻断;安装 JDK 后重跑 ./gradlew assembleDebug。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
