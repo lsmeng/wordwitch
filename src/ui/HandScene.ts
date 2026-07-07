@@ -77,6 +77,8 @@ export class HandScene extends Phaser.Scene {
   // 预览条
   private previewBg!: Phaser.GameObjects.Rectangle;
   private previewText!: Phaser.GameObjects.Text;
+  private latestPreview?: PreviewResult;
+  private scoringOverlay?: Phaser.GameObjects.Container;
 
   // 操作按钮
   private playButton!: Phaser.GameObjects.Container;
@@ -132,6 +134,8 @@ export class HandScene extends Phaser.Scene {
     this.scrollDetailOverlay = undefined;
     this.scrollTargetConfirmOverlay = undefined;
     this.foresightOverlay = undefined;
+    this.scoringOverlay = undefined;
+    this.latestPreview = undefined;
     this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
@@ -374,7 +378,9 @@ export class HandScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     this.previewBg = this.add
       .rectangle(cx, 300, GAME_WIDTH - 32, 54, COLORS.illegalGray, 0.25)
-      .setStrokeStyle(2, COLORS.illegalGray);
+      .setStrokeStyle(2, COLORS.illegalGray)
+      .setInteractive({ useHandCursor: true });
+    this.previewBg.on('pointerdown', () => this.showScoringOverlay());
     this.previewText = this.add
       .text(cx, 300, '', {
         fontFamily: FONT_TITLE,
@@ -1031,6 +1037,7 @@ export class HandScene extends Phaser.Scene {
   // ---------------------------------------------------------------------
 
   private renderSlotAndPreview(payload: PreviewResult): void {
+    this.latestPreview = payload;
     this.slotContainer.removeAll(true);
     const slotTiles = this.round.slot;
 
@@ -1070,6 +1077,49 @@ export class HandScene extends Phaser.Scene {
     }
 
     this.refreshButtonStates();
+  }
+
+  private showScoringOverlay(): void {
+    const preview = this.latestPreview;
+    if (!preview || !preview.breakdown) return;
+    this.scoringOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = 420;
+    const b = preview.breakdown;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, 844, COLORS.bg, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 44, 300, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 116, `${preview.word} 计分`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const lines = [
+      `牌面筹码 ${b.chipsFromTiles}`,
+      `长度加分 ${b.lengthFlatBonus} · 遗物/卷轴加分 ${b.relicFlatBonus}`,
+      `总筹码 ${b.chips}`,
+      `长度倍率 x${b.lengthMult.toFixed(2)}`,
+      `遗物/附魔/稀有倍率 x${b.relicMult.toFixed(2)}`,
+      `连击倍率 x${b.streakMult.toFixed(2)}`,
+      `最终 ${b.chips} × ${b.mult.toFixed(2)} = ${b.finalScore}`,
+    ];
+    const body = this.add.text(54, cy - 76, lines.join('\n'), {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 108 },
+      lineSpacing: 6,
+    });
+    const close = this.makeButton(cx, cy + 112, '关闭', () => {
+      this.scoringOverlay?.destroy(true);
+      this.scoringOverlay = undefined;
+    });
+    dim.on('pointerdown', () => {
+      this.scoringOverlay?.destroy(true);
+      this.scoringOverlay = undefined;
+    });
+    this.scoringOverlay = this.add.container(0, 0, [dim, panel, title, body, close]).setDepth(1000);
   }
 
   // ---------------------------------------------------------------------

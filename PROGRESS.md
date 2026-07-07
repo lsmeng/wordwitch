@@ -357,6 +357,13 @@
 - 每次成功计分后记录词和分数,最多展示最近 3 个。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加计分解释 — 预览条公式
+
+- HandScene 预览条变为可点击区域。
+- 合法预览存在 breakdown 时,点击可打开计分公式面板。
+- 面板展示牌面筹码、加分、长度倍率、遗物/附魔/稀有倍率、连击倍率和最终分。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
