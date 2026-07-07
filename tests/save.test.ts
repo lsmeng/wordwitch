@@ -127,6 +127,8 @@ describe('Run 往返序列化', () => {
     const [relicIdA, relicIdB] = pickTwoRelicIds();
     run.addRelic(RELICS[relicIdA]);
     run.addRelic(RELICS[relicIdB]);
+    expect(run.addScroll('S15')).toBe(true);
+    expect(run.addScroll('S19')).toBe(true);
 
     const rareTile: Tile = {
       id: 'Q#rare1',
@@ -154,6 +156,7 @@ describe('Run 往返序列化', () => {
     expect(data.status).toBe('shop');
     expect(data.money).toBe(run.money);
     expect(data.ownedRelicIds.sort()).toEqual([relicIdA, relicIdB].sort());
+    expect(data.scrolls).toEqual(['S15', 'S19']);
     expect(data.playedWordsThisRun.sort()).toEqual([...run.playedWordsThisRun].sort());
     expect(data.masterTiles.some((t) => t.id === 'Q#rare1')).toBe(true);
     expect(data.round).toBeUndefined();
@@ -165,6 +168,7 @@ describe('Run 往返序列化', () => {
     expect(restored.money).toBe(run.money);
     expect(restored.status).toBe(run.status);
     expect(restored.owned.map((r) => r.id).sort()).toEqual(run.owned.map((r) => r.id).sort());
+    expect(restored.scrolls).toEqual(run.scrolls);
     expect([...restored.playedWordsThisRun].sort()).toEqual([...run.playedWordsThisRun].sort());
 
     // masterTiles:长度与内容(按 id 排序比较,序列化直接存原始数组不保证顺序稳定性假设)。
@@ -209,6 +213,7 @@ describe('Run 往返序列化', () => {
     const { run, dict } = makeRunHarness(WINNING_SEED);
     const [relicId] = pickTwoRelicIds();
     run.addRelic(RELICS[relicId]);
+    run.addScroll('S14');
 
     run.chooseBlind('safe');
     expect(run.status).toBe('playing');
@@ -225,6 +230,7 @@ describe('Run 往返序列化', () => {
     expect(restored.levelIndex).toBe(data.levelIndex);
     expect(restored.money).toBe(data.money);
     expect(restored.owned.map((r) => r.id)).toEqual([relicId]);
+    expect(restored.scrolls).toEqual(['S14']);
     expect(restored.round).toBeNull();
   });
 
@@ -282,6 +288,7 @@ describe('localStorage 存档往返', () => {
       status: 'shop',
       money: 17,
       ownedRelicIds: Object.keys(RELICS).slice(0, 2),
+      scrolls: ['S15'],
       playedWordsThisRun: ['cat', 'dog'],
       masterTiles: [
         { id: 'A#1', letter: 'A', baseScore: 1, bonusScore: 0, mult: 1, enchants: [] },
@@ -316,6 +323,15 @@ describe('localStorage 存档往返', () => {
     const data = { ...makeSampleSaveData(), version: SAVE_VERSION + 1 };
     writeSave(data);
     expect(readSave()).toBeNull();
+  });
+
+  it('readSave 兼容旧存档缺少 scrolls 字段', () => {
+    const data = makeSampleSaveData();
+    const legacy = { ...data };
+    delete legacy.scrolls;
+
+    writeSave(legacy);
+    expect(readSave()).toEqual(legacy);
   });
 
   it('clearSave 后 hasSave=false 且 readSave=null', () => {

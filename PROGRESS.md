@@ -237,3 +237,9 @@
 - 新增 wordHint.ts:基于当前手牌做前缀剪枝 DFS,优先更长词,同长度按字母序稳定返回;支持 wild asLetter 与 Boss extraLegal。
 - Round 暴露 findPlayableWordHint(),S15 Illumination/照明返回 hintWord;HandScene 卷轴提示行显示「可拼词:WORD」。
 - 新增 tests/wordHint.test.ts,scroll 测试扩到 49 项;卷轴总数更新为 16。
+
+## 追加存档完整性 — 卷轴库存
+
+- SaveData 新增可选 `scrolls?: string[]`,Run.serialize 写入卷轴库存,Run.deserialize 恢复已知卷轴 id 并跳过未知/超容量项。
+- tests/save.test.ts 增加卷轴往返、playing 降级保留卷轴、旧 v1 存档缺 scrolls 字段兼容。
+- docs/save.md 与 docs/scrolls.md 移除旧的“卷轴暂不持久化”遗留说明。

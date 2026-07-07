@@ -25,6 +25,7 @@ export interface SaveData {
   status: RunStatus; // 'blind' | 'playing' | 'shop' | 'won' | 'lost'
   money: number;
   ownedRelicIds: string[]; // 用 id,读档时从 RELICS 还原为 Relic 对象
+  scrolls?: string[]; // 卷轴库存 id;可选以兼容旧 v1 存档
   playedWordsThisRun: string[];
   masterTiles: Tile[]; // 直接存(Tile 是纯数据:id/letter/baseScore/bonusScore/mult/enchants/asLetter)
   bossId?: string | null; // 当前关 boss(若有)

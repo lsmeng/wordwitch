@@ -76,8 +76,7 @@ export const SCROLLS: Record<string, Scroll>;  // 已实现 16 条
 - `get scrolls()`、`addScroll(id): boolean`(满返 false)、`useScroll(id, targetTileId?): ScrollUseResult`:
   找到当前 Round(playing 时)→ 调 SCROLLS[id].use(round, target);ok 时从库存移除该卷轴,
   moneyGain 加进 money。非 playing 或无该卷轴 → {ok:false}。
-- 存档:save.md 的 SaveData 后续要含 scrolls(本任务先加字段到 Run;save.ts 若已存在则同步补 scrolls,
-  否则留给 T18——两任务不并行,按落地顺序谁后谁补)。
+- 存档:save.md 的 SaveData 含可选 `scrolls?: string[]`;Run.serialize 会写入库存,Run.deserialize 会恢复已知卷轴 id。
 
 ## 五、稀有字母被动(Q/Z/X/J)—— MVP 简化为 onScore(新建 src/engine/rareLetters.ts)
 

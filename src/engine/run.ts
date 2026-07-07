@@ -101,8 +101,7 @@ export class Run {
   private rng: ReturnType<typeof makeRng>;
   private currentBossValue: BossRule | null = null;
   private lastBossRuleId: string | null = null;
-  // 卷轴库存(T16,docs/scrolls.md 第四节)。TODO(T18 后续): 若 save.ts 尚未同步,
-  // 这里先不入存档——本任务范围内 save.ts 不改动,scrolls 暂不持久化。
+  // 卷轴库存(T16,docs/scrolls.md 第四节)。
   private readonly scrollsValue: string[] = [];
   private readonly tomeLevelValue: number;
   private readonly demoValue: boolean;
@@ -370,6 +369,7 @@ export class Run {
       status: this.statusValue,
       money: this.moneyValue,
       ownedRelicIds: this.ownedValue.map((r) => r.id),
+      scrolls: [...this.scrollsValue],
       playedWordsThisRun: [...this.playedWordsThisRunValue],
       masterTiles: this.masterTiles,
       bossId: this.currentBossValue?.id ?? null,
@@ -399,6 +399,11 @@ export class Run {
     for (const id of data.ownedRelicIds) {
       const relic = RELICS[id];
       if (relic) run.ownedValue.push(relic);
+    }
+
+    run.scrollsValue.length = 0;
+    for (const id of data.scrolls ?? []) {
+      if (SCROLLS[id] && run.scrollsValue.length < SCROLL_CAP) run.scrollsValue.push(id);
     }
 
     run.playedWordsThisRunValue.clear();

@@ -25,6 +25,7 @@ export interface SaveData {
   status: RunStatus;        // 'blind' | 'playing' | 'shop' | 'won' | 'lost'
   money: number;
   ownedRelicIds: string[];  // 用 id,读档时从 RELICS 还原为 Relic 对象
+  scrolls?: string[];       // 卷轴库存 id;可选以兼容旧 v1 存档
   playedWordsThisRun: string[];
   masterTiles: Tile[];      // 直接存(Tile 是纯数据:id/letter/baseScore/bonusScore/mult/enchants/asLetter)
   bossId?: string | null;   // 当前关 boss(若有)
@@ -37,7 +38,7 @@ export interface SaveData {
 
 - `serialize(): SaveData` —— 读出上述字段。playing 时 status 按需降级为可恢复点(见下)。
 - `static deserialize(data: SaveData, dict: Dict, bus: EventBus): Run` —— 重建 Run:
-  - 用 data.seed / data.masterTiles 构造,再直接写回 levelIndex/money/owned(由 id 查 RELICS)/
+  - 用 data.seed / data.masterTiles 构造,再直接写回 levelIndex/money/owned(由 id 查 RELICS)/scrolls/
     playedWordsThisRun/status/rng 状态。
   - **playing 恢复策略(MVP)**:若 data.status==='playing' 且无 round 快照,则重建为该关的 blind 或直接
     重开该关的 Round(用当前 rng 状态派生),status 置回 'playing' 或 'blind'(择一,在实现里注释说明)。
