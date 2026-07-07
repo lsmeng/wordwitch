@@ -439,3 +439,8 @@
 - 分享图与 StatsScene 使用同一组 dailyWinCount() / fixedChallengeWinCount() helper。
 - tests/share.test.ts 覆盖新统计行。
 - 验证:572 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加计划清晰度 — 100 项追踪补齐
+
+- docs/improvement-tracker.md 补齐 50-100 的候选任务,覆盖首页、挑战、图鉴、词库、商店、卷轴、局内反馈、存档、触控、上架外部项。
+- 98-100 明确标为外部人工/账号/真机验收项,避免把代码侧不可证明的工作伪装成已完成。
