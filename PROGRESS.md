@@ -243,3 +243,9 @@
 - SaveData 新增可选 `scrolls?: string[]`,Run.serialize 写入卷轴库存,Run.deserialize 恢复已知卷轴 id 并跳过未知/超容量项。
 - tests/save.test.ts 增加卷轴往返、playing 降级保留卷轴、旧 v1 存档缺 scrolls 字段兼容。
 - docs/save.md 与 docs/scrolls.md 移除旧的“卷轴暂不持久化”遗留说明。
+
+## 追加开局变化 — URL 角色选择
+
+- CharacterProfile 增加可选 startingScrollIds,新增 Oracle/预言者角色(开局带 S15 照明)。
+- 新增 requestedCharacter() 与 applyCharacterProfile(),支持起始金钱/遗物/卷轴资源;Run 增加 addMoney()。
+- RunScene 支持 `?character=<id>` 并把角色名追加进挑战/分享/反馈上下文;默认无参数不改变现有固定种子局。

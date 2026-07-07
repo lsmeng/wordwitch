@@ -15,7 +15,7 @@ import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
-import { requestedChallenge } from '../engine/campaign';
+import { applyCharacterProfile, requestedChallenge, requestedCharacter } from '../engine/campaign';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
@@ -138,10 +138,12 @@ export class RunScene extends Phaser.Scene {
     this.wordScores = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
     const fixedChallenge = requestedChallenge();
+    const character = requestedCharacter();
     this.isDemo = fixedChallenge?.demo ?? resolveDemoMode();
     const daily = !fixedChallenge && isDailyRequested();
     this.runSeed = fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
-    this.challengeLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
+    const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
+    this.challengeLabel = character ? `${seedLabel} · 角色 ${character.nameZh}` : seedLabel;
 
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
@@ -149,6 +151,7 @@ export class RunScene extends Phaser.Scene {
 
     this.bus = makeEventBus();
     this.run = new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
+    if (character) applyCharacterProfile(this.run, character);
 
     this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
     this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => {

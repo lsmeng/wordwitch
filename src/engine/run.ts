@@ -210,6 +210,12 @@ export class Run {
     return true;
   }
 
+  /** 增加金钱(非正数忽略),供角色/事件奖励使用。 */
+  addMoney(n: number): void {
+    if (n <= 0) return;
+    this.moneyValue += n;
+  }
+
   /** 加入 owned(按 id 去重,已持有则忽略)。 */
   addRelic(r: Relic): void {
     if (this.ownedValue.some((o) => o.id === r.id)) return;

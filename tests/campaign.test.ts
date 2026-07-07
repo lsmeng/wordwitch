@@ -3,12 +3,27 @@ import {
   CAMPAIGN_CHAPTERS,
   CHARACTER_PROFILES,
   FIXED_CHALLENGES,
+  applyCharacterProfile,
   campaignNodeCounts,
   getCampaignChapter,
   getCharacterProfile,
   getFixedChallenge,
   requestedChallenge,
+  requestedCharacter,
 } from '@engine/campaign';
+import { Run } from '@engine/run';
+import { makeEventBus } from '@engine/events';
+import { loadDict } from '@engine/dict';
+import { encodeWords, filterWords, normalizeWords } from '@engine/dictCodec';
+import { makeStartingDeck } from '@engine/tiles';
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.slice().buffer as ArrayBuffer;
+}
+
+function buildDict() {
+  return loadDict(toArrayBuffer(encodeWords(normalizeWords(filterWords(['cat', 'dog'])))));
+}
 
 describe('campaign configuration', () => {
   it('has three chapters with boss endpoints and route variety', () => {
@@ -23,10 +38,11 @@ describe('campaign configuration', () => {
   });
 
   it('has distinct starter profiles', () => {
-    expect(CHARACTER_PROFILES.length).toBeGreaterThanOrEqual(3);
+    expect(CHARACTER_PROFILES.length).toBeGreaterThanOrEqual(4);
     expect(new Set(CHARACTER_PROFILES.map((c) => c.id)).size).toBe(CHARACTER_PROFILES.length);
     expect(getCharacterProfile('apprentice')?.startingMoney).toBe(0);
     expect(getCharacterProfile('gambler')?.startingMoney).toBeGreaterThan(0);
+    expect(getCharacterProfile('oracle')?.startingScrollIds).toContain('S15');
   });
 
   it('has ten fixed challenges with stable seeds', () => {
@@ -43,5 +59,26 @@ describe('campaign configuration', () => {
     expect(requestedChallenge('?challenge=boss-rush')?.id).toBe('boss-rush');
     expect(requestedChallenge('?challenge=nope')).toBeUndefined();
     expect(requestedChallenge('?daily=1')).toBeUndefined();
+  });
+
+  it('can resolve requested character query params', () => {
+    expect(requestedCharacter('?character=curator')?.id).toBe('curator');
+    expect(requestedCharacter('?character=nope')).toBeUndefined();
+    expect(requestedCharacter('?daily=1')).toBeUndefined();
+  });
+
+  it('applies starter profile resources to a run', () => {
+    const run = new Run(1, makeStartingDeck(), buildDict(), makeEventBus(), true);
+    const curator = getCharacterProfile('curator')!;
+    applyCharacterProfile(run, curator);
+    expect(run.owned.map((r) => r.id)).toContain('word-scholar');
+
+    const oracle = getCharacterProfile('oracle')!;
+    applyCharacterProfile(run, oracle);
+    expect(run.scrolls).toContain('S15');
+
+    const gambler = getCharacterProfile('gambler')!;
+    applyCharacterProfile(run, gambler);
+    expect(run.money).toBe(gambler.startingMoney);
   });
 });

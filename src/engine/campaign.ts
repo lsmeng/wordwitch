@@ -3,7 +3,9 @@
  * 需要的结构落成纯数据 + 纯函数,便于后续 UI 路线图/角色选择接入。
  */
 
-import type { BlindKind } from './run';
+import type { BlindKind, Run } from './run';
+import { RELICS } from './relics/index';
+import { SCROLLS } from './scroll';
 
 export type CampaignNodeKind = 'battle' | 'elite' | 'shop' | 'event' | 'rest' | 'boss';
 
@@ -29,6 +31,7 @@ export interface CharacterProfile {
   desc: string;
   startingMoney: number;
   startingRelicIds: string[];
+  startingScrollIds?: string[];
   preferredBlind?: BlindKind;
 }
 
@@ -111,6 +114,16 @@ export const CHARACTER_PROFILES: readonly CharacterProfile[] = [
     startingRelicIds: ['word-scholar'],
     preferredBlind: 'safe',
   },
+  {
+    id: 'oracle',
+    name: 'Oracle',
+    nameZh: '预言者',
+    desc: '开局带照明卷轴,适合学习词路。',
+    startingMoney: 0,
+    startingRelicIds: [],
+    startingScrollIds: ['S15'],
+    preferredBlind: 'safe',
+  },
 ];
 
 export const FIXED_CHALLENGES: readonly FixedChallenge[] = [
@@ -145,6 +158,27 @@ export function requestedChallenge(search?: string): FixedChallenge | undefined 
     return id ? getFixedChallenge(id) : undefined;
   } catch {
     return undefined;
+  }
+}
+
+export function requestedCharacter(search?: string): CharacterProfile | undefined {
+  try {
+    const query = search ?? (typeof location === 'undefined' ? '' : location.search);
+    const id = new URLSearchParams(query).get('character');
+    return id ? getCharacterProfile(id) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function applyCharacterProfile(run: Run, profile: CharacterProfile): void {
+  run.addMoney(profile.startingMoney);
+  for (const id of profile.startingRelicIds) {
+    const relic = RELICS[id];
+    if (relic) run.addRelic(relic);
+  }
+  for (const id of profile.startingScrollIds ?? []) {
+    if (SCROLLS[id]) run.addScroll(id);
   }
 }
 
