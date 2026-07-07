@@ -194,7 +194,41 @@ export class StartScene extends Phaser.Scene {
   }
 
   private startRun(options: RunStartOptions): void {
+    if (options.forceNew && hasSave()) {
+      this.showSaveOverwriteConfirm(options);
+      return;
+    }
     this.scene.start('Run', options);
+  }
+
+  private showSaveOverwriteConfirm(options: RunStartOptions): void {
+    this.detailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 36, 260, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 96, '覆盖当前存档?', {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(cx - 150, cy - 54, '开始新局会覆盖当前普通存档。继续存档按钮仍可返回旧进度。', {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#c9b8d8',
+      wordWrap: { width: 300 },
+      lineSpacing: 5,
+    });
+    const confirm = this.makeButton(cx - 82, cy + 82, '开始', () => {
+      this.scene.start('Run', options);
+    }, 130, 46);
+    const cancel = this.makeButton(cx + 82, cy + 82, '取消', () => {
+      this.detailOverlay?.destroy(true);
+      this.detailOverlay = undefined;
+    }, 130, 46);
+    this.detailOverlay = this.add.container(0, 0, [dim, panel, title, body, confirm, cancel]).setDepth(1000);
   }
 
   private openCollection(): void {

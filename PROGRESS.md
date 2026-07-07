@@ -415,6 +415,12 @@
 - RunScene 结算页在 Demo 局显示前 3 关、精简遗物池等限制说明。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加首页安全 — 存档覆盖确认
+
+- StartScene 的 forceNew 入口在存在普通存档时先弹出确认。
+- 新局、每日挑战、固定挑战都会经过该确认;继续存档不受影响。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
