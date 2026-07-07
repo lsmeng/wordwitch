@@ -490,6 +490,7 @@
 
 - docs/name-clearance-notes.md 记录 Wordwitch/Word Witch 公开检索结果、近似应用和建议决策。
 - docs/release-checklist.md / docs/store-listing.md 指向名称初筛,并保留正式后台/USPTO 人工复核要求。
+- docs/improvement-tracker.md 将 100 调整为项目内初筛已完成、正式后台/USPTO/提交仍外部。
 
 ## 追加 iOS 字体验收 — 修复移动 WebView 方框字
 
@@ -505,6 +506,14 @@
 - Android emulator 截图 artifacts/android-emulator-wordwitch-systembars.png:首页中文/英文正常显示,状态栏和 Home indicator 未遮挡主按钮。
 - Capacitor SystemBars insetsHandling 设为 disable,避免 Android WebView 启动早期注入 safe-area CSS 报错;前端改用 var(--safe-area-inset-*, env(...)) fallback。
 - logcat 未再出现 Error injecting safe area CSS;APK SHA256 aacfeffb7e56fc17a9dbead405e30990f44f7bbe3cf02ca4513bd37d110940ac。
+
+## 追加上架签名资产 — 隐私与签名模板
+
+- Android release 签名支持 android/release-signing.properties 或 WORDWITCH_ANDROID_* 环境变量,真实密钥被 .gitignore 排除。
+- android/release-signing.properties.template 给出本地签名字段模板。
+- iOS 新增 PrivacyInfo.xcprivacy 并加入 Xcode Resources,声明当前构建不追踪、不收集数据。
+- docs/store-submission-answers.md 汇总 App Store Connect / Play Console 隐私和签名填写口径。
+- 验证:PrivacyInfo plutil OK,585 单测绿,lint 绿,build 绿,cap sync 绿,Android debug/release 构建绿,iOS simulator Debug build 绿。
 
 ## 追加内容实现 — 卷轴 S14/S18/S19
 

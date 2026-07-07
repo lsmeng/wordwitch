@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+def releaseSigningProperties = new Properties()
+def releaseSigningFile = rootProject.file('release-signing.properties')
+if (releaseSigningFile.exists()) {
+    releaseSigningFile.withInputStream { releaseSigningProperties.load(it) }
+}
+
+def releaseStoreFile = releaseSigningProperties.getProperty('storeFile') ?: System.getenv('WORDWITCH_ANDROID_STORE_FILE')
+def releaseStorePassword = releaseSigningProperties.getProperty('storePassword') ?: System.getenv('WORDWITCH_ANDROID_STORE_PASSWORD')
+def releaseKeyAlias = releaseSigningProperties.getProperty('keyAlias') ?: System.getenv('WORDWITCH_ANDROID_KEY_ALIAS')
+def releaseKeyPassword = releaseSigningProperties.getProperty('keyPassword') ?: System.getenv('WORDWITCH_ANDROID_KEY_PASSWORD')
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     namespace = "com.geoclaw.wordwitch"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +28,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

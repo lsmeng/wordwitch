@@ -1,0 +1,7 @@
+# Copy this file to android/release-signing.properties and fill in local secrets.
+# Never commit the filled file or the keystore.
+
+storeFile=/absolute/path/to/wordwitch-release.keystore
+storePassword=change-me
+keyAlias=wordwitch
+keyPassword=change-me

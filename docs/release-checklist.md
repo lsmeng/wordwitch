@@ -24,6 +24,7 @@
   5. 首页挑战:角色资源、Tome、每日/固定挑战入口。
 - 15 秒录屏:Start small → build → score big → Boss → title。
 - 隐私政策:使用 `docs/privacy-policy.md`。
+- 隐私/后台填写口径:使用 `docs/store-submission-answers.md`。
 - 商店文案:使用 `docs/store-listing.md`。
 - App icon:使用 `public/assets/art/icon-1024.png`。
 - BGM:若加入,记录来源/授权到 `docs/credits.md`。
@@ -35,14 +36,18 @@
 - Apple Developer Program / Google Play Console 账号。
 - iOS Bundle ID / Android applicationId 是否最终确认:`com.geoclaw.wordwitch`。
 - 版本号:Web/package `0.1.0`; Android `versionName 0.1.0`, `versionCode 1`; iOS `MARKETING_VERSION 0.1.0`, `CURRENT_PROJECT_VERSION 1`。
-- 签名证书、版本号、隐私问卷。
+- Android 签名模板:`android/release-signing.properties.template`;真实 `release-signing.properties` / `.jks` / `.keystore` 不入库。
+- iOS 隐私 manifest:`ios/App/App/PrivacyInfo.xcprivacy`。
+- 签名证书、隐私问卷后台提交。
 
 ## 2026-07-07 包壳验证记录
 
 - ✅ `npm run cap:sync`:成功同步 Web assets 到 Android/iOS。
 - ✅ iOS simulator Debug:`xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build` 成功。
 - ✅ Android debug APK:`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME="/opt/homebrew/share/android-commandlinetools" ANDROID_SDK_ROOT="/opt/homebrew/share/android-commandlinetools" ./gradlew assembleDebug` 成功。
+- ✅ Android release unsigned APK:`./gradlew assembleRelease` 成功;未配置真实 release keystore 时产物为 `android/app/build/outputs/apk/release/app-release-unsigned.apk`。
 - ✅ iOS simulator 启动截图:`artifacts/ios-simulator-wordwitch-fontfix.png`(本地验证产物,不入库);首页中文/英文正常显示,刘海和 Home indicator 未遮挡主要按钮。
 - ✅ Android emulator 启动截图:`artifacts/android-emulator-wordwitch-systembars.png`(本地验证产物,不入库);首页中文/英文正常显示,状态栏和 Home indicator 未遮挡主要按钮。
 - ✅ Android logcat 未再出现 `Error injecting safe area CSS`;`Displayed com.geoclaw.wordwitch/.MainActivity` 正常。
 - Android debug APK 路径:`android/app/build/outputs/apk/debug/app-debug.apk`;SHA256 `aacfeffb7e56fc17a9dbead405e30990f44f7bbe3cf02ca4513bd37d110940ac`。
+- Android unsigned release APK SHA256 `b2001fb80b0a83d7099f7c74e5fb2f53d047af77f461b3f3283ce566fd0dc5a0`。
