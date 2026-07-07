@@ -1,6 +1,7 @@
 /** 竖屏基准分辨率(iPhone 逻辑像素级)——所有 UI 布局以此为基准,再等比缩放适配。 */
 export const GAME_WIDTH = 390;
 export const GAME_HEIGHT = 844;
+export const MIN_TOUCH_SIZE = 44;
 
 export const APP_VERSION = '0.1.0';
 export const APP_BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL ?? 'local';

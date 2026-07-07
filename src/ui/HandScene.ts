@@ -13,7 +13,7 @@ import { SCROLLS } from '../engine/scroll';
 import type { GameSettings } from '../engine/settings';
 import { wordInsight } from '../engine/lexicon';
 import { getDict } from './dictHolder';
-import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { GAME_WIDTH, COLORS, FONT_TITLE, FONT_BODY, MIN_TOUCH_SIZE } from './constants';
 import { renderTileFace, addTileBadges } from './tileFace';
 import { comboBeeper } from './audio';
 
@@ -498,7 +498,7 @@ export class HandScene extends Phaser.Scene {
 
   private makeButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
     const bg = this.add
-      .rectangle(0, 0, 90, 34, COLORS.witch, 0.85)
+      .rectangle(0, 0, 90, MIN_TOUCH_SIZE, COLORS.witch, 0.85)
       .setStrokeStyle(2, COLORS.parchment)
       .setInteractive({ useHandCursor: true });
     const text = this.add
@@ -743,7 +743,7 @@ export class HandScene extends Phaser.Scene {
       const label = scroll ? scroll.nameZh : id;
       const active = this.pendingScrollTarget === id;
       const bg = this.add
-        .rectangle(0, 0, btnW, 32, active ? COLORS.slotHighlight : COLORS.scrollButton, 0.9)
+        .rectangle(0, 0, btnW, MIN_TOUCH_SIZE, active ? COLORS.slotHighlight : COLORS.scrollButton, 0.9)
         .setStrokeStyle(2, COLORS.parchment)
         .setInteractive({ useHandCursor: true });
       const text = this.add

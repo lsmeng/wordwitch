@@ -440,6 +440,12 @@
 - 导入 settings 后立即同步当前设置状态和音量文本。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加触控约束 — 最小热区
+
+- constants.ts 增加 MIN_TOUCH_SIZE=44。
+- HandScene 操作按钮/卷轴按钮与 SettingsScene 小按钮统一使用最小 44px 高度。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

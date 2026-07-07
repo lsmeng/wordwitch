@@ -15,7 +15,7 @@ import {
   writeSettings,
 } from '../save/storage';
 import { bgmPlayer, comboBeeper } from './audio';
-import { APP_BUILD_LABEL, APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { APP_BUILD_LABEL, APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY, MIN_TOUCH_SIZE } from './constants';
 
 /**
  * 设置页(T24)。一屏开关列表:音效开/关、音乐开/关、音量 +/-、震动开/关、左手模式、低刺激模式,
@@ -297,7 +297,7 @@ export class SettingsScene extends Phaser.Scene {
 
   private buildSmallButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
     const bg = this.add
-      .rectangle(0, 0, 56, 36, COLORS.witch, 0.85)
+      .rectangle(0, 0, 56, MIN_TOUCH_SIZE, COLORS.witch, 0.85)
       .setStrokeStyle(2, COLORS.parchment)
       .setInteractive({ useHandCursor: true });
     const text = this.add
