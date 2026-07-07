@@ -388,6 +388,14 @@
 - 展示起始金币、偏好盲注、起始遗物和起始卷轴。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加角色进度 — 通关记录
+
+- MetaProgress 增加兼容式 characterResults,记录角色 attempts/wins。
+- RunScene 在结算时按本局角色写入角色尝试与通关结果。
+- StartScene 角色按钮展示「通关 wins/attempts」状态。
+- 新增 meta 测试覆盖旧存档缺 characterResults 的兼容路径。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

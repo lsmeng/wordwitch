@@ -22,6 +22,8 @@ import {
   scrollResult,
   recordRareLetterProgress,
   rareLetterResult,
+  recordCharacterResult,
+  characterResult,
   dailyWinCount,
   fixedChallengeWinCount,
   unlockedAchievements,
@@ -64,6 +66,7 @@ describe('emptyMeta', () => {
     expect(meta.relicResults).toEqual({});
     expect(meta.scrollResults).toEqual({});
     expect(meta.rareLetterResults).toEqual({});
+    expect(meta.characterResults).toEqual({});
   });
 });
 
@@ -348,6 +351,23 @@ describe('rare letter results', () => {
     });
     expect(rareLetterResult(meta, 'Z')?.playedCount).toBe(1);
     expect(rareLetterResult(meta, 'X')).toBeUndefined();
+  });
+});
+
+describe('character results', () => {
+  it('records attempts and wins while tolerating old meta without characterResults', () => {
+    let meta: MetaProgress = { ...emptyMeta(), characterResults: undefined };
+    meta = recordCharacterResult(meta, 'apprentice', false);
+    meta = recordCharacterResult(meta, 'apprentice', true);
+    meta = recordCharacterResult(meta, 'oracle', true);
+
+    expect(characterResult(meta, 'apprentice')).toEqual({
+      characterId: 'apprentice',
+      attempts: 2,
+      wins: 1,
+    });
+    expect(characterResult(meta, 'oracle')?.wins).toBe(1);
+    expect(characterResult(meta, 'missing')).toBeUndefined();
   });
 });
 

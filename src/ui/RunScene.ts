@@ -14,6 +14,7 @@ import {
   emptyMeta,
   recordBossResult,
   recordChallengeResult,
+  recordCharacterResult,
   recordDailyResult,
   recordRareLetterProgress,
   recordRelicOwned,
@@ -158,6 +159,7 @@ export class RunScene extends Phaser.Scene {
   private challengeLabel = '固定种子';
   private dailyDateKey?: string;
   private fixedChallengeId?: string;
+  private characterId?: string;
 
   constructor() {
     super('Run');
@@ -188,6 +190,7 @@ export class RunScene extends Phaser.Scene {
     this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
     const character = data?.characterId ? getCharacterProfile(data.characterId) : requestedCharacter();
+    this.characterId = character?.id;
     const explicitDemo = data?.demo ?? resolveDemoMode();
     this.isDemo = fixedChallenge?.demo ?? explicitDemo;
     const tomeLevel = data?.tomeLevel ?? 0;
@@ -295,6 +298,9 @@ export class RunScene extends Phaser.Scene {
     if (this.fixedChallengeId) {
       const bestScore = this.wordScores.reduce((best, score) => Math.max(best, score), 0);
       next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
+    }
+    if (this.characterId) {
+      next = recordCharacterResult(next, this.characterId, won);
     }
     next = this.recordBossProgress(next);
     next = this.recordRelicProgress(next);

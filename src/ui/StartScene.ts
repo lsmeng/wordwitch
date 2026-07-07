@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES, type FixedChallenge } from '../engine/campaign';
 import { dailySeed, utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
-import { challengeResult, dailyResult, dailyWinCount, emptyMeta, unlockedTomes } from '../engine/meta';
+import { characterResult, challengeResult, dailyResult, dailyWinCount, emptyMeta, unlockedTomes } from '../engine/meta';
+import type { MetaProgress } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { hasSave, readMeta, readSave, readSettings } from '../save/storage';
@@ -79,7 +80,7 @@ export class StartScene extends Phaser.Scene {
     const dailyLabel = today ? (today.won ? '每日 已通关' : `每日 已尝试${today.attempts}`) : '每日挑战';
     this.selectedTome = Math.min(this.selectedTome, tomeCount - 1);
     children.push(
-      this.makeButton(cx, 170, this.characterButtonLabel(character), () => {
+      this.makeButton(cx, 170, this.characterButtonLabel(character, meta), () => {
         this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
         this.render();
       }, 320, 66),
@@ -324,7 +325,7 @@ export class StartScene extends Phaser.Scene {
     return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
   }
 
-  private characterButtonLabel(character: (typeof CHARACTER_PROFILES)[number]): string {
+  private characterButtonLabel(character: (typeof CHARACTER_PROFILES)[number], meta: MetaProgress): string {
     const relics = character.startingRelicIds.length > 0
       ? character.startingRelicIds.map((id) => RELICS[id]?.nameZh ?? id).join('/')
       : '无遗物';
@@ -332,7 +333,9 @@ export class StartScene extends Phaser.Scene {
       ? (character.startingScrollIds ?? []).map((id) => SCROLLS[id]?.nameZh ?? id).join('/')
       : '无卷轴';
     const blind = character.preferredBlind === 'risky' ? '偏冒险' : '偏稳妥';
-    return `角色 ${character.nameZh} · $${character.startingMoney} · ${blind}\n${relics} · ${scrolls}`;
+    const result = characterResult(meta, character.id);
+    const status = result ? `通关 ${result.wins}/${result.attempts}` : '未尝试';
+    return `角色 ${character.nameZh} · $${character.startingMoney} · ${blind} · ${status}\n${relics} · ${scrolls}`;
   }
 
   private filteredChallenges(): readonly (typeof FIXED_CHALLENGES)[number][] {

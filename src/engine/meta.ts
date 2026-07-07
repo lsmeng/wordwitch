@@ -20,6 +20,7 @@ export interface MetaProgress {
   relicResults?: Record<string, RelicResult>; // relic id -> 拥有过统计;兼容旧 v1 存档
   scrollResults?: Record<string, ScrollResult>; // scroll id -> 使用统计;兼容旧 v1 存档
   rareLetterResults?: Record<string, RareLetterResult>; // Q/Z/X/J -> 获得/打出统计;兼容旧 v1 存档
+  characterResults?: Record<string, CharacterResult>; // character id -> 角色通关统计;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -76,6 +77,12 @@ export interface RareLetterResult {
   lastSeenAt: number;
 }
 
+export interface CharacterResult {
+  characterId: string;
+  attempts: number;
+  wins: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -100,6 +107,7 @@ export function emptyMeta(): MetaProgress {
     relicResults: {},
     scrollResults: {},
     rareLetterResults: {},
+    characterResults: {},
   };
 }
 
@@ -466,6 +474,26 @@ export function recordRareLetterProgress(
 
 export function rareLetterResult(meta: MetaProgress, letter: string): RareLetterResult | undefined {
   return meta.rareLetterResults?.[letter.toUpperCase()];
+}
+
+export function recordCharacterResult(meta: MetaProgress, characterId: string, won: boolean): MetaProgress {
+  const prev = meta.characterResults?.[characterId];
+  const next: CharacterResult = {
+    characterId,
+    attempts: (prev?.attempts ?? 0) + 1,
+    wins: (prev?.wins ?? 0) + (won ? 1 : 0),
+  };
+  return {
+    ...meta,
+    characterResults: {
+      ...(meta.characterResults ?? {}),
+      [characterId]: next,
+    },
+  };
+}
+
+export function characterResult(meta: MetaProgress, characterId: string): CharacterResult | undefined {
+  return meta.characterResults?.[characterId];
 }
 
 export function dailyWinCount(meta: MetaProgress): number {
