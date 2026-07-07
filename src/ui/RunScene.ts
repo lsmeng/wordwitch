@@ -469,7 +469,7 @@ export class RunScene extends Phaser.Scene {
     const detail = this.add
       .text(
         cx,
-        cy + 10,
+        cy + 4,
         isDemoWin
           ? '试玩到此为止——完整版还有 5 关、30 个遗物等你解锁。'
           : won
@@ -484,8 +484,17 @@ export class RunScene extends Phaser.Scene {
         },
       )
       .setOrigin(0.5);
+    const summary = this.add
+      .text(cx, cy + 54, this.runSummaryText(), {
+        fontFamily: FONT_BODY,
+        fontSize: '13px',
+        color: '#9b7fb0',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 80 },
+      })
+      .setOrigin(0.5);
 
-    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail];
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, summary];
 
     if (isDemoWin) {
       // 占位 CTA:不接真实商店/支付,只展示解锁完整版的引导按钮。
@@ -495,9 +504,9 @@ export class RunScene extends Phaser.Scene {
       children.push(unlockBtn);
     }
 
-    const retryY = isDemoWin ? cy + 164 : cy + 90;
-    const statsY = isDemoWin ? cy + 238 : cy + 164;
-    const settingsY = isDemoWin ? cy + 312 : cy + 238;
+    const retryY = isDemoWin ? cy + 184 : cy + 118;
+    const statsY = isDemoWin ? cy + 258 : cy + 192;
+    const settingsY = isDemoWin ? cy + 332 : cy + 266;
 
     const retryBtn = this.makeBigButton(cx, retryY, '再来一局', () => {
       this.scene.restart();
@@ -511,6 +520,18 @@ export class RunScene extends Phaser.Scene {
     children.push(retryBtn, statsBtn, settingsBtn);
 
     this.endOverlay = this.add.container(0, 0, children);
+  }
+
+  private runSummaryText(): string {
+    if (this.wordsPlayed.length === 0) return '本局没有成功打出单词。';
+    let bestIdx = 0;
+    for (let i = 1; i < this.wordScores.length; i++) {
+      if ((this.wordScores[i] ?? 0) > (this.wordScores[bestIdx] ?? 0)) bestIdx = i;
+    }
+    const bestWord = this.wordsPlayed[bestIdx]?.toUpperCase() ?? '(暂无)';
+    const bestScore = this.wordScores[bestIdx] ?? 0;
+    const longest = [...this.wordsPlayed].sort((a, b) => b.length - a.length)[0]?.toUpperCase() ?? '(暂无)';
+    return `出词 ${this.wordsPlayed.length} · 最高 ${bestWord} ${bestScore} · 最长 ${longest}`;
   }
 
   /** 从通关/落败覆盖层打开 StatsScene(T19 收尾);meta 已在 onRunEnd 时写入,这里重读展示。 */
