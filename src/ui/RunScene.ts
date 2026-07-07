@@ -13,12 +13,13 @@ import { defaultSettings, type GameSettings } from '../engine/settings';
 import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
+import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
-/** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
-const RUN_SEED = 12345;
+/** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
+const DEFAULT_RUN_SEED = 12345;
 
 /**
  * 是否以 Demo 模式运行本局(T26,src/engine/demo.ts 唯一真源)。两种方式二选一即可开启:
@@ -110,6 +111,8 @@ export class RunScene extends Phaser.Scene {
    * launchShop() 据此把 Shop 的 relicPool 收窄到 DEMO_RELIC_IDS。
    */
   private isDemo = false;
+  private runSeed = DEFAULT_RUN_SEED;
+  private challengeLabel = '固定种子';
 
   constructor() {
     super('Run');
@@ -131,13 +134,16 @@ export class RunScene extends Phaser.Scene {
     this.wordsPlayed = [];
     this.wordScores = [];
     this.isDemo = resolveDemoMode();
+    const daily = isDailyRequested();
+    this.runSeed = daily ? dailySeed() : DEFAULT_RUN_SEED;
+    this.challengeLabel = daily ? dailyLabel() : '固定种子';
 
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
 
     this.bus = makeEventBus();
-    this.run = new Run(RUN_SEED, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
+    this.run = new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
 
     this.unsubBlind = this.bus.on('onBlind', () => this.showBlindOverlay());
     this.unsubRunEnd = this.bus.on('onRunEnd', (payload) => {
@@ -242,7 +248,7 @@ export class RunScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     const moneyText = this.add
-      .text(cx, cy - 148, `金钱 $${this.run.money}`, {
+      .text(cx, cy - 148, `金钱 $${this.run.money} · ${this.challengeLabel}`, {
         fontFamily: FONT_BODY,
         fontSize: '14px',
         color: '#9b7fb0',
@@ -351,7 +357,7 @@ export class RunScene extends Phaser.Scene {
 
   private deriveShopSeed(): number {
     // 派生 seed:整局 seed 与当前关卡混合,保证同局可复现但不同关不同商店。
-    return (RUN_SEED ^ ((this.run.levelIndex + 1) * 0x2545f491)) >>> 0;
+    return (this.runSeed ^ ((this.run.levelIndex + 1) * 0x2545f491)) >>> 0;
   }
 
   // ---------------------------------------------------------------------
@@ -457,7 +463,8 @@ export class RunScene extends Phaser.Scene {
     const level = this.run ? this.run.levelIndex + 1 : '?';
     return [
       `Wordwitch ${APP_VERSION}`,
-      `seed=${RUN_SEED}`,
+      `challenge=${this.challengeLabel}`,
+      `seed=${this.runSeed}`,
       `level=${level}`,
       `status=${this.run?.status ?? 'unknown'}`,
       `demo=${this.isDemo ? '1' : '0'}`,

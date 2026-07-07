@@ -171,3 +171,11 @@
 - 反馈信息:SettingsScene 加「复制反馈信息」按钮,包含版本、固定 seed、关卡、状态、demo、URL、UA;便于用户回报真机问题。
 - 测试维护:demo.test 的旧 E/I/L/N/S/T 必胜夹具升级为对 Boss 规则更稳健的词池与 preview 合法性策略,不再依赖旧 Boss 抽取序列。
 - 验证:512 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加体验改进 — 每日挑战
+
+- 新增 `src/engine/challenge.ts`:UTC 日期 key、FNV-1a uint32 seed、每日挑战 label、`?daily=1` 检测均为纯函数,方便测试与复现。
+- RunScene 支持 `?daily=1`:普通模式仍用固定种子 12345;每日挑战按 UTC 日期派生 seed,商店 seed 也随整局 seed 派生。
+- 盲注页显示当前是「固定种子」还是「每日挑战 YYYY-MM-DD」;设置页复制反馈信息也包含 challenge 与 seed。
+- 新增 tests/challenge.test.ts 覆盖日期 key、同日 seed 稳定、隔日不同、URL 参数检测。
+- 验证:516 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
