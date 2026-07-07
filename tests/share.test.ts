@@ -16,6 +16,11 @@ describe('share helpers', () => {
     expect(buildShareLines(meta)).toContain('每日通关 1 · 挑战通关 1');
   });
 
+  it('includes the next achievement target', () => {
+    const lines = buildShareLines(emptyMeta());
+    expect(lines.some((line) => line.startsWith('下个目标 '))).toBe(true);
+  });
+
   it('formats filenames by local date', () => {
     expect(shareFilename(new Date(2026, 6, 7))).toBe('wordwitch-stats-20260707.png');
   });

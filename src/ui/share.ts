@@ -4,7 +4,7 @@
  * 不依赖 Phaser——纯 DOM + engine 的 MetaProgress 数据,方便脱离场景单测。
  */
 import type { MetaProgress } from '../engine/meta';
-import { careerVocabCount, dailyWinCount, fixedChallengeWinCount } from '../engine/meta';
+import { careerVocabCount, dailyWinCount, fixedChallengeWinCount, nextAchievements } from '../engine/meta';
 import { COLORS } from './constants';
 
 /** 战绩图固定尺寸(竖版,魔女书房风)。 */
@@ -24,6 +24,8 @@ export function buildShareLines(meta: MetaProgress, contextLines: string[] = [])
     `游玩局数 ${meta.runsPlayed} · 通关 ${meta.runsWon}`,
     `每日通关 ${dailyWinCount(meta)} · 挑战通关 ${fixedChallengeWinCount(meta)}`,
   ];
+  const next = nextAchievements(meta, 1)[0];
+  lines.push(next ? `下个目标 ${next.title} ${next.progress(meta)}` : '全部成就已达成');
   return [...lines, ...contextLines];
 }
 
