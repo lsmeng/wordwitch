@@ -30,6 +30,7 @@
 - ✅ 3 个角色 profile 已落地,供后续角色选择 UI 接入。
 - ✅ 词汇洞察 helpers 已落地到 `src/engine/lexicon.ts`。
 - ✅ 真机/上架检查清单已落地到 `docs/release-checklist.md`。
+- ✅ 扩展内容目录已落地到 `src/engine/contentExpansion.ts`:诅咒遗物、事件节点、商店事件、额外 Boss、额外卷轴草案。
 
 ## 后续大项
 

@@ -194,3 +194,10 @@
 - 新增 lexicon.ts:常见词释义小词库、罕见词标记、单局新增词汇摘要,为词汇本/结算页接入做准备。
 - 新增 tests/campaign.test.ts 与 tests/lexicon.test.ts。
 - 验证:525 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加内容目录 — 扩展遗物/事件/Boss/卷轴
+
+- 新增 contentExpansion.ts:10 个扩展遗物草案(含 3 个 cursed 并明确 drawback)、3 个战役事件、4 个商店事件、6 个额外 Boss 草案、8 个额外卷轴草案。
+- 这些内容暂不注册进主随机池,避免未经真人 playtest 的内容影响当前平衡;作为战役/后续版本/事件 UI 的可测内容源。
+- 新增 specsByTag/validateUniqueIds 工具与 tests/contentExpansion.test.ts。
+- 验证:529 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
