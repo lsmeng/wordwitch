@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { SETTINGS_VERSION, defaultSettings, clampVolume, type GameSettings } from '@engine/settings';
+import { SETTINGS_VERSION, defaultSettings, clampVolume, normalizeSettings, type GameSettings } from '@engine/settings';
 import {
   writeSettings,
   readSettings,
@@ -17,6 +17,7 @@ describe('defaultSettings', () => {
     expect(s.volume).toBe(0.8);
     expect(s.vibrationOn).toBe(true);
     expect(s.leftHanded).toBe(false);
+    expect(s.reducedMotion).toBe(false);
   });
 });
 
@@ -31,6 +32,31 @@ describe('clampVolume', () => {
 
   it('NaN 钳制为 0', () => {
     expect(clampVolume(Number.NaN)).toBe(0);
+  });
+});
+
+describe('normalizeSettings', () => {
+  it('补齐新增字段并钳制音量', () => {
+    expect(
+      normalizeSettings({
+        version: SETTINGS_VERSION,
+        sfxOn: false,
+        volume: 1.4,
+        vibrationOn: false,
+        leftHanded: true,
+      }),
+    ).toEqual({
+      version: SETTINGS_VERSION,
+      sfxOn: false,
+      volume: 1,
+      vibrationOn: false,
+      leftHanded: true,
+      reducedMotion: false,
+    });
+  });
+
+  it('版本不符返回 null', () => {
+    expect(normalizeSettings({ version: SETTINGS_VERSION + 1 })).toBeNull();
   });
 });
 
@@ -68,6 +94,7 @@ describe('localStorage 设置往返', () => {
       volume: 0.3,
       vibrationOn: false,
       leftHanded: true,
+      reducedMotion: true,
     };
   }
 
@@ -95,6 +122,30 @@ describe('localStorage 设置往返', () => {
     const s = { ...makeSampleSettings(), version: SETTINGS_VERSION + 1 };
     writeSettings(s);
     expect(readSettings()).toBeNull();
+  });
+
+  it('readSettings 兼容旧设置缺少 reducedMotion 字段', () => {
+    const storage = makeMemoryStorage();
+    setStorageForTesting(storage);
+    storage.setItem(
+      'wordwitch.settings.v1',
+      JSON.stringify({
+        version: SETTINGS_VERSION,
+        sfxOn: false,
+        volume: 0.2,
+        vibrationOn: false,
+        leftHanded: true,
+      }),
+    );
+
+    expect(readSettings()).toEqual({
+      version: SETTINGS_VERSION,
+      sfxOn: false,
+      volume: 0.2,
+      vibrationOn: false,
+      leftHanded: true,
+      reducedMotion: false,
+    });
   });
 
   it('clearSettings 后 hasSettings=false 且 readSettings=null', () => {

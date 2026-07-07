@@ -13,6 +13,7 @@ export interface GameSettings {
   volume: number; // 0..1,钳制见 clampVolume()
   vibrationOn: boolean;
   leftHanded: boolean;
+  reducedMotion: boolean;
 }
 
 export function defaultSettings(): GameSettings {
@@ -22,6 +23,7 @@ export function defaultSettings(): GameSettings {
     volume: 0.8,
     vibrationOn: true,
     leftHanded: false,
+    reducedMotion: false,
   };
 }
 
@@ -29,4 +31,21 @@ export function defaultSettings(): GameSettings {
 export function clampVolume(v: number): number {
   if (Number.isNaN(v)) return 0;
   return Math.min(1, Math.max(0, v));
+}
+
+/**
+ * 设置存档向后兼容:SETTINGS_VERSION 暂不因新增字段而 bump,避免老玩家的音量/
+ * 左手模式被整份丢弃。未知/缺失字段按默认值补齐,音量统一钳制。
+ */
+export function normalizeSettings(raw: Partial<GameSettings> & { version?: number }): GameSettings | null {
+  if (!raw || raw.version !== SETTINGS_VERSION) return null;
+  const defaults = defaultSettings();
+  return {
+    version: SETTINGS_VERSION,
+    sfxOn: raw.sfxOn ?? defaults.sfxOn,
+    volume: clampVolume(raw.volume ?? defaults.volume),
+    vibrationOn: raw.vibrationOn ?? defaults.vibrationOn,
+    leftHanded: raw.leftHanded ?? defaults.leftHanded,
+    reducedMotion: raw.reducedMotion ?? defaults.reducedMotion,
+  };
 }

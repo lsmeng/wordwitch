@@ -207,3 +207,9 @@
 - RunScene 在结算写入 meta 前计算本局新词摘要,StatsScene 展示最长词洞察与本局新增词汇摘要。
 - 复用 lexicon.ts 的常见词释义/罕见词标签,先做轻量内置词库;完整释义库仍需外部授权数据源。
 - 验证:529 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加可访问性 — 低刺激模式
+
+- GameSettings 新增 reducedMotion,设置页增加「低刺激模式」开关;老设置存档通过 normalizeSettings 自动补默认值,不丢音量/左手/震动偏好。
+- HandScene 在低刺激模式下跳过分数弹跳、长词粒子和高分/连击震屏,保留 HUD 刷新与连击音效;SettingsScene 改动会热同步到正在运行的 HandScene。
+- 新增设置归一化/旧设置兼容测试。

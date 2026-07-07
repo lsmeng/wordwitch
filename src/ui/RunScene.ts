@@ -450,9 +450,7 @@ export class RunScene extends Phaser.Scene {
   /**
    * 打开设置页(T24)。可从通关/落败覆盖层,也可从 HandScene 局内(见 launchHand 传入的
    * onOpenSettings)打开——两处共用同一份 this.settings,SettingsScene 改动后通过
-   * onChange 回调把最新值写回这里并立即同步到 comboBeeper(HandScene 侧的
-   * vibrationOn/leftHanded 由 HandScene 自己在下次 create()/轮询时读 this.run 传入的
-   * settings 快照,局内即时生效的仅音效/音量,因为那是全局单例状态)。
+   * onChange 回调把最新值写回这里,并热同步给 HandScene 的震动/低刺激状态。
    */
   private openSettings(): void {
     this.scene.launch('Settings', {
@@ -460,10 +458,16 @@ export class RunScene extends Phaser.Scene {
       feedbackText: this.buildFeedbackText(),
       onChange: (s: GameSettings) => {
         this.settings = s;
+        this.syncSettingsToHand(s);
       },
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Settings');
+  }
+
+  private syncSettingsToHand(settings: GameSettings): void {
+    const hand = this.scene.get('Hand') as Phaser.Scene & { updateSettings?: (s: GameSettings) => void };
+    hand.updateSettings?.(settings);
   }
 
   private buildFeedbackText(): string {

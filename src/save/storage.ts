@@ -11,7 +11,7 @@
  */
 import { SAVE_VERSION, type SaveData } from '../engine/save';
 import { META_VERSION, type MetaProgress } from '../engine/meta';
-import { SETTINGS_VERSION, type GameSettings } from '../engine/settings';
+import { normalizeSettings, type GameSettings } from '../engine/settings';
 
 const KEY = 'wordwitch.save.v1';
 const META_KEY = 'wordwitch.meta.v1';
@@ -97,9 +97,7 @@ export function readSettings(): GameSettings | null {
   try {
     const raw = getStorage().getItem(SETTINGS_KEY);
     if (raw === null) return null;
-    const parsed = JSON.parse(raw) as GameSettings;
-    if (!parsed || parsed.version !== SETTINGS_VERSION) return null;
-    return parsed;
+    return normalizeSettings(JSON.parse(raw) as Partial<GameSettings>);
   } catch {
     return null;
   }

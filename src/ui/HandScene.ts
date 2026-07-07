@@ -94,10 +94,11 @@ export class HandScene extends Phaser.Scene {
   private onTutorialChange?: (s: TutorialState) => void;
   private tutorialOverlay?: Phaser.GameObjects.Container;
 
-  // T24:设置(震动/左手模式)。settings 缺省(如独立开发兜底路径)时按 defaultSettings()
+  // T24:设置(震动/左手/低刺激模式)。settings 缺省(如独立开发兜底路径)时按 defaultSettings()
   // 的等价语义处理:vibrationOn=true(但无 onOpenSettings 时不绘制设置入口)。
   private vibrationOn = true;
   private leftHanded = false;
+  private reducedMotion = false;
   private onOpenSettings?: () => void;
 
   constructor() {
@@ -126,6 +127,7 @@ export class HandScene extends Phaser.Scene {
     this.onTutorialChange = data?.onTutorialChange;
     this.vibrationOn = data?.settings?.vibrationOn ?? true;
     this.leftHanded = data?.settings?.leftHanded ?? false;
+    this.reducedMotion = data?.settings?.reducedMotion ?? false;
     this.onOpenSettings = data?.onOpenSettings;
 
     if (this.run) {
@@ -203,6 +205,13 @@ export class HandScene extends Phaser.Scene {
     } catch {
       // 静默降级。
     }
+  }
+
+  /** RunScene/SettingsScene 改动设置后热同步给正在运行的 HandScene。 */
+  public updateSettings(settings: GameSettings): void {
+    this.vibrationOn = settings.vibrationOn;
+    this.leftHanded = settings.leftHanded;
+    this.reducedMotion = settings.reducedMotion;
   }
 
   // ---------------------------------------------------------------------
@@ -772,6 +781,12 @@ export class HandScene extends Phaser.Scene {
 
   private animateScore(score: number, word: string, streakLevel: number): void {
     this.updateHud();
+
+    if (this.reducedMotion) {
+      comboBeeper.playCombo(streakLevel);
+      this.renderSlotAndPreview(this.round.preview());
+      return;
+    }
 
     // 1) 分数文字弹跳/放大:分越高弹得越夸张(基础 1.4x,封顶 2.0x)。
     const bounceScale = Math.min(2.0, 1.4 + score / 200);
