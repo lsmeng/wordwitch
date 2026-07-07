@@ -81,6 +81,8 @@ export interface CharacterResult {
   characterId: string;
   attempts: number;
   wins: number;
+  bestWordScore: number;
+  highestTomeCleared: number;
 }
 
 export interface Achievement {
@@ -476,12 +478,20 @@ export function rareLetterResult(meta: MetaProgress, letter: string): RareLetter
   return meta.rareLetterResults?.[letter.toUpperCase()];
 }
 
-export function recordCharacterResult(meta: MetaProgress, characterId: string, won: boolean): MetaProgress {
+export function recordCharacterResult(
+  meta: MetaProgress,
+  characterId: string,
+  won: boolean,
+  bestWordScore = 0,
+  tomeLevel = 0,
+): MetaProgress {
   const prev = meta.characterResults?.[characterId];
   const next: CharacterResult = {
     characterId,
     attempts: (prev?.attempts ?? 0) + 1,
     wins: (prev?.wins ?? 0) + (won ? 1 : 0),
+    bestWordScore: Math.max(prev?.bestWordScore ?? 0, bestWordScore),
+    highestTomeCleared: won ? Math.max(prev?.highestTomeCleared ?? 0, tomeLevel) : (prev?.highestTomeCleared ?? 0),
   };
   return {
     ...meta,

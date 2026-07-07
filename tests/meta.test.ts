@@ -357,14 +357,16 @@ describe('rare letter results', () => {
 describe('character results', () => {
   it('records attempts and wins while tolerating old meta without characterResults', () => {
     let meta: MetaProgress = { ...emptyMeta(), characterResults: undefined };
-    meta = recordCharacterResult(meta, 'apprentice', false);
-    meta = recordCharacterResult(meta, 'apprentice', true);
-    meta = recordCharacterResult(meta, 'oracle', true);
+    meta = recordCharacterResult(meta, 'apprentice', false, 30, 2);
+    meta = recordCharacterResult(meta, 'apprentice', true, 80, 1);
+    meta = recordCharacterResult(meta, 'oracle', true, 40, 0);
 
     expect(characterResult(meta, 'apprentice')).toEqual({
       characterId: 'apprentice',
       attempts: 2,
       wins: 1,
+      bestWordScore: 80,
+      highestTomeCleared: 1,
     });
     expect(characterResult(meta, 'oracle')?.wins).toBe(1);
     expect(characterResult(meta, 'missing')).toBeUndefined();

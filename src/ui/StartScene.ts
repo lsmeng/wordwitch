@@ -334,7 +334,9 @@ export class StartScene extends Phaser.Scene {
       : '无卷轴';
     const blind = character.preferredBlind === 'risky' ? '偏冒险' : '偏稳妥';
     const result = characterResult(meta, character.id);
-    const status = result ? `通关 ${result.wins}/${result.attempts}` : '未尝试';
+    const status = result
+      ? `通关 ${result.wins}/${result.attempts} · 最高词 ${result.bestWordScore} · ${this.tomeLabel(result.highestTomeCleared)}`
+      : '未尝试';
     return `角色 ${character.nameZh} · $${character.startingMoney} · ${blind} · ${status}\n${relics} · ${scrolls}`;
   }
 

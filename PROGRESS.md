@@ -396,6 +396,13 @@
 - 新增 meta 测试覆盖旧存档缺 characterResults 的兼容路径。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加角色进度 — 最佳成绩
+
+- CharacterResult 增加 bestWordScore 与 highestTomeCleared。
+- RunScene 结算时把本局最高词分和当前 Tome 写入角色进度。
+- StartScene 角色按钮展示角色最高词分与最高通关 Tome。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

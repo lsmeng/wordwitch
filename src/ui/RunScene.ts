@@ -300,7 +300,8 @@ export class RunScene extends Phaser.Scene {
       next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
     }
     if (this.characterId) {
-      next = recordCharacterResult(next, this.characterId, won);
+      const bestScore = this.wordScores.reduce((best, score) => Math.max(best, score), 0);
+      next = recordCharacterResult(next, this.characterId, won, bestScore, this.run.tomeLevel);
     }
     next = this.recordBossProgress(next);
     next = this.recordRelicProgress(next);
