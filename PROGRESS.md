@@ -311,6 +311,12 @@
 - 信息与均分/高分/移除候选同屏,用于判断买稀有字母、删牌和换牌策略。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加牌库查看器 — 构筑建议
+
+- ShopScene 牌库面板新增一条「建议」文本。
+- 建议会根据 long-tail/tiny-titan/vowel-crown 等遗物、稀有字母数量和元音比例给出轻量方向。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

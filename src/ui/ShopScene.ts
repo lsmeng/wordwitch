@@ -603,6 +603,7 @@ export class ShopScene extends Phaser.Scene {
       `遗物 ${this.run.owned.length} · 卷轴 ${this.run.scrolls.length}/${SCROLL_CAP}`,
       this.deckQualitySummary(tiles, enchantCounts),
       this.deckCompositionSummary(tiles),
+      this.deckBuildAdvice(tiles),
       this.lowestValueCandidates(tiles),
       `附魔 铜 ${enchantCounts.copper} · 银 ${enchantCounts.silver} · 金 ${enchantCounts.gold} · 双倍 ${enchantCounts.doubler} · 百搭 ${enchantCounts.wild}`,
       '',
@@ -691,6 +692,18 @@ export class ShopScene extends Phaser.Scene {
     const consonantCount = tiles.length - vowelCount;
     const pct = (n: number) => `${Math.round((n / tiles.length) * 100)}%`;
     return `构成 元音 ${vowelCount}/${tiles.length}(${pct(vowelCount)}) · 辅音 ${consonantCount}/${tiles.length}(${pct(consonantCount)}) · 稀有 ${rareCount}/${tiles.length}(${pct(rareCount)})`;
+  }
+
+  private deckBuildAdvice(tiles: readonly Tile[]): string {
+    const relicIds = new Set(this.run.owned.map((relic) => relic.id));
+    const rareCount = tiles.filter((tile) => ['Q', 'Z', 'X', 'J'].includes(tile.letter)).length;
+    const vowels = tiles.filter((tile) => ['A', 'E', 'I', 'O', 'U'].includes(tile.letter)).length;
+    if (relicIds.has('long-tail')) return '建议 围绕长词构筑,优先保留元音与常见连接字母。';
+    if (relicIds.has('tiny-titan')) return '建议 短词遗物已成型,优先买高分字母和便宜附魔。';
+    if (relicIds.has('vowel-crown')) return '建议 元音收益较高,删牌时别过度削掉 A/E/I/O/U。';
+    if (rareCount > 0) return '建议 稀有字母已入库,留意卷轴和换牌去寻找 Q/Z/X/J。';
+    if (tiles.length > 0 && vowels / tiles.length < 0.3) return '建议 元音偏少,优先补元音或保留换牌次数。';
+    return '建议 当前牌库均衡,优先按遗物方向选择附魔和删牌。';
   }
 
   // ---------------------------------------------------------------------
