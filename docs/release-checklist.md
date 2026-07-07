@@ -30,14 +30,16 @@
 
 ## 上架前人工核查
 
-- App Store / Google Play 重名。
-- USPTO/商标搜索。
+- App Store / Google Play 重名:初筛见 `docs/name-clearance-notes.md`;Google Play 已有 `WordWitch`/`Word Witch` 近似应用,正式上架前必须在后台复核。
+- USPTO/商标搜索:初筛见 `docs/name-clearance-notes.md`;最终以 USPTO Trademark Search 和律师/人工 clearance 为准。
 - Apple Developer Program / Google Play Console 账号。
-- iOS Bundle ID / Android applicationId 是否最终确认。
+- iOS Bundle ID / Android applicationId 是否最终确认:`com.geoclaw.wordwitch`。
+- 版本号:Web/package `0.1.0`; Android `versionName 0.1.0`, `versionCode 1`; iOS `MARKETING_VERSION 0.1.0`, `CURRENT_PROJECT_VERSION 1`。
 - 签名证书、版本号、隐私问卷。
 
 ## 2026-07-07 包壳验证记录
 
 - ✅ `npm run cap:sync`:成功同步 Web assets 到 Android/iOS。
 - ✅ iOS simulator Debug:`xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build` 成功。
-- 🔴 Android debug APK:`./gradlew assembleDebug` 被本机环境阻断,原因是缺少 Java Runtime;安装 JDK 后重跑。
+- ✅ Android debug APK:`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME="/opt/homebrew/share/android-commandlinetools" ANDROID_SDK_ROOT="/opt/homebrew/share/android-commandlinetools" ./gradlew assembleDebug` 成功。
+- Android debug APK 路径:`android/app/build/outputs/apk/debug/app-debug.apk`;SHA256 `11383a62bb6d38ae3f46eb898d66273974acf9c3e43289d1678fd83b44f67399`。

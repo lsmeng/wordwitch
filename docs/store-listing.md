@@ -55,4 +55,4 @@ word game, roguelike, scrabble, balatro, spelling, vocabulary, puzzle, deckbuild
   4. **图鉴/进度**:Boss/遗物/卷轴/稀有字母进度页,体现长期收集。
   5. **首页挑战**:角色资源、Tome、每日/固定挑战入口,展示可重复游玩结构。
 - [ ] 15s 预告录屏(按上面分镜)—— 同上,建议数值定版后录。
-- [ ] 商标 / App Store 重名核查(计划书文首已提示)—— 需人工在 USPTO/App Store 后台查。
+- [ ] 商标 / App Store 重名核查—— 初筛见 `docs/name-clearance-notes.md`;Google Play 已有 `WordWitch`/`Word Witch` 近似应用,需人工在 USPTO/App Store/Google Play 后台复核。

@@ -482,7 +482,14 @@
 
 - npm run cap:sync 成功,Android/iOS 均已复制 dist 产物并更新 Capacitor 插件。
 - iOS simulator Debug xcodebuild 成功,使用 CODE_SIGNING_ALLOWED=NO 避开账号签名。
-- Android debug APK 构建被本机缺少 Java Runtime 阻断;安装 JDK 后重跑 ./gradlew assembleDebug。
+- Android debug APK 构建成功,使用 Android Studio JBR + Homebrew Android SDK 路径。
+- Android debug APK 产物:20MB,SHA256 11383a62bb6d38ae3f46eb898d66273974acf9c3e43289d1678fd83b44f67399。
+- Android/iOS 原生包版本统一为 0.1.0,build/versionCode 保持 1。
+
+## 追加名称初筛 — 商标/重名风险记录
+
+- docs/name-clearance-notes.md 记录 Wordwitch/Word Witch 公开检索结果、近似应用和建议决策。
+- docs/release-checklist.md / docs/store-listing.md 指向名称初筛,并保留正式后台/USPTO 人工复核要求。
 
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
