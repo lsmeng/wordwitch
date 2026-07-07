@@ -19,7 +19,7 @@ Wordwitch is Scrabble crossed with a Balatro-style scoring roguelike, built for 
 Draw letter tiles, spell English words, and watch the score explode: length multipliers, streak bonuses, and a growing pile of **relics** that bend the rules in your favor. Enchant single tiles with copper, silver, gold, doubler, and wild effects. Buy rare letters (Q, Z, X, J) with game-changing passives. Survive **boss rounds** that ban letters, zero out vowels, or demand ever-longer words.
 
 - **45 relics** that combine into wild build-defining combos
-- **15 consumable scrolls** and **7 boss debuffs** to plan around
+- **16 consumable scrolls** and **7 boss debuffs** to plan around
 - **8 rounds per run**, blind choices before each, a shop between them
 - **Tome difficulties** and a growing **career vocabulary** to show off
 - **One dictionary, ~173,000 words** (public-domain ENABLE) — short words win too

@@ -231,3 +231,9 @@
 - 新增 B7 Short Fuse/短引线:Boss 关最多 3 次出词,通过 modifyConfig 钳制 maxPlays。
 - Boss 单测扩到 19 项;runStructure 的 Boss 鲁棒性测试改为“全部 Boss 规则”动态覆盖,当前 7 条规则 × 各 Boss 目标 × 40 seed 全部可赢。
 - docs/bosses.md / store-listing 同步更新 Boss debuff 数量为 7。
+
+## 追加词汇辅助 — S15 照明
+
+- 新增 wordHint.ts:基于当前手牌做前缀剪枝 DFS,优先更长词,同长度按字母序稳定返回;支持 wild asLetter 与 Boss extraLegal。
+- Round 暴露 findPlayableWordHint(),S15 Illumination/照明返回 hintWord;HandScene 卷轴提示行显示「可拼词:WORD」。
+- 新增 tests/wordHint.test.ts,scroll 测试扩到 49 项;卷轴总数更新为 16。

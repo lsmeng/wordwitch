@@ -10,6 +10,7 @@ export interface ScrollUseResult {
   ok: boolean; // 目标非法 / 前置不满足 → false(不消耗)
   moneyGain?: number; // Run 据此加钱(windfall)
   peeked?: Tile[]; // UI 展示(foresight)
+  hintWord?: string; // UI 展示(illumination)
 }
 
 export interface Scroll {
@@ -200,6 +201,18 @@ const copyist: Scroll = {
   },
 };
 
+const illumination: Scroll = {
+  id: 'S15',
+  name: 'Illumination',
+  nameZh: '照明',
+  desc: '显示当前手牌可拼的一个合法词。',
+  needsTarget: false,
+  use(round) {
+    const hintWord = round.findPlayableWordHint();
+    return hintWord ? { ok: true, hintWord } : { ok: false };
+  },
+};
+
 const echo: Scroll = {
   id: 'S18',
   name: 'Echo',
@@ -240,6 +253,7 @@ export const SCROLLS: Record<string, Scroll> = {
   [purge.id]: purge,
   [windfall.id]: windfall,
   [copyist.id]: copyist,
+  [illumination.id]: illumination,
   [echo.id]: echo,
   [letterRain.id]: letterRain,
 };

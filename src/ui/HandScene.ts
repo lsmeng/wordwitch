@@ -620,14 +620,16 @@ export class HandScene extends Phaser.Scene {
     this.updateHud();
   }
 
-  /** foresight(peeked)/windfall(moneyGain)给个短提示,其它卷轴显示通用"已使用"提示。 */
-  private showScrollHint(id: string, result: { peeked?: Tile[]; moneyGain?: number }): void {
+  /** foresight(peeked)/windfall(moneyGain)/illumination(hintWord)给个短提示,其它卷轴显示通用提示。 */
+  private showScrollHint(id: string, result: { peeked?: Tile[]; moneyGain?: number; hintWord?: string }): void {
     const scroll = SCROLLS[id];
     let msg = scroll ? `已使用「${scroll.nameZh}」` : '已使用卷轴';
     if (result.peeked) {
       msg = `牌库顶部:${result.peeked.map((t) => t.letter).join(' ')}`;
     } else if (result.moneyGain) {
       msg = `横财:获得 $${result.moneyGain}`;
+    } else if (result.hintWord) {
+      msg = `可拼词:${result.hintWord}`;
     }
 
     this.scrollHintText.setText(msg);

@@ -13,6 +13,7 @@ import { aggregateScoreMods } from './relics/index';
 import type { Relic, ScoreContext } from './relics/types';
 import type { BossRule } from './boss';
 import { RARE_PASSIVES } from './rareLetters';
+import { findPlayableWordHint } from './wordHint';
 
 /** silver 附魔:每张追加 relicMult +0.5(docs/enchants.md 注)。 */
 const SILVER_MULT_PER_TILE = 0.5;
@@ -165,6 +166,12 @@ export class Round {
 
   set pendingSameLengthMultAdd(v: number) {
     this.pendingSameLengthMultAddValue = v;
+  }
+
+  findPlayableWordHint(): string | null {
+    return findPlayableWordHint(this.handTiles, this.dict, {
+      extraLegal: this.boss?.extraLegal,
+    });
   }
 
   // ---- 选牌 / 撤回 ----

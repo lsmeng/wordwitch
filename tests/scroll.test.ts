@@ -330,7 +330,7 @@ describe('Round.removeTileFromDeckAndHand', () => {
 
 describe('SCROLLS 注册表', () => {
   it('包含全部已实现卷轴,needsTarget 标记正确', () => {
-    const ids = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S14', 'S18', 'S19'];
+    const ids = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S14', 'S15', 'S18', 'S19'];
     for (const id of ids) {
       expect(SCROLLS[id]).toBeDefined();
     }
@@ -524,6 +524,16 @@ describe('S14 copyist', () => {
     const result = SCROLLS.S14.use(round);
     expect(result.ok).toBe(true);
     expect(round.pendingFlatBonus).toBe(copied);
+  });
+});
+
+describe('S15 illumination', () => {
+  it('返回当前手牌可拼的合法词提示', () => {
+    const { round } = makeRoundHarness();
+    const result = SCROLLS.S15.use(round);
+    expect(result.ok).toBe(true);
+    expect(result.hintWord).toBeTruthy();
+    expect(result.hintWord).toBe(result.hintWord!.toUpperCase());
   });
 });
 

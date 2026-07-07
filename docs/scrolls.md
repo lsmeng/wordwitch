@@ -34,6 +34,7 @@ export interface ScrollUseResult {
   ok: boolean;            // 目标非法 / 前置不满足 → false(不消耗)
   moneyGain?: number;     // Run 据此加钱(windfall)
   peeked?: Tile[];        // UI 展示(foresight)
+  hintWord?: string;      // UI 展示(illumination)
 }
 
 export interface Scroll {
@@ -43,10 +44,10 @@ export interface Scroll {
   use(round: Round, targetTileId?: string): ScrollUseResult;
 }
 
-export const SCROLLS: Record<string, Scroll>;  // 已实现 15 条
+export const SCROLLS: Record<string, Scroll>;  // 已实现 16 条
 ```
 
-## 三、已实现 15 个卷轴
+## 三、已实现 16 个卷轴
 
 | id | 名 | 需目标 | 效果 |
 |---|---|---|---|
@@ -63,6 +64,7 @@ export const SCROLLS: Record<string, Scroll>;  // 已实现 15 条
 | S11 purge | Purge 净化 | 是 | round.removeTileFromDeckAndHand(target) |
 | S12 windfall | Windfall 横财 | 否 | 返回 moneyGain = 8(Run 加钱) |
 | S14 copyist | Copyist 抄写 | 否 | 上一词存在时,pendingFlatBonus += 上一词最终分数的 25% |
+| S15 illumination | Illumination 照明 | 否 | 返回 hintWord = 当前手牌可拼的一个合法词 |
 | S18 echo | Echo 回声 | 否 | 上一词存在时,pendingSameLengthMultAdd += 1 |
 | S19 letter-rain | Letter Rain 字母雨 | 否 | round.drawToHandSize(12) |
 
