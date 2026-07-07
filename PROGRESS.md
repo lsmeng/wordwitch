@@ -324,6 +324,13 @@
 - 这同时降低了移动端误触消耗卷轴的风险。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内卷轴 — 目标确认
+
+- 目标型卷轴进入选目标模式后,点中手牌会先打开确认弹层。
+- 弹层展示目标牌、卷轴效果和消耗提示;确认后才真正调用 useScroll。
+- 取消或点背景关闭不会消耗卷轴,仍保留选目标状态。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

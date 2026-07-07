@@ -86,6 +86,7 @@ export class HandScene extends Phaser.Scene {
   private overlayContainer?: Phaser.GameObjects.Container;
   private wordbookOverlay?: Phaser.GameObjects.Container;
   private scrollDetailOverlay?: Phaser.GameObjects.Container;
+  private scrollTargetConfirmOverlay?: Phaser.GameObjects.Container;
   private wordbookPage = 0;
 
   // 换牌选择模式
@@ -123,6 +124,7 @@ export class HandScene extends Phaser.Scene {
     this.overlayContainer = undefined;
     this.wordbookOverlay = undefined;
     this.scrollDetailOverlay = undefined;
+    this.scrollTargetConfirmOverlay = undefined;
     this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
@@ -779,6 +781,44 @@ export class HandScene extends Phaser.Scene {
     this.updateHud();
   }
 
+  private confirmTargetedScroll(id: string, tile: Tile): void {
+    const scroll = SCROLLS[id];
+    if (!scroll) return;
+    this.scrollTargetConfirmOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = 420;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, 844, COLORS.bg, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 44, 248, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 88, `确认使用 ${scroll.nameZh}`, {
+        fontFamily: FONT_TITLE,
+        fontSize: '20px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(54, cy - 48, `目标: ${tile.asLetter ?? tile.letter} (${tile.id})\n${scroll.desc}\n\n确认后会消耗这个卷轴。`, {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 108 },
+      lineSpacing: 6,
+    });
+    const cancel = this.makeButton(cx - 78, cy + 82, '取消', () => {
+      this.scrollTargetConfirmOverlay?.destroy(true);
+      this.scrollTargetConfirmOverlay = undefined;
+    });
+    const confirm = this.makeButton(cx + 78, cy + 82, '确认', () => {
+      this.scrollTargetConfirmOverlay?.destroy(true);
+      this.scrollTargetConfirmOverlay = undefined;
+      this.useScrollWithTarget(id, tile.id);
+    });
+    dim.on('pointerdown', () => {
+      this.scrollTargetConfirmOverlay?.destroy(true);
+      this.scrollTargetConfirmOverlay = undefined;
+    });
+    this.scrollTargetConfirmOverlay = this.add.container(0, 0, [dim, panel, title, body, cancel, confirm]).setDepth(1000);
+  }
+
   /** foresight(peeked)/windfall(moneyGain)/illumination(hintWord)给个短提示,其它卷轴显示通用提示。 */
   private showScrollHint(id: string, result: { peeked?: Tile[]; moneyGain?: number; hintWord?: string }): void {
     const scroll = SCROLLS[id];
@@ -827,7 +867,7 @@ export class HandScene extends Phaser.Scene {
       const strokeColor = this.pendingScrollTarget ? COLORS.slotHighlight : marked ? COLORS.redrawMark : COLORS.tileStroke;
       const tileObj = this.makeTile(x, y, tile, strokeColor, () => {
         if (this.pendingScrollTarget) {
-          this.useScrollWithTarget(this.pendingScrollTarget, tile.id);
+          this.confirmTargetedScroll(this.pendingScrollTarget, tile);
         } else if (this.redrawMode) {
           this.toggleMark(tile.id);
         } else {
