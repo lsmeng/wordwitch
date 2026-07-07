@@ -16,6 +16,8 @@ import {
   recordDailyResult,
   recordBossResult,
   bossResult,
+  recordRelicOwned,
+  relicResult,
   dailyWinCount,
   fixedChallengeWinCount,
   unlockedAchievements,
@@ -55,6 +57,7 @@ describe('emptyMeta', () => {
     expect(meta.dailyResults).toEqual({});
     expect(meta.challengeResults).toEqual({});
     expect(meta.bossResults).toEqual({});
+    expect(meta.relicResults).toEqual({});
   });
 });
 
@@ -284,6 +287,24 @@ describe('boss results', () => {
     });
     expect(bossResult(meta, 'B2')?.defeats).toBe(1);
     expect(bossResult(meta, 'B9')).toBeUndefined();
+  });
+});
+
+describe('relic results', () => {
+  it('records relic ownership while tolerating old meta without relicResults', () => {
+    let meta: MetaProgress = { ...emptyMeta(), relicResults: undefined };
+    meta = recordRelicOwned(meta, 'word-scholar', 30);
+    meta = recordRelicOwned(meta, 'word-scholar', 20);
+    meta = recordRelicOwned(meta, 'tiny-titan', 40);
+
+    expect(relicResult(meta, 'word-scholar')).toEqual({
+      relicId: 'word-scholar',
+      ownedCount: 2,
+      firstOwnedAt: 20,
+      lastOwnedAt: 30,
+    });
+    expect(relicResult(meta, 'tiny-titan')?.ownedCount).toBe(1);
+    expect(relicResult(meta, 'missing')).toBeUndefined();
   });
 });
 

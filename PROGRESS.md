@@ -248,6 +248,14 @@
 - 新增 meta 测试覆盖旧存档缺 bossResults 的兼容路径。
 - 验证:576 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加图鉴进度 — 遗物拥有记录
+
+- MetaProgress 增加兼容式 relicResults,记录每个遗物 ownedCount/firstOwnedAt/lastOwnedAt。
+- Run.addRelic 统一派发 onRelicOwned,覆盖商店、事件、角色和固定挑战起始遗物。
+- RunScene 监听遗物获得并在结算写入 meta;CollectionScene 遗物图鉴展示「拥有过 N」。
+- 新增 meta 测试覆盖旧存档缺 relicResults 的兼容路径。
+- 验证:577 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

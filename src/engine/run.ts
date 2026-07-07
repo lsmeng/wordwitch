@@ -238,6 +238,7 @@ export class Run {
     if (this.ownedValue.some((o) => o.id === r.id)) return false;
     if (this.ownedValue.length >= RELIC_SLOT_CAP) return false;
     this.ownedValue.push(r);
+    this.bus.emit('onRelicOwned', { relicId: r.id });
     return true;
   }
 

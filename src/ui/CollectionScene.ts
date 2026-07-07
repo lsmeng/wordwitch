@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
-import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta } from '../engine/meta';
+import { ACHIEVEMENTS, bossResult, careerVocabCount, emptyMeta, relicResult } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { wordInsight, wordRarity } from '../engine/lexicon';
@@ -189,6 +189,7 @@ export class CollectionScene extends Phaser.Scene {
       });
     }
     const rarityRank = { rare: 0, uncommon: 1, common: 2 };
+    const meta = readMeta() ?? emptyMeta();
     return Object.values(RELICS).filter((relic) => this.relicFilter === 'all' || relic.rarity === this.relicFilter).sort((a, b) => {
       if (this.relicSort === 'rarity') {
         const rank = rarityRank[a.rarity] - rarityRank[b.rarity];
@@ -197,7 +198,7 @@ export class CollectionScene extends Phaser.Scene {
       return a.nameZh.localeCompare(b.nameZh);
     }).map((relic) => ({
       title: `${relic.nameZh} / ${relic.name}`,
-      desc: `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
+      desc: `${this.relicProgressLabel(meta, relic.id)} · ${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
     }));
   }
 
@@ -267,6 +268,11 @@ export class CollectionScene extends Phaser.Scene {
   private bossProgressLabel(meta: ReturnType<typeof emptyMeta>, bossId: string): string {
     const progress = bossResult(meta, bossId);
     return `遇到 ${progress?.encounters ?? 0} · 击败 ${progress?.defeats ?? 0}`;
+  }
+
+  private relicProgressLabel(meta: ReturnType<typeof emptyMeta>, relicId: string): string {
+    const progress = relicResult(meta, relicId);
+    return `拥有过 ${progress?.ownedCount ?? 0}`;
   }
 
   private achievementCountLabel(): string {

@@ -17,6 +17,7 @@ export interface MetaProgress {
   dailyResults?: Record<string, DailyResult>; // UTC 日期 key -> 当日最好结果;兼容旧 v1 存档
   challengeResults?: Record<string, ChallengeResult>; // fixed challenge id -> 最好结果;兼容旧 v1 存档
   bossResults?: Record<string, BossResult>; // boss id -> 遇到/击败统计;兼容旧 v1 存档
+  relicResults?: Record<string, RelicResult>; // relic id -> 拥有过统计;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -51,6 +52,13 @@ export interface BossResult {
   lastSeenAt: number;
 }
 
+export interface RelicResult {
+  relicId: string;
+  ownedCount: number;
+  firstOwnedAt: number;
+  lastOwnedAt: number;
+}
+
 export interface Achievement {
   id: string;
   title: string;
@@ -72,6 +80,7 @@ export function emptyMeta(): MetaProgress {
     dailyResults: {},
     challengeResults: {},
     bossResults: {},
+    relicResults: {},
   };
 }
 
@@ -366,6 +375,27 @@ export function recordBossResult(
 
 export function bossResult(meta: MetaProgress, bossId: string): BossResult | undefined {
   return meta.bossResults?.[bossId];
+}
+
+export function recordRelicOwned(meta: MetaProgress, relicId: string, ownedAt = Date.now()): MetaProgress {
+  const prev = meta.relicResults?.[relicId];
+  const next: RelicResult = {
+    relicId,
+    ownedCount: (prev?.ownedCount ?? 0) + 1,
+    firstOwnedAt: prev ? Math.min(prev.firstOwnedAt, ownedAt) : ownedAt,
+    lastOwnedAt: Math.max(prev?.lastOwnedAt ?? 0, ownedAt),
+  };
+  return {
+    ...meta,
+    relicResults: {
+      ...(meta.relicResults ?? {}),
+      [relicId]: next,
+    },
+  };
+}
+
+export function relicResult(meta: MetaProgress, relicId: string): RelicResult | undefined {
+  return meta.relicResults?.[relicId];
 }
 
 export function dailyWinCount(meta: MetaProgress): number {

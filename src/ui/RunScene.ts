@@ -15,6 +15,7 @@ import {
   recordBossResult,
   recordChallengeResult,
   recordDailyResult,
+  recordRelicOwned,
   recordRun,
   tomeTargetMult,
   unlockedAchievements,
@@ -115,6 +116,7 @@ export class RunScene extends Phaser.Scene {
   private wordScores: number[] = [];
   private bossIdsEncountered: string[] = [];
   private bossIdsDefeated: string[] = [];
+  private relicIdsOwned: string[] = [];
   private lastRunWordSummary = '本局还没有词汇记录。';
   private newlyUnlockedAchievementTitles: string[] = [];
 
@@ -171,6 +173,7 @@ export class RunScene extends Phaser.Scene {
     this.wordScores = [];
     this.bossIdsEncountered = [];
     this.bossIdsDefeated = [];
+    this.relicIdsOwned = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
     this.newlyUnlockedAchievementTitles = [];
     const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
@@ -198,6 +201,9 @@ export class RunScene extends Phaser.Scene {
     this.run = savedRun
       ? Run.deserialize(savedRun, getDict(), this.bus)
       : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, tomeLevel, this.isDemo);
+    this.bus.on('onRelicOwned', (payload) => {
+      this.relicIdsOwned.push(payload.relicId);
+    });
     if (!savedRun && character) applyCharacterProfile(this.run, character);
     if (!savedRun && fixedChallenge) applyFixedChallenge(this.run, fixedChallenge);
 
@@ -272,6 +278,7 @@ export class RunScene extends Phaser.Scene {
       next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
     }
     next = this.recordBossProgress(next);
+    next = this.recordRelicProgress(next);
     this.newlyUnlockedAchievementTitles = unlockedAchievements(next)
       .filter((achievement) => !beforeAchievementIds.has(achievement.id))
       .map((achievement) => achievement.title);
@@ -288,6 +295,14 @@ export class RunScene extends Phaser.Scene {
       const defeated = (defeatsLeft.get(id) ?? 0) > 0;
       if (defeated) defeatsLeft.set(id, (defeatsLeft.get(id) ?? 0) - 1);
       next = recordBossResult(next, id, defeated);
+    }
+    return next;
+  }
+
+  private recordRelicProgress(meta: MetaProgress): MetaProgress {
+    let next = meta;
+    for (const id of this.relicIdsOwned) {
+      next = recordRelicOwned(next, id);
     }
     return next;
   }

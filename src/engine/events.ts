@@ -17,6 +17,8 @@ export interface GameEvents {
   onWordCheck: { word: string; legal: boolean; previewScore: number; illegalReason?: string; breakdown?: ScoreBreakdown };
   /** 进入商店时 */
   onShopEnter: { money: number; level: number };
+  /** 首次或再次获得一个遗物时 */
+  onRelicOwned: { relicId: string };
   /** 关卡结束 */
   onRoundEnd: { won: boolean; totalScore: number; target: number };
   /** 进入盲注选择(三选一)时 */
