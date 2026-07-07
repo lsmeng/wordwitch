@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { MetaProgress } from '../engine/meta';
-import { careerVocabCount } from '../engine/meta';
+import { careerVocabCount, ACHIEVEMENTS, nextAchievements, unlockedAchievements } from '../engine/meta';
 import { wordInsight } from '../engine/lexicon';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { buildShareCanvas, buildShareLines, downloadCanvas, shareFilename } from './share';
@@ -81,12 +81,30 @@ export class StatsScene extends Phaser.Scene {
       y += 34;
     }
 
-    this.buildButton(cx, y + 40, '分享战绩', () => {
+    const unlocked = unlockedAchievements(this.meta);
+    this.add.text(cx - (GAME_WIDTH - 64) / 2, y, `成就:${unlocked.length}/${ACHIEVEMENTS.length}`, {
+      fontFamily: FONT_BODY,
+      fontSize: '14px',
+      color: '#d4af37',
+    });
+    y += 24;
+
+    for (const achievement of nextAchievements(this.meta, 2)) {
+      this.add.text(cx - (GAME_WIDTH - 64) / 2, y, `${achievement.title} ${achievement.progress(this.meta)} · ${achievement.desc}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#9b7fb0',
+        wordWrap: { width: GAME_WIDTH - 64 },
+      });
+      y += 32;
+    }
+
+    this.buildButton(cx, y + 32, '分享战绩', () => {
       this.shareStats();
     });
 
     this.shareStatusText = this.add
-      .text(cx, y + 84, '', {
+      .text(cx, y + 76, '', {
         fontFamily: FONT_BODY,
         fontSize: '13px',
         color: '#9b7fb0',
@@ -95,7 +113,7 @@ export class StatsScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.buildButton(cx, y + 140, '返回', () => {
+    this.buildButton(cx, y + 128, '返回', () => {
       this.scene.stop('Stats');
       this.onBack?.();
     });

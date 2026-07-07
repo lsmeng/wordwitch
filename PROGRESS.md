@@ -307,3 +307,10 @@
 - RunScene 新局构造时应用 applyFixedChallenge();存档恢复不重复发放挑战资源。
 - shop.ts 导出 makeRareLetterTile(),挑战和商店共用同一套 Q/Z/X/J 牌数据。
 - 验证:563 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加元进度 — 本地成就
+
+- meta.ts 新增 8 个派生成就,覆盖首次游玩/首次通关/生涯词汇/单词爆分/长词/Tome 解锁。
+- 成就不新增存档字段,完全从既有 MetaProgress 派生,旧存档兼容。
+- StatsScene 展示成就完成数量与下一个未完成目标,给跨局游玩一个明确牵引。
+- 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

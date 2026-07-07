@@ -8,6 +8,9 @@ import {
   tomeTargetMult,
   careerVocabCount,
   shareStatline,
+  ACHIEVEMENTS,
+  nextAchievements,
+  unlockedAchievements,
   type MetaProgress,
 } from '@engine/meta';
 import { Run, LEVELS } from '@engine/run';
@@ -162,6 +165,34 @@ describe('shareStatline', () => {
     expect(line).toContain('2');
     expect(line).toContain('4820');
     expect(line).toContain('QUIXOTIC');
+  });
+});
+
+describe('achievements', () => {
+  it('derives unlocked achievements from existing meta without extra save fields', () => {
+    const meta: MetaProgress = {
+      ...emptyMeta(),
+      careerWords: Array.from({ length: 25 }, (_, i) => `WORD${i}`),
+      highestWordScore: 120,
+      longestWord: 'WITCHES',
+      runsPlayed: 3,
+      runsWon: 1,
+      highestTomeCleared: 1,
+    };
+    const unlockedIds = unlockedAchievements(meta).map((a) => a.id);
+
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(8);
+    expect(unlockedIds).toContain('first-run');
+    expect(unlockedIds).toContain('first-win');
+    expect(unlockedIds).toContain('vocab-25');
+    expect(unlockedIds).toContain('word-score-100');
+    expect(unlockedIds).toContain('long-word-7');
+    expect(unlockedIds).toContain('tome-ii');
+  });
+
+  it('returns the next locked achievements in definition order', () => {
+    const meta = emptyMeta();
+    expect(nextAchievements(meta, 2).map((a) => a.id)).toEqual(['first-run', 'first-win']);
   });
 });
 

@@ -15,6 +15,14 @@ export interface MetaProgress {
   highestTomeCleared: number; // 已通关的最高卷册(0=还没通关;通关 Tome I 记 1……)
 }
 
+export interface Achievement {
+  id: string;
+  title: string;
+  desc: string;
+  isUnlocked(meta: MetaProgress): boolean;
+  progress(meta: MetaProgress): string;
+}
+
 export function emptyMeta(): MetaProgress {
   return {
     version: META_VERSION,
@@ -94,4 +102,71 @@ export function careerVocabCount(meta: MetaProgress): number {
 /** 分享文案纯函数,如 "生涯词汇 320 · 最高单词分 4820 · 最长词 QUIXOTIC"。 */
 export function shareStatline(meta: MetaProgress): string {
   return `生涯词汇 ${careerVocabCount(meta)} · 最高单词分 ${meta.highestWordScore} · 最长词 ${meta.longestWord}`;
+}
+
+export const ACHIEVEMENTS: readonly Achievement[] = [
+  {
+    id: 'first-run',
+    title: '翻开书页',
+    desc: '完成 1 局游戏。',
+    isUnlocked: (meta) => meta.runsPlayed >= 1,
+    progress: (meta) => `${Math.min(meta.runsPlayed, 1)}/1`,
+  },
+  {
+    id: 'first-win',
+    title: '初次通关',
+    desc: '赢得 1 局完整 run。',
+    isUnlocked: (meta) => meta.runsWon >= 1,
+    progress: (meta) => `${Math.min(meta.runsWon, 1)}/1`,
+  },
+  {
+    id: 'vocab-25',
+    title: '词袋鼓起',
+    desc: '生涯打出 25 个不同单词。',
+    isUnlocked: (meta) => careerVocabCount(meta) >= 25,
+    progress: (meta) => `${Math.min(careerVocabCount(meta), 25)}/25`,
+  },
+  {
+    id: 'vocab-100',
+    title: '小型词典',
+    desc: '生涯打出 100 个不同单词。',
+    isUnlocked: (meta) => careerVocabCount(meta) >= 100,
+    progress: (meta) => `${Math.min(careerVocabCount(meta), 100)}/100`,
+  },
+  {
+    id: 'word-score-100',
+    title: '一词破百',
+    desc: '单词最高得分达到 100。',
+    isUnlocked: (meta) => meta.highestWordScore >= 100,
+    progress: (meta) => `${Math.min(meta.highestWordScore, 100)}/100`,
+  },
+  {
+    id: 'word-score-500',
+    title: '爆分咒语',
+    desc: '单词最高得分达到 500。',
+    isUnlocked: (meta) => meta.highestWordScore >= 500,
+    progress: (meta) => `${Math.min(meta.highestWordScore, 500)}/500`,
+  },
+  {
+    id: 'long-word-7',
+    title: '七字灵光',
+    desc: '打出至少 7 个字母的词。',
+    isUnlocked: (meta) => meta.longestWord.length >= 7,
+    progress: (meta) => `${Math.min(meta.longestWord.length, 7)}/7`,
+  },
+  {
+    id: 'tome-ii',
+    title: '第二卷',
+    desc: '解锁 Tome II。',
+    isUnlocked: (meta) => unlockedTomes(meta) >= 2,
+    progress: (meta) => `${Math.min(unlockedTomes(meta), 2)}/2`,
+  },
+];
+
+export function unlockedAchievements(meta: MetaProgress): Achievement[] {
+  return ACHIEVEMENTS.filter((achievement) => achievement.isUnlocked(meta));
+}
+
+export function nextAchievements(meta: MetaProgress, limit = 3): Achievement[] {
+  return ACHIEVEMENTS.filter((achievement) => !achievement.isUnlocked(meta)).slice(0, limit);
 }
