@@ -8,10 +8,14 @@ import { readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 
 type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'achievements';
+type RelicFilter = 'all' | 'common' | 'uncommon' | 'rare';
+type ScrollFilter = 'all' | 'target' | 'no-target';
 
 export class CollectionScene extends Phaser.Scene {
   private tab: CollectionTab = 'relics';
   private page = 0;
+  private relicFilter: RelicFilter = 'all';
+  private scrollFilter: ScrollFilter = 'all';
   private root?: Phaser.GameObjects.Container;
   private onBack?: () => void;
 
@@ -50,13 +54,25 @@ export class CollectionScene extends Phaser.Scene {
       this.makeButton(352, 104, `成就 ${this.achievementCountLabel()}`, () => this.switchTab('achievements'), 66, 42, this.tab === 'achievements'),
     );
 
+    let listTop = 158;
+    if (this.tab === 'relics' || this.tab === 'scrolls') {
+      children.push(
+        this.makeButton(cx, 148, this.filterLabel(), () => {
+          this.cycleFilter();
+          this.page = 0;
+          this.render();
+        }, 150, 34),
+      );
+      listTop = 194;
+    }
+
     const entries = this.entriesForTab();
     const pageSize = this.tab === 'bosses' ? 6 : 7;
     const maxPage = Math.max(0, Math.ceil(entries.length / pageSize) - 1);
     this.page = Math.min(this.page, maxPage);
     const start = this.page * pageSize;
     const visible = entries.slice(start, start + pageSize);
-    let y = 158;
+    let y = listTop;
     for (const entry of visible) {
       children.push(this.entryBlock(28, y, entry.title, entry.desc));
       y += this.tab === 'bosses' ? 90 : 78;
@@ -89,7 +105,11 @@ export class CollectionScene extends Phaser.Scene {
 
   private entriesForTab(): Array<{ title: string; desc: string }> {
     if (this.tab === 'scrolls') {
-      return Object.values(SCROLLS).map((scroll) => ({
+      return Object.values(SCROLLS).filter((scroll) => {
+        if (this.scrollFilter === 'target') return scroll.needsTarget;
+        if (this.scrollFilter === 'no-target') return !scroll.needsTarget;
+        return true;
+      }).map((scroll) => ({
         title: `${scroll.id} ${scroll.nameZh} / ${scroll.name}`,
         desc: `${scroll.needsTarget ? '需选择手牌 · ' : ''}${scroll.desc}`,
       }));
@@ -120,7 +140,7 @@ export class CollectionScene extends Phaser.Scene {
         };
       });
     }
-    return Object.values(RELICS).map((relic) => ({
+    return Object.values(RELICS).filter((relic) => this.relicFilter === 'all' || relic.rarity === this.relicFilter).map((relic) => ({
       title: `${relic.nameZh} / ${relic.name}`,
       desc: `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
     }));
@@ -130,6 +150,28 @@ export class CollectionScene extends Phaser.Scene {
     this.tab = tab;
     this.page = 0;
     this.render();
+  }
+
+  private filterLabel(): string {
+    if (this.tab === 'scrolls') {
+      if (this.scrollFilter === 'target') return '筛选 需目标';
+      if (this.scrollFilter === 'no-target') return '筛选 无目标';
+      return '筛选 全部卷轴';
+    }
+    if (this.relicFilter === 'common') return '筛选 常见';
+    if (this.relicFilter === 'uncommon') return '筛选 进阶';
+    if (this.relicFilter === 'rare') return '筛选 稀有';
+    return '筛选 全部遗物';
+  }
+
+  private cycleFilter(): void {
+    if (this.tab === 'scrolls') {
+      const filters: ScrollFilter[] = ['all', 'target', 'no-target'];
+      this.scrollFilter = filters[(filters.indexOf(this.scrollFilter) + 1) % filters.length];
+      return;
+    }
+    const filters: RelicFilter[] = ['all', 'common', 'uncommon', 'rare'];
+    this.relicFilter = filters[(filters.indexOf(this.relicFilter) + 1) % filters.length];
   }
 
   private rarityLabel(rarity: string): string {
