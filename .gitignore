@@ -4,3 +4,4 @@ dist/
 *.log
 public/assets/dict.bin
 art-drafts/
+artifacts/

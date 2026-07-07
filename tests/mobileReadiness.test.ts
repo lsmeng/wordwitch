@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MIN_TOUCH_SIZE } from '@ui/constants';
+import { FONT_BODY, MIN_TOUCH_SIZE } from '@ui/constants';
 
 describe('mobile shell readiness', () => {
   const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
@@ -28,5 +28,9 @@ describe('mobile shell readiness', () => {
 
   it('keeps the shared minimum touch size at Apple and Android guidance level', () => {
     expect(MIN_TOUCH_SIZE).toBeGreaterThanOrEqual(44);
+  });
+
+  it('prefers CJK-capable system fonts before Latin web fonts for canvas text', () => {
+    expect(FONT_BODY.indexOf('PingFang SC')).toBeLessThan(FONT_BODY.indexOf('Inter'));
   });
 });

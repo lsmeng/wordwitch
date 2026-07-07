@@ -491,6 +491,14 @@
 - docs/name-clearance-notes.md 记录 Wordwitch/Word Witch 公开检索结果、近似应用和建议决策。
 - docs/release-checklist.md / docs/store-listing.md 指向名称初筛,并保留正式后台/USPTO 人工复核要求。
 
+## 追加 iOS 字体验收 — 修复移动 WebView 方框字
+
+- iOS simulator 安装启动后发现首页按钮正文出现问号方框,原因是 Phaser canvas 正文优先使用 Latin-only Web 字体。
+- FONT_BODY 改为优先使用 PingFang/Hiragino/Noto CJK 等系统中文字体,再回退 Inter。
+- 局内设置/Boss 提示去掉 emoji 符号,避免 AppleColorEmoji 在 simulator/WebView 中缺失导致方框。
+- iOS simulator 复测截图 artifacts/ios-simulator-wordwitch-fontfix.png:首页中文/英文正常显示,刘海和 Home indicator 未遮挡主按钮。
+- 验证:585 单测绿,lint 绿,build 绿,cap sync 绿,Android debug APK 绿,iOS simulator Debug build 绿。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

@@ -42,4 +42,5 @@
 - ✅ `npm run cap:sync`:成功同步 Web assets 到 Android/iOS。
 - ✅ iOS simulator Debug:`xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build` 成功。
 - ✅ Android debug APK:`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ANDROID_HOME="/opt/homebrew/share/android-commandlinetools" ANDROID_SDK_ROOT="/opt/homebrew/share/android-commandlinetools" ./gradlew assembleDebug` 成功。
-- Android debug APK 路径:`android/app/build/outputs/apk/debug/app-debug.apk`;SHA256 `11383a62bb6d38ae3f46eb898d66273974acf9c3e43289d1678fd83b44f67399`。
+- ✅ iOS simulator 启动截图:`artifacts/ios-simulator-wordwitch-fontfix.png`(本地验证产物,不入库);首页中文/英文正常显示,刘海和 Home indicator 未遮挡主要按钮。
+- Android debug APK 路径:`android/app/build/outputs/apk/debug/app-debug.apk`;SHA256 `e57b87d372726db76862d40dc8a4ba099db0adf73e42485ae19100ac6b5b0c72`。

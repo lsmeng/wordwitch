@@ -316,7 +316,7 @@ export class HandScene extends Phaser.Scene {
       const gearX = this.leftHanded ? 16 : GAME_WIDTH - 16;
       const gearOrigin = this.leftHanded ? 0 : 1;
       const gearBtn = this.add
-        .text(gearX, 8, '⚙ 设置', {
+        .text(gearX, 8, '设置', {
           fontFamily: FONT_BODY,
           fontSize: '12px',
           color: '#9b7fb0',
@@ -350,7 +350,7 @@ export class HandScene extends Phaser.Scene {
       this.levelText.setText(`第 ${level.idx + 1} 关 · ${level.name} · 金钱 $${this.run.money} · 遗物 ${this.run.owned.length}`);
 
       const boss = this.run.currentBoss;
-      this.bossText.setText(boss ? `☠ ${boss.nameZh} — ${boss.desc}` : '');
+      this.bossText.setText(boss ? `Boss ${boss.nameZh} - ${boss.desc}` : '');
     } else {
       this.levelText.setText('(开发兜底模式,无 Run)');
       this.bossText.setText('');
