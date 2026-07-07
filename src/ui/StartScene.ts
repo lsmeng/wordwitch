@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
 import { utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
-import { dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
+import { challengeResult, dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
 import { hasSave, readMeta, readSettings } from '../save/storage';
 import { APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
@@ -105,11 +105,13 @@ export class StartScene extends Phaser.Scene {
     const start = this.challengePage * PAGE_SIZE;
     const pageItems = FIXED_CHALLENGES.slice(start, start + PAGE_SIZE);
     pageItems.forEach((challenge, i) => {
+      const result = challengeResult(meta, challenge.id);
+      const status = result ? (result.won ? '已通关' : `已试${result.attempts}`) : '未挑战';
       children.push(
         this.makeButton(
           cx,
           challengeTop + 52 + i * 74,
-          `${challenge.title}\n${challenge.desc}`,
+          `${challenge.title} · ${status}\n${challenge.desc}`,
           () => this.startRun({
             forceNew: true,
             challengeId: challenge.id,

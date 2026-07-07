@@ -11,6 +11,8 @@ import {
   ACHIEVEMENTS,
   nextAchievements,
   dailyResult,
+  challengeResult,
+  recordChallengeResult,
   recordDailyResult,
   unlockedAchievements,
   type MetaProgress,
@@ -47,6 +49,7 @@ describe('emptyMeta', () => {
     expect(meta.highestTomeCleared).toBe(0);
     expect(meta.recentRuns).toEqual([]);
     expect(meta.dailyResults).toEqual({});
+    expect(meta.challengeResults).toEqual({});
   });
 });
 
@@ -246,6 +249,29 @@ describe('daily results', () => {
     const oldMeta: MetaProgress = { ...emptyMeta(), dailyResults: undefined };
     const next = recordDailyResult(oldMeta, '2026-07-07', false, 7);
     expect(dailyResult(next, '2026-07-07')?.attempts).toBe(1);
+  });
+});
+
+describe('fixed challenge results', () => {
+  it('records attempts, keeps wins, and stores best word score', () => {
+    let meta = emptyMeta();
+    meta = recordChallengeResult(meta, 'boss-rush', false, 42);
+    meta = recordChallengeResult(meta, 'boss-rush', true, 20);
+    meta = recordChallengeResult(meta, 'boss-rush', false, 88);
+
+    expect(challengeResult(meta, 'boss-rush')).toEqual({
+      challengeId: 'boss-rush',
+      won: true,
+      attempts: 3,
+      bestWordScore: 88,
+    });
+    expect(challengeResult(meta, 'shopkeeper')).toBeUndefined();
+  });
+
+  it('tolerates old meta without challengeResults', () => {
+    const oldMeta: MetaProgress = { ...emptyMeta(), challengeResults: undefined };
+    const next = recordChallengeResult(oldMeta, 'boss-rush', false, 10);
+    expect(challengeResult(next, 'boss-rush')?.attempts).toBe(1);
   });
 });
 

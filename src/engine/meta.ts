@@ -15,6 +15,7 @@ export interface MetaProgress {
   highestTomeCleared: number; // 已通关的最高卷册(0=还没通关;通关 Tome I 记 1……)
   recentRuns?: RunHistoryEntry[]; // 兼容旧 v1 存档:缺失时按 [] 处理
   dailyResults?: Record<string, DailyResult>; // UTC 日期 key -> 当日最好结果;兼容旧 v1 存档
+  challengeResults?: Record<string, ChallengeResult>; // fixed challenge id -> 最好结果;兼容旧 v1 存档
 }
 
 export interface RunHistoryEntry {
@@ -33,6 +34,13 @@ export interface DailyResult {
   seed: number;
   won: boolean;
   attempts: number;
+}
+
+export interface ChallengeResult {
+  challengeId: string;
+  won: boolean;
+  attempts: number;
+  bestWordScore: number;
 }
 
 export interface Achievement {
@@ -54,6 +62,7 @@ export function emptyMeta(): MetaProgress {
     highestTomeCleared: 0,
     recentRuns: [],
     dailyResults: {},
+    challengeResults: {},
   };
 }
 
@@ -240,4 +249,30 @@ export function recordDailyResult(meta: MetaProgress, dateKey: string, won: bool
 
 export function dailyResult(meta: MetaProgress, dateKey: string): DailyResult | undefined {
   return meta.dailyResults?.[dateKey];
+}
+
+export function recordChallengeResult(
+  meta: MetaProgress,
+  challengeId: string,
+  won: boolean,
+  bestWordScore: number,
+): MetaProgress {
+  const prev = meta.challengeResults?.[challengeId];
+  const next: ChallengeResult = {
+    challengeId,
+    won: Boolean(prev?.won || won),
+    attempts: (prev?.attempts ?? 0) + 1,
+    bestWordScore: Math.max(prev?.bestWordScore ?? 0, bestWordScore),
+  };
+  return {
+    ...meta,
+    challengeResults: {
+      ...(meta.challengeResults ?? {}),
+      [challengeId]: next,
+    },
+  };
+}
+
+export function challengeResult(meta: MetaProgress, challengeId: string): ChallengeResult | undefined {
+  return meta.challengeResults?.[challengeId];
 }

@@ -10,7 +10,7 @@ import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
-import { emptyMeta, recordDailyResult, recordRun, tomeTargetMult } from '../engine/meta';
+import { emptyMeta, recordChallengeResult, recordDailyResult, recordRun, tomeTargetMult } from '../engine/meta';
 import { summarizeNewWords } from '../engine/lexicon';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } from '../save/storage';
@@ -136,6 +136,7 @@ export class RunScene extends Phaser.Scene {
   private runSeed = DEFAULT_RUN_SEED;
   private challengeLabel = '固定种子';
   private dailyDateKey?: string;
+  private fixedChallengeId?: string;
 
   constructor() {
     super('Run');
@@ -164,6 +165,7 @@ export class RunScene extends Phaser.Scene {
     const tomeLevel = data?.tomeLevel ?? 0;
     const daily = !fixedChallenge && (data?.daily ?? isDailyRequested());
     this.dailyDateKey = daily ? utcDateKey(new Date()) : undefined;
+    this.fixedChallengeId = fixedChallenge?.id;
     const canResumeSave = !data?.forceNew && !fixedChallenge && !daily && !character && !explicitDemo;
     const savedRun = canResumeSave ? readSave() : null;
     this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
@@ -247,6 +249,10 @@ export class RunScene extends Phaser.Scene {
     });
     if (this.dailyDateKey) {
       next = recordDailyResult(next, this.dailyDateKey, won, this.runSeed);
+    }
+    if (this.fixedChallengeId) {
+      const bestScore = this.wordScores.reduce((best, score) => Math.max(best, score), 0);
+      next = recordChallengeResult(next, this.fixedChallengeId, won, bestScore);
     }
     writeMeta(next);
   }

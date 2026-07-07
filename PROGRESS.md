@@ -365,3 +365,10 @@
 - RunScene 在每日挑战结算时写入 recordDailyResult(),普通/固定挑战不影响每日记录。
 - StartScene 的每日按钮会显示「每日挑战」「每日 已尝试N」「每日 已通关」三种状态。
 - 验证:568 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加挑战留存 — 固定挑战记录
+
+- MetaProgress 兼容式新增 challengeResults 可选字段,按固定挑战 id 记录尝试次数、是否通关、最高单词分。
+- RunScene 在固定挑战结算时写入 recordChallengeResult(),并保留挑战历史最佳词分。
+- StartScene 固定挑战列表显示「未挑战 / 已试N / 已通关」状态。
+- 验证:570 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
