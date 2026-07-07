@@ -220,6 +220,7 @@ describe('preview', () => {
     const p = round.preview();
     expect(p.legal).toBe(false);
     expect(p.previewScore).toBe(0);
+    expect(p.illegalReason).toBe('至少需要 3 个字母');
   });
 
   it('合法词(新词)→ previewScore 与实际 play 得分一致', () => {
@@ -230,6 +231,14 @@ describe('preview', () => {
     const preview = roundA.preview();
     expect(preview.legal).toBe(true);
     expect(preview.previewScore).toBeGreaterThan(0);
+    expect(preview.illegalReason).toBeUndefined();
+    expect(preview.breakdown).toMatchObject({
+      chipsFromTiles: 3,
+      chips: 3,
+      lengthMult: 1,
+      streakMult: 1.25,
+      finalScore: preview.previewScore,
+    });
 
     // 独立的第二个 round 用同样操作真正 play,核对分数一致
     const { round: roundB, bus: busB } = makeRoundHarness();

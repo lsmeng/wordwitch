@@ -5,6 +5,7 @@ import { makeRng } from '../engine/rng';
 import { makeEventBus } from '../engine/events';
 import type { EventBus } from '../engine/events';
 import { Round } from '../engine/round';
+import type { PreviewResult } from '../engine/round';
 import type { Run } from '../engine/run';
 import { advanceTutorial, stepText } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
@@ -313,13 +314,15 @@ export class HandScene extends Phaser.Scene {
   private buildPreviewBar(): void {
     const cx = GAME_WIDTH / 2;
     this.previewBg = this.add
-      .rectangle(cx, 300, GAME_WIDTH - 32, 44, COLORS.illegalGray, 0.25)
+      .rectangle(cx, 300, GAME_WIDTH - 32, 54, COLORS.illegalGray, 0.25)
       .setStrokeStyle(2, COLORS.illegalGray);
     this.previewText = this.add
       .text(cx, 300, '', {
         fontFamily: FONT_TITLE,
-        fontSize: '18px',
+        fontSize: '15px',
         color: '#e8d5a3',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 44 },
       })
       .setOrigin(0.5);
   }
@@ -713,7 +716,7 @@ export class HandScene extends Phaser.Scene {
   // 拼词槽渲染 + 预览条(事件驱动,数据只来自 Round)
   // ---------------------------------------------------------------------
 
-  private renderSlotAndPreview(payload: { word: string; legal: boolean; previewScore: number }): void {
+  private renderSlotAndPreview(payload: PreviewResult): void {
     this.slotContainer.removeAll(true);
     const slotTiles = this.round.slot;
 
@@ -740,9 +743,16 @@ export class HandScene extends Phaser.Scene {
 
     if (payload.word.length === 0) {
       this.previewText.setText('');
+    } else if (!payload.legal) {
+      this.previewText.setText(`${payload.word}\n${payload.illegalReason ?? '暂时不能打出'}`);
+      this.previewText.setColor('#9a8fa0');
     } else {
-      this.previewText.setText(`${payload.word} = ${payload.previewScore} 分`);
-      this.previewText.setColor(payload.legal ? '#4caf50' : '#9a8fa0');
+      const b = payload.breakdown;
+      const detail = b
+        ? `筹码 ${b.chips} × 倍率 ${b.mult.toFixed(2)}`
+        : `${payload.previewScore} 分`;
+      this.previewText.setText(`${payload.word} = ${payload.previewScore} 分\n${detail}`);
+      this.previewText.setColor('#4caf50');
     }
 
     this.refreshButtonStates();
@@ -838,8 +848,18 @@ export class HandScene extends Phaser.Scene {
         color: '#e8d5a3',
       })
       .setOrigin(0.5);
+    const delta = won
+      ? `超出目标 +${Math.max(0, totalScore - target)}`
+      : `还差 ${Math.max(0, target - totalScore)} 分`;
+    const deltaText = this.add
+      .text(cx, cy + 18, delta, {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: won ? '#4caf50' : '#e05a5a',
+      })
+      .setOrigin(0.5);
 
-    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail];
+    const children: Phaser.GameObjects.GameObject[] = [dim, title, detail, deltaText];
 
     if (this.standalone) {
       // 独立开发兜底路径:自己重开一局(仅用于脱离 RunScene 单独调试)。

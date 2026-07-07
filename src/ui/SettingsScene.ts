@@ -3,7 +3,7 @@ import type { GameSettings } from '../engine/settings';
 import { clampVolume } from '../engine/settings';
 import { writeSettings } from '../save/storage';
 import { comboBeeper } from './audio';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
  * 设置页(T24)。一屏开关列表:音效开/关、音量 +/-、震动开/关、左手模式,
@@ -19,15 +19,18 @@ export class SettingsScene extends Phaser.Scene {
   private settings!: GameSettings;
   private onChange?: (s: GameSettings) => void;
   private onBack?: () => void;
+  private feedbackText = '';
 
   private volumeText!: Phaser.GameObjects.Text;
+  private feedbackStatusText?: Phaser.GameObjects.Text;
 
   constructor() {
     super('Settings');
   }
 
-  create(data: { settings: GameSettings; onChange?: (s: GameSettings) => void; onBack?: () => void }): void {
+  create(data: { settings: GameSettings; feedbackText?: string; onChange?: (s: GameSettings) => void; onBack?: () => void }): void {
     this.settings = { ...data.settings };
+    this.feedbackText = data.feedbackText ?? `Wordwitch ${APP_VERSION}`;
     this.onChange = data.onChange;
     this.onBack = data.onBack;
 
@@ -57,7 +60,21 @@ export class SettingsScene extends Phaser.Scene {
     this.buildToggleRow(cx, y, '左手模式', () => this.settings.leftHanded, () => this.toggleLeftHanded());
     y += rowGap;
 
-    this.buildButton(cx, y + 20, '返回', () => {
+    this.buildButton(cx, y - 4, '复制反馈信息', () => {
+      void this.copyFeedbackInfo();
+    });
+
+    this.feedbackStatusText = this.add
+      .text(cx, y + 34, `v${APP_VERSION}`, {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#9b7fb0',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 64 },
+      })
+      .setOrigin(0.5);
+
+    this.buildButton(cx, y + 96, '返回', () => {
       this.scene.stop('Settings');
       this.onBack?.();
     });
@@ -153,6 +170,17 @@ export class SettingsScene extends Phaser.Scene {
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
     this.onChange?.(this.settings);
+  }
+
+  private async copyFeedbackInfo(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.feedbackText);
+      this.feedbackStatusText?.setText('反馈信息已复制。');
+      this.feedbackStatusText?.setColor('#4caf50');
+    } catch {
+      this.feedbackStatusText?.setText('当前环境不能自动复制,请截图设置页和报错画面。');
+      this.feedbackStatusText?.setColor('#e05a5a');
+    }
   }
 
   // ---------------------------------------------------------------------

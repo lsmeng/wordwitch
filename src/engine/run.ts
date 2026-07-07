@@ -100,6 +100,7 @@ export class Run {
   private readonly playedWordsThisRunValue = new Set<string>();
   private rng: ReturnType<typeof makeRng>;
   private currentBossValue: BossRule | null = null;
+  private lastBossRuleId: string | null = null;
   // 卷轴库存(T16,docs/scrolls.md 第四节)。TODO(T18 后续): 若 save.ts 尚未同步,
   // 这里先不入存档——本任务范围内 save.ts 不改动,scrolls 暂不持久化。
   private readonly scrollsValue: string[] = [];
@@ -276,7 +277,7 @@ export class Run {
     };
 
     this.currentBossValue = level.kind === 'boss' || level.kind === 'final'
-      ? this.rng.pick(BOSS_RULES)
+      ? this.pickBossRule()
       : null;
 
     const rng = makeRng(levelSeed(this.seed, this.levelIndexValue));
@@ -292,6 +293,7 @@ export class Run {
     );
     this.statusValue = 'playing';
     this.pendingClearReward = option.clearReward;
+    if (this.currentBossValue) this.lastBossRuleId = this.currentBossValue.id;
 
     this.unsubRoundEnd = this.bus.on('onRoundEnd', (payload) => {
       this.handleRoundEnd(payload.won);
@@ -344,6 +346,13 @@ export class Run {
       levelIndex: this.levelIndexValue,
       options: this.blindOptionsValue as BlindOption[],
     });
+  }
+
+  private pickBossRule(): BossRule {
+    const candidates = BOSS_RULES.length > 1 && this.lastBossRuleId
+      ? BOSS_RULES.filter((b) => b.id !== this.lastBossRuleId)
+      : BOSS_RULES;
+    return this.rng.pick(candidates);
   }
 
   // ---- 存档/读档(docs/save.md T18) ----

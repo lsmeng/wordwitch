@@ -530,14 +530,21 @@ describe('Boss 规则鲁棒性(必胜词池对任意 BossRule 可赢)', () => {
     const bossesSeen = new Set<string>();
     for (let seed = 1; seed <= 40; seed++) {
       const { run } = makeRunHarness(seed);
+      const bossesInRun: string[] = [];
       for (let i = 0; i < LEVELS.length; i++) {
         run.chooseBlind('safe');
-        if (run.currentBoss) bossesSeen.add(run.currentBoss.id);
+        if (run.currentBoss) {
+          bossesSeen.add(run.currentBoss.id);
+          bossesInRun.push(run.currentBoss.id);
+        }
         winRound(run); // 任意抽到的 Boss 下都应打赢,否则 winRound 抛错
         expect(run.status).toBe('shop');
         run.leaveShop();
       }
       expect(run.status).toBe('won');
+      for (let i = 1; i < bossesInRun.length; i++) {
+        expect(bossesInRun[i]).not.toBe(bossesInRun[i - 1]);
+      }
     }
     // 40 个 seed × 三个 Boss 关,应覆盖到多条不同规则——证明"全程通关"不是只在良性规则上侥幸成立。
     expect(bossesSeen.size).toBeGreaterThanOrEqual(3);

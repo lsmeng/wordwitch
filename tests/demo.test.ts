@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Run, LEVELS } from '@engine/run';
+import { Round } from '@engine/round';
 import { RELICS } from '@engine/relics/index';
 import { DEMO_LEVEL_COUNT, DEMO_RELIC_IDS, isDemoRequested } from '@engine/demo';
 import type { Tile } from '@engine/tiles';
@@ -15,10 +16,19 @@ import { encodeWords, filterWords, normalizeWords } from '@engine/dictCodec';
  */
 
 const WIN_WORDS = [
-  'listen', 'silent', 'enlist', 'inlets', 'tinsel',
-  'line', 'lens', 'nest', 'sent', 'lent', 'tens', 'test', 'lite', 'tile', 'isle', 'nite',
-  'ties', 'site',
-  'lie', 'lit', 'sit', 'nit', 'ten', 'let', 'net',
+  'latrine', 'ratline', 'reliant', 'retinal', 'trenail',
+  'antler', 'rental', 'learnt', 'linter', 'entail', 'retain', 'retina', 'ratine', 'nailer',
+  'inlet', 'inter', 'inert', 'niter', 'nitre', 'trine', 'liter', 'litre', 'tiler', 'liner',
+  'alien', 'aline', 'anile', 'elain', 'liane', 'renal', 'learn', 'antre', 'later', 'alter',
+  'alert', 'artel', 'ratel', 'taler', 'train', 'riant', 'intra', 'trail', 'trial', 'irate',
+  'retia', 'tinea', 'tenia', 'entia', 'laten', 'leant',
+  'line', 'lent', 'lite', 'tile', 'nite', 'lien', 'tine', 'rile', 'lire', 'tire', 'rite',
+  'tirl', 'lint', 'rein', 'nirl', 'tern', 'rent', 'earl', 'real', 'lear', 'earn', 'near',
+  'lane', 'lean', 'elan', 'anti', 'rani', 'rain', 'lair', 'liar', 'lira', 'aril', 'tale',
+  'teal', 'rale', 'aine', 'tain', 'rant', 'tarn',
+  'lie', 'lit', 'nit', 'ten', 'let', 'net', 'tie', 'tin', 'nil', 'ail', 'air', 'ale', 'ant',
+  'are', 'art', 'ate', 'ear', 'eat', 'era', 'ire', 'rat', 'tar', 'tea', 'til', 'rin', 'ain',
+  'ane', 'lar', 'ret', 'ait', 'ani', 'nae', 'tan', 'nat', 'eta', 'tae', 'ler', 'lin',
 ];
 
 const FIXTURE_WORDS = normalizeWords(filterWords(WIN_WORDS));
@@ -32,13 +42,13 @@ function buildDict(): Dict {
 }
 
 function makeWinningMasterTiles(): Tile[] {
-  const letters = ['E', 'I', 'L', 'N', 'S', 'T'];
+  const counts: Record<string, number> = { A: 40, E: 44, I: 40, L: 40, N: 40, R: 40, T: 40 };
   const tiles: Tile[] = [];
   let n = 0;
-  for (const letter of letters) {
-    for (let i = 0; i < 40; i++) {
+  for (const [letter, count] of Object.entries(counts)) {
+    for (let i = 0; i < count; i++) {
       n += 1;
-      tiles.push({ id: `${letter}#${n}`, letter, baseScore: 20, bonusScore: 0, mult: 1, enchants: [] });
+      tiles.push({ id: `${letter}#${n}`, letter, baseScore: 200, bonusScore: 0, mult: 1, enchants: [] });
     }
   }
   return tiles;
@@ -71,24 +81,47 @@ function canSpell(hand: readonly Tile[], word: string): boolean {
   return true;
 }
 
-function pickBestWord(hand: readonly Tile[], pool: string[]): string | null {
-  const playable = pool.filter((w) => canSpell(hand, w));
-  if (playable.length === 0) return null;
-  playable.sort((a, b) => b.length - a.length);
-  return playable[0];
+function pickBestWord(round: Round, pool: string[]): string | null {
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const w of pool) {
+    if (!canSpell(round.hand, w)) continue;
+    selectWord(round, w);
+    const pv = round.preview();
+    round.clearSlot();
+    if (pv.legal && pv.previewScore > bestScore) {
+      best = w;
+      bestScore = pv.previewScore;
+    }
+  }
+  return best;
+}
+
+function selectWord(round: Round, word: string): void {
+  const usedIds = new Set<string>();
+  for (const letter of word.toUpperCase().split('')) {
+    const tile = round.hand.find((t) => t.letter === letter && !usedIds.has(t.id));
+    if (!tile) throw new Error(`selectWord: 手牌里找不到字母 ${letter}(word=${word})`);
+    usedIds.add(tile.id);
+    round.select(tile.id);
+  }
 }
 
 function playWord(run: Run, word: string): void {
   const round = run.round;
   if (!round) throw new Error('round 为空,无法出词');
-  const usedIds = new Set<string>();
-  for (const letter of word.toUpperCase().split('')) {
-    const tile = round.hand.find((t) => t.letter === letter && !usedIds.has(t.id));
-    if (!tile) throw new Error(`playWord: 手牌里找不到字母 ${letter}(word=${word})`);
-    usedIds.add(tile.id);
-    round.select(tile.id);
-  }
+  selectWord(round, word);
   round.play();
+}
+
+function redrawIds(hand: readonly Tile[]): string[] {
+  const seen = new Set<string>();
+  const dupes: string[] = [];
+  for (const t of hand) {
+    if (seen.has(t.letter)) dupes.push(t.id);
+    else seen.add(t.letter);
+  }
+  return dupes.length > 0 ? dupes : hand.map((t) => t.id);
 }
 
 /** 用 WIN_WORDS 贪心出词直到 round 结束(won 预期)。 */
@@ -96,12 +129,16 @@ function winRound(run: Run): void {
   let guard = 0;
   while (run.status === 'playing') {
     guard += 1;
-    if (guard > 4) {
+    if (guard > 30) {
       throw new Error('winRound: 超过 4 次出词 round 仍未结束');
     }
-    const word = pickBestWord(run.round!.hand, WIN_WORDS);
+    const word = pickBestWord(run.round!, WIN_WORDS);
     if (!word) {
-      throw new Error('winRound: 当前手牌在 WIN_WORDS 词池里找不到可拼词');
+      if (run.round!.redrawsLeft > 0) {
+        run.round!.redraw(redrawIds(run.round!.hand));
+        continue;
+      }
+      throw new Error('winRound: 当前手牌在 WIN_WORDS 词池里找不到可打的合法词');
     }
     playWord(run, word);
   }

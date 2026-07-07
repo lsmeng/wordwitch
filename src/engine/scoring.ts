@@ -11,6 +11,18 @@ export interface ScoreInput {
   relicMult?: number; // Π遗物倍率,默认 1
 }
 
+export interface ScoreBreakdown {
+  chipsFromTiles: number;
+  lengthFlatBonus: number;
+  relicFlatBonus: number;
+  chips: number;
+  lengthMult: number;
+  relicMult: number;
+  streakMult: number;
+  mult: number;
+  finalScore: number;
+}
+
 /** 长度倍率阶梯(docs/scoring.md §3):3→1, 4→1.5, 5→2, 6→3, 7→5, 8+→8 */
 export function lengthMultFor(len: number): number {
   if (len <= 3) return 1;
@@ -22,7 +34,7 @@ export function lengthMultFor(len: number): number {
 }
 
 /** 连击倍率:1 + 0.25 × streakLevel */
-function streakMultFor(streakLevel: number): number {
+export function streakMultFor(streakLevel: number): number {
   return 1 + 0.25 * streakLevel;
 }
 
@@ -31,8 +43,8 @@ function tileContribution(tile: ScoredTile): number {
   return (tile.baseScore + tile.bonusScore) * tile.mult;
 }
 
-/** 按 docs/scoring.md §2/§3 计分,返回最终 Math.round(Chips × Mult) 得分。 */
-export function scoreWord(input: ScoreInput): number {
+/** 按 docs/scoring.md §2/§3 计分,返回可展示的拆解明细。 */
+export function scoreWordBreakdown(input: ScoreInput): ScoreBreakdown {
   const {
     tiles,
     streakLevel,
@@ -48,5 +60,20 @@ export function scoreWord(input: ScoreInput): number {
   const streakMult = streakMultFor(streakLevel);
   const mult = lengthMult * relicMult * streakMult;
 
-  return Math.round(chips * mult);
+  return {
+    chipsFromTiles,
+    lengthFlatBonus,
+    relicFlatBonus,
+    chips,
+    lengthMult,
+    relicMult,
+    streakMult,
+    mult,
+    finalScore: Math.round(chips * mult),
+  };
+}
+
+/** 按 docs/scoring.md §2/§3 计分,返回最终 Math.round(Chips × Mult) 得分。 */
+export function scoreWord(input: ScoreInput): number {
+  return scoreWordBreakdown(input).finalScore;
 }

@@ -152,7 +152,7 @@
 
 ## Phase 8 — Capacitor 打包壳(代码侧收尾)
 
-- T28 代码侧 · PARTIAL(commit 待定)· 安装 Capacitor 8.4.1(core/ios/android/cli),新增 `capacitor.config.ts`
+- T28 代码侧 · PARTIAL(commit 35607c9)· 安装 Capacitor 8.4.1(core/ios/android/cli),新增 `capacitor.config.ts`
   (`appId=com.geoclaw.wordwitch`,`appName=Wordwitch`,`webDir=dist`,`zoomEnabled=false`)和 `cap:sync`/`cap:open:*` 脚本。
 - 生成 `ios/` 与 `android/` 原生工程,保留生成目录自带 ignore 规则:同步的 Web 产物、DerivedData、Gradle build 不进 git。
 - 原生壳小修:锁定 portrait(iOS Info.plist / Android MainActivity),并用 `public/assets/art/icon-1024.png` 替换 iOS/Android app icon。
@@ -160,3 +160,14 @@
   Android 使用本机 Android Studio JBR + Homebrew SDK 环境变量跑 `./gradlew assembleDebug` 绿。
 - 审计:生产依赖 `npm audit --omit=dev` 0 漏洞;完整 audit 的 5 项来自现有 Vite/Vitest 开发链,修复需 `--force` 升级到破坏性版本,本轮不动。
 - 未勾选 T28 的原因:真机触控/刘海/Android 返回键、iOS/Android 签名、商店提审仍需真实设备和开发者账号人工完成。
+
+## 追加体验改进 — 手感/可读性第一批
+
+- 预览条可解释:Round.preview 现在返回非法原因与计分拆解;HandScene 合法时显示「总分 + 筹码 × 倍率」,非法时显示具体原因(太短/词典无词/Boss 限制)。
+- 商店可读性:商品显示实际价格(Tome 加价已计入),买不起时按钮显示「差 $X」且禁用点击,避免灰按钮仍可误点。
+- Boss 变化性:Run 记住上一条 Boss 规则,下一次 Boss 抽取临时排除同 id,避免连续 Boss 重复;runStructure 增加多 seed 守卫。
+- 盲注信息:冒险/稳妥按钮直接显示本关目标分,并修正 HUD 目标分计算为 baseTarget × blind × Tome 倍率。
+- 结算诊断:本关结束提示显示「超出目标 +X」或「还差 X 分」,便于真人 playtest 反馈数值难度。
+- 反馈信息:SettingsScene 加「复制反馈信息」按钮,包含版本、固定 seed、关卡、状态、demo、URL、UA;便于用户回报真机问题。
+- 测试维护:demo.test 的旧 E/I/L/N/S/T 必胜夹具升级为对 Boss 规则更稳健的词池与 preview 合法性策略,不再依赖旧 Boss 抽取序列。
+- 验证:512 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

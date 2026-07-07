@@ -94,9 +94,11 @@ export class ShopScene extends Phaser.Scene {
     y += 34;
 
     const offering = this.shop.offering;
+    const relicPrice = this.priceWithTome(RELIC_PRICE);
+    const enchantPrice = this.priceWithTome(ENCHANT_PRICE);
 
     // 遗物区
-    this.addText(16, y, `遗物($${RELIC_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    this.addText(16, y, `遗物($${relicPrice})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
     y += 22;
     for (const relic of offering.relics) {
       this.buildRelicCard(16, y, relic);
@@ -109,7 +111,7 @@ export class ShopScene extends Phaser.Scene {
     y += 8;
 
     // 附魔服务区
-    this.addText(16, y, `附魔服务($${ENCHANT_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    this.addText(16, y, `附魔服务($${enchantPrice})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
     y += 22;
     y = this.buildEnchantRow(16, y, offering.enchants);
     y += 8;
@@ -131,10 +133,11 @@ export class ShopScene extends Phaser.Scene {
     y += 12;
 
     // 刷新按钮
-    this.buildButton(16, y, `刷新 ($${offering.rerollCost})`, 140, 36, () => {
+    const rerollBtn = this.buildButton(16, y, this.buyLabel('刷新', offering.rerollCost), 140, 36, () => {
       this.shop.reroll();
       this.refresh();
     });
+    if (this.run.money < offering.rerollCost) this.dimContainer(rerollBtn);
 
     // 继续按钮
     this.buildButton(GAME_WIDTH - 16 - 140, y, '继续 →', 140, 36, () => {
@@ -206,8 +209,9 @@ export class ShopScene extends Phaser.Scene {
     this.addText(x + 10, y + 8, `${relic.nameZh} (${relic.name})`, { fontSize: '13px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0);
     this.addText(x + 10, y + 28, relic.desc, { fontSize: '11px', color: '#c9b8d8', wordWrap: { width: w - 100 } }, 0);
 
-    const canAfford = this.run.money >= RELIC_PRICE;
-    const buyBtn = this.buildButton(x + w - 76, y + h / 2 - 14, `买 $${RELIC_PRICE}`, 64, 28, () => {
+    const price = this.priceWithTome(RELIC_PRICE);
+    const canAfford = this.run.money >= price;
+    const buyBtn = this.buildButton(x + w - 82, y + h / 2 - 14, this.buyLabel('买', price), 70, 28, () => {
       if (this.shop.buyRelic(relic.id)) {
         this.refresh();
       }
@@ -230,6 +234,7 @@ export class ShopScene extends Phaser.Scene {
         this.pendingEnchant = active ? undefined : id;
         this.refresh();
       });
+      if (this.run.money < this.priceWithTome(ENCHANT_PRICE)) this.dimContainer(btn);
       if (active) this.highlightContainer(btn);
       cx += w + 8;
     }
@@ -298,11 +303,12 @@ export class ShopScene extends Phaser.Scene {
     let cx = x;
     for (const letter of letters) {
       const w = 60;
-      this.buildButton(cx, y, `${letter} $${RARE_LETTER_PRICE}`, w, 32, () => {
+      const btn = this.buildButton(cx, y, this.buyLabel(letter, RARE_LETTER_PRICE), w, 32, () => {
         if (this.shop.buyRareLetter(letter)) {
           this.refresh();
         }
       });
+      if (this.run.money < RARE_LETTER_PRICE) this.dimContainer(btn);
       cx += w + 8;
     }
     return y + 40;
@@ -323,7 +329,7 @@ export class ShopScene extends Phaser.Scene {
     }
 
     const canAfford = this.run.money >= SCROLL_SHOP_PRICE;
-    const btn = this.buildButton(x, y, `买卷轴 $${SCROLL_SHOP_PRICE}(随机)`, 176, 32, () => {
+    const btn = this.buildButton(x, y, `${this.buyLabel('买卷轴', SCROLL_SHOP_PRICE)}(随机)`, 176, 32, () => {
       if (!this.run.spend(SCROLL_SHOP_PRICE)) return;
       const ids = Object.keys(SCROLLS);
       const id = this.scrollRng.pick(ids);
@@ -383,10 +389,22 @@ export class ShopScene extends Phaser.Scene {
   private dimContainer(container: Phaser.GameObjects.Container): void {
     const bg = container.list[0] as Phaser.GameObjects.Rectangle;
     bg.setAlpha(0.35);
+    bg.disableInteractive();
+    const text = container.list[1] as Phaser.GameObjects.Text;
+    text.setAlpha(0.7);
   }
 
   private highlightContainer(container: Phaser.GameObjects.Container): void {
     const bg = container.list[0] as Phaser.GameObjects.Rectangle;
     bg.setStrokeStyle(3, COLORS.slotHighlight);
+  }
+
+  private priceWithTome(basePrice: number): number {
+    return basePrice + this.run.shopPriceBonus;
+  }
+
+  private buyLabel(label: string, price: number): string {
+    if (this.run.money >= price) return `${label} $${price}`;
+    return `差 $${price - this.run.money}`;
   }
 }

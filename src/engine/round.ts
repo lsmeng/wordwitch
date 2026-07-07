@@ -7,7 +7,7 @@ import type { Tile } from './tiles';
 import { Deck } from './tiles';
 import type { Dict } from './dict';
 import type { EventBus } from './events';
-import { scoreWord } from './scoring';
+import { scoreWordBreakdown, type ScoreBreakdown } from './scoring';
 import { applyEnchant, hasEnchant, type EnchantId } from './enchants';
 import { aggregateScoreMods } from './relics/index';
 import type { Relic, ScoreContext } from './relics/types';
@@ -32,6 +32,8 @@ export interface PreviewResult {
   word: string;
   legal: boolean;
   previewScore: number;
+  illegalReason?: string;
+  breakdown?: ScoreBreakdown;
 }
 
 export class Round {
@@ -176,23 +178,29 @@ export class Round {
   // ---- 合法性与预览 ----
 
   isLegal(): boolean {
+    return this.illegalReason() === undefined;
+  }
+
+  /** 返回 undefined 表示合法;否则返回面向玩家的非法原因。 */
+  illegalReason(): string | undefined {
     const word = this.currentWord;
-    if (word.length === 0) return false;
-    if (this.skipDictNextValue) return true;
-    if (word.length < 3 || !this.dict.isWord(word)) return false;
-    if (this.boss?.extraLegal && !this.boss.extraLegal(word)) return false;
-    return true;
+    if (word.length === 0) return '先点字母拼一个词';
+    if (this.skipDictNextValue) return undefined;
+    if (word.length < 3) return '至少需要 3 个字母';
+    if (!this.dict.isWord(word)) return '词典里没有这个词';
+    if (this.boss?.extraLegal && !this.boss.extraLegal(word)) return `受 Boss 规则限制:${this.boss.desc}`;
+    return undefined;
   }
 
   preview(): PreviewResult {
     const word = this.currentWord;
-    const legal = this.isLegal();
-    if (!legal) {
-      return { word, legal, previewScore: 0 };
+    const illegalReason = this.illegalReason();
+    if (illegalReason) {
+      return { word, legal: false, previewScore: 0, illegalReason };
     }
     const prospectiveStreak = this.playedThisRound.has(word) ? 0 : this.streakLevelValue + 1;
-    const previewScore = this.computeScore(word, this.slotTiles, prospectiveStreak);
-    return { word, legal, previewScore };
+    const breakdown = this.computeScoreBreakdown(word, this.slotTiles, prospectiveStreak);
+    return { word, legal: true, previewScore: breakdown.finalScore, breakdown };
   }
 
   /** boss.tileScore 存在时,返回覆盖了 baseScore 的牌副本(非 null 才覆盖);否则原样返回。 */
@@ -207,6 +215,10 @@ export class Round {
 
   /** 组装 ScoreContext → 聚合遗物修正 + silver 倍率,调 scoreWord。preview/play 共用,保证口径一致。 */
   private computeScore(word: string, tiles: Tile[], streakLevel: number): number {
+    return this.computeScoreBreakdown(word, tiles, streakLevel).finalScore;
+  }
+
+  private computeScoreBreakdown(word: string, tiles: Tile[], streakLevel: number): ScoreBreakdown {
     const ctx: ScoreContext = {
       word,
       tiles,
@@ -224,7 +236,7 @@ export class Round {
 
     const scoredTiles = this.applyBossTileScore(tiles);
 
-    return scoreWord({
+    return scoreWordBreakdown({
       tiles: scoredTiles,
       streakLevel,
       relicFlatBonus,
@@ -423,7 +435,6 @@ export class Round {
   // ---- 内部工具 ----
 
   private emitWordCheck(): void {
-    const { word, legal, previewScore } = this.preview();
-    this.bus.emit('onWordCheck', { word, legal, previewScore });
+    this.bus.emit('onWordCheck', this.preview());
   }
 }

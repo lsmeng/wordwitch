@@ -2,6 +2,8 @@
 export const GAME_WIDTH = 390;
 export const GAME_HEIGHT = 844;
 
+export const APP_VERSION = '0.1.0';
+
 /**
  * 字体(计划书 §4.1:标题 Cinzel/Pirata One 魔女感,牌面/正文 Inter 高可读)。
  * 通过 index.html 的 Google Fonts 链接加载;找不到时逐级回退到系统字体,不会白屏。

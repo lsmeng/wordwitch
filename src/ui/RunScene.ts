@@ -8,14 +8,14 @@ import { makeRng } from '../engine/rng';
 import { makeStartingDeck } from '../engine/tiles';
 import { startTutorial } from '../engine/tutorial';
 import type { TutorialState } from '../engine/tutorial';
-import { emptyMeta, recordRun } from '../engine/meta';
+import { emptyMeta, recordRun, tomeTargetMult } from '../engine/meta';
 import { defaultSettings, type GameSettings } from '../engine/settings';
 import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /** 原型固定种子(docs/ui-hand.md):保证整局可复现调试。 */
 const RUN_SEED = 12345;
@@ -253,9 +253,10 @@ export class RunScene extends Phaser.Scene {
 
     this.run.blindOptions.forEach((option, i) => {
       const y = cy - 60 + i * 90;
-      const label = this.labelForBlind(option);
+      const target = this.targetForBlind(option);
+      const label = this.labelForBlind(option, target);
       const btn = this.makeBigButton(cx, y, label, () => {
-        this.pendingTargetScore = Math.round(level.baseTarget * option.targetMult);
+        this.pendingTargetScore = target;
         this.run.chooseBlind(option.kind as BlindKind);
         this.afterBlindChoice();
       });
@@ -283,12 +284,16 @@ export class RunScene extends Phaser.Scene {
     // 若这是最后一关会直接进 won)——onRunEnd 订阅会处理覆盖层,这里无需额外分支。
   }
 
-  private labelForBlind(option: { kind: BlindKind; targetMult: number; clearReward: number; skipReward: number }): string {
+  private targetForBlind(option: { targetMult: number }): number {
+    return Math.round(this.run.currentLevel.baseTarget * option.targetMult * tomeTargetMult(this.run.tomeLevel));
+  }
+
+  private labelForBlind(option: { kind: BlindKind; targetMult: number; clearReward: number; skipReward: number }, target: number): string {
     switch (option.kind) {
       case 'risky':
-        return `冒险 x${option.targetMult} 过关+$${option.clearReward}`;
+        return `冒险 x${option.targetMult} · 目标 ${target}\n过关 +$${option.clearReward}`;
       case 'safe':
-        return `稳妥 x${option.targetMult} 过关+$${option.clearReward}`;
+        return `稳妥 x${option.targetMult} · 目标 ${target}\n过关 +$${option.clearReward}`;
       case 'skip':
         return `跳过 立得+$${option.skipReward}`;
       default:
@@ -438,12 +443,27 @@ export class RunScene extends Phaser.Scene {
   private openSettings(): void {
     this.scene.launch('Settings', {
       settings: this.settings,
+      feedbackText: this.buildFeedbackText(),
       onChange: (s: GameSettings) => {
         this.settings = s;
       },
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Settings');
+  }
+
+  private buildFeedbackText(): string {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown';
+    const level = this.run ? this.run.levelIndex + 1 : '?';
+    return [
+      `Wordwitch ${APP_VERSION}`,
+      `seed=${RUN_SEED}`,
+      `level=${level}`,
+      `status=${this.run?.status ?? 'unknown'}`,
+      `demo=${this.isDemo ? '1' : '0'}`,
+      `url=${typeof location !== 'undefined' ? location.href : 'unknown'}`,
+      `ua=${ua}`,
+    ].join('\n');
   }
 
   private clearEndOverlay(): void {

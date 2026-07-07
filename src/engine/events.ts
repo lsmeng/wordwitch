@@ -3,6 +3,7 @@
  * 遗物钩子(docs/relics.md)也挂在这些事件上。
  */
 import type { Tile } from './tiles';
+import type { ScoreBreakdown } from './scoring';
 
 /** 事件负载定义。新增事件在此登记类型,订阅/发布即获得类型检查。 */
 export interface GameEvents {
@@ -13,7 +14,7 @@ export interface GameEvents {
   /** 弃牌/换牌后 */
   onDiscard: { tiles: Tile[] };
   /** 实时合法性判定后(拼词槽变化时) */
-  onWordCheck: { word: string; legal: boolean; previewScore: number };
+  onWordCheck: { word: string; legal: boolean; previewScore: number; illegalReason?: string; breakdown?: ScoreBreakdown };
   /** 进入商店时 */
   onShopEnter: { money: number; level: number };
   /** 关卡结束 */
