@@ -18,6 +18,8 @@ export class CollectionScene extends Phaser.Scene {
   private relicFilter: RelicFilter = 'all';
   private scrollFilter: ScrollFilter = 'all';
   private relicSort: RelicSort = 'name';
+  private wordPrefix = '';
+  private wordPadOpen = false;
   private root?: Phaser.GameObjects.Container;
   private onBack?: () => void;
 
@@ -75,6 +77,26 @@ export class CollectionScene extends Phaser.Scene {
         );
       }
       listTop = 194;
+    }
+    if (this.tab === 'words') {
+      children.push(
+        this.makeButton(86, 148, `前缀 ${this.wordPrefix || '全部'}`, () => {
+          this.wordPadOpen = !this.wordPadOpen;
+          this.render();
+        }, 126, 34),
+        this.makeButton(204, 148, '退格', () => {
+          this.wordPrefix = this.wordPrefix.slice(0, -1);
+          this.page = 0;
+          this.render();
+        }, 82, 34, false, this.wordPrefix.length === 0),
+        this.makeButton(300, 148, '清除', () => {
+          this.wordPrefix = '';
+          this.page = 0;
+          this.render();
+        }, 82, 34, false, this.wordPrefix.length === 0),
+      );
+      listTop = this.wordPadOpen ? 330 : 194;
+      if (this.wordPadOpen) this.addWordPad(children);
     }
 
     const entries = this.entriesForTab();
@@ -136,7 +158,11 @@ export class CollectionScene extends Phaser.Scene {
       if (meta.careerWords.length === 0) {
         return [{ title: '还没有生涯词汇', desc: '打一局后,你用过的不同单词会出现在这里。' }];
       }
-      return [...meta.careerWords].sort().map((word) => ({
+      const words = [...meta.careerWords].filter((word) => word.startsWith(this.wordPrefix)).sort();
+      if (words.length === 0) {
+        return [{ title: `没有匹配 ${this.wordPrefix}`, desc: '换一个前缀试试。' }];
+      }
+      return words.map((word) => ({
         title: word,
         desc: wordInsight(word).label,
       }));
@@ -194,6 +220,27 @@ export class CollectionScene extends Phaser.Scene {
     }
     const filters: RelicFilter[] = ['all', 'common', 'uncommon', 'rare'];
     this.relicFilter = filters[(filters.indexOf(this.relicFilter) + 1) % filters.length];
+  }
+
+  private addWordPad(children: Phaser.GameObjects.GameObject[]): void {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const startX = 42;
+    const startY = 190;
+    const w = 46;
+    const h = 28;
+    const gapX = 10;
+    const gapY = 8;
+    letters.forEach((letter, i) => {
+      const col = i % 6;
+      const row = Math.floor(i / 6);
+      children.push(
+        this.makeButton(startX + col * (w + gapX), startY + row * (h + gapY), letter, () => {
+          this.wordPrefix += letter;
+          this.page = 0;
+          this.render();
+        }, w, h),
+      );
+    });
   }
 
   private rarityLabel(rarity: string): string {
