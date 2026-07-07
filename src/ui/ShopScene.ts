@@ -485,6 +485,7 @@ export class ShopScene extends Phaser.Scene {
 
     const lines = [
       `遗物 ${this.run.owned.length} · 卷轴 ${this.run.scrolls.length}/${SCROLL_CAP}`,
+      this.deckQualitySummary(tiles, enchantCounts),
       `附魔 铜 ${enchantCounts.copper} · 银 ${enchantCounts.silver} · 金 ${enchantCounts.gold} · 双倍 ${enchantCounts.doubler} · 百搭 ${enchantCounts.wild}`,
       '',
       this.formatLetterCounts(letterCounts),
@@ -538,6 +539,19 @@ export class ShopScene extends Phaser.Scene {
       );
     }
     return groups.join('\n');
+  }
+
+  private deckQualitySummary(tiles: readonly Tile[], enchantCounts: Record<EnchantId, number>): string {
+    if (tiles.length === 0) return '牌库为空';
+    const totalScore = tiles.reduce((sum, tile) => sum + tile.baseScore + tile.bonusScore, 0);
+    const average = totalScore / tiles.length;
+    const rareCount = tiles.filter((tile) => ['Q', 'Z', 'X', 'J'].includes(tile.letter)).length;
+    const bestTiles = [...tiles]
+      .sort((a, b) => (b.baseScore + b.bonusScore) - (a.baseScore + a.bonusScore))
+      .slice(0, 3)
+      .map((tile) => `${tile.letter}${tile.bonusScore > 0 ? `+${tile.bonusScore}` : ''}`)
+      .join(' ');
+    return `均分 ${average.toFixed(1)} · 高分 ${bestTiles} · 稀有 ${rareCount} · Wild ${enchantCounts.wild}`;
   }
 
   // ---------------------------------------------------------------------
