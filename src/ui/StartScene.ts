@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES, type FixedChallenge } from '../engine/campaign';
-import { utcDateKey } from '../engine/challenge';
+import { dailySeed, utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
-import { challengeResult, dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
+import { challengeResult, dailyResult, dailyWinCount, emptyMeta, unlockedTomes } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { hasSave, readMeta, readSave, readSettings } from '../save/storage';
@@ -88,7 +88,7 @@ export class StartScene extends Phaser.Scene {
         this.render();
       }, 170, 44, tomeCount <= 1),
       this.makeButton(112, 292, '新局', () => this.startRun({ forceNew: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
-      this.makeButton(278, 292, dailyLabel, () => this.startRun({ forceNew: true, daily: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
+      this.makeButton(278, 292, dailyLabel, () => this.showDailyDetail(character.id, this.selectedTome), 132, 50),
     );
 
     if (hasSave()) {
@@ -244,6 +244,50 @@ export class StartScene extends Phaser.Scene {
       this.startRun({ forceNew: true, challengeId: challenge.id, characterId, tomeLevel });
     }, 130, 46);
     const close = this.makeButton(cx + 82, cy + 132, '关闭', () => {
+      this.detailOverlay?.destroy(true);
+      this.detailOverlay = undefined;
+    }, 130, 46);
+    this.detailOverlay = this.add.container(0, 0, [dim, panel, title, body, start, close]).setDepth(1000);
+  }
+
+  private showDailyDetail(characterId: string, tomeLevel: number): void {
+    this.detailOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const meta = readMeta() ?? emptyMeta();
+    const dateKey = utcDateKey(new Date());
+    const result = dailyResult(meta, dateKey);
+    const history = result
+      ? `${result.won ? '今日已通关' : '今日未通关'} · 尝试 ${result.attempts}`
+      : '今日未尝试';
+    const lines = [
+      `日期 ${dateKey}`,
+      `Seed ${dailySeed(new Date())}`,
+      history,
+      `历史每日通关 ${dailyWinCount(meta)}`,
+      `角色 ${characterId} · ${this.tomeLabel(tomeLevel)}`,
+    ];
+
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.72).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 36, 320, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 134, '每日挑战', {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const body = this.add.text(cx - 150, cy - 92, lines.join('\n\n'), {
+      fontFamily: FONT_BODY,
+      fontSize: '13px',
+      color: '#c9b8d8',
+      wordWrap: { width: 300 },
+      lineSpacing: 3,
+    });
+    const start = this.makeButton(cx - 82, cy + 112, '开始', () => {
+      this.startRun({ forceNew: true, daily: true, characterId, tomeLevel });
+    }, 130, 46);
+    const close = this.makeButton(cx + 82, cy + 112, '关闭', () => {
       this.detailOverlay?.destroy(true);
       this.detailOverlay = undefined;
     }, 130, 46);
