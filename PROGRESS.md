@@ -345,6 +345,12 @@
 - 高亮不改变选牌/计分逻辑,只是视觉提示。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内换牌 — 动态预览
+
+- 换牌模式提示改为动态显示「已选 N 张 · 剩余换牌 X/Y」。
+- 进入、取消、选择/取消选择和确认换牌时都会同步刷新提示。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

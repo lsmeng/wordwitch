@@ -443,7 +443,7 @@ export class HandScene extends Phaser.Scene {
 
     // 换牌模式提示条(仅在模式内显示)
     this.redrawHintText = this.add
-      .text(GAME_WIDTH / 2, y + 74, '点手牌里想丢掉的字母,再按「确认换牌」', {
+      .text(GAME_WIDTH / 2, y + 74, '', {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#e8d5a3',
@@ -506,6 +506,7 @@ export class HandScene extends Phaser.Scene {
     this.confirmRedrawButton.setVisible(true);
     this.redrawHintText?.setVisible(true);
     this.setButtonLabel(this.redrawButton, '取消'); // 模式内该键变成"取消"
+    this.updateRedrawHint();
     this.refreshButtonStates();
     this.renderHand();
   }
@@ -517,6 +518,7 @@ export class HandScene extends Phaser.Scene {
     this.confirmRedrawButton.setVisible(false);
     this.redrawHintText?.setVisible(false);
     this.setButtonLabel(this.redrawButton, '换牌');
+    this.updateRedrawHint();
     this.refreshButtonStates();
     this.renderHand();
   }
@@ -530,6 +532,7 @@ export class HandScene extends Phaser.Scene {
     this.confirmRedrawButton.setVisible(false);
     this.redrawHintText?.setVisible(false);
     this.setButtonLabel(this.redrawButton, '换牌');
+    this.updateRedrawHint();
     this.refreshButtonStates();
     this.advanceTutorialBy('redrawUsed');
   }
@@ -642,8 +645,15 @@ export class HandScene extends Phaser.Scene {
     } else {
       this.markedForRedraw.add(tileId);
     }
+    this.updateRedrawHint();
     this.refreshButtonStates();
     this.renderHand();
+  }
+
+  private updateRedrawHint(): void {
+    this.redrawHintText?.setText(
+      `已选 ${this.markedForRedraw.size} 张 · 剩余换牌 ${this.round.redrawsLeft}/${this.maxRedraws}\n点手牌选择要丢掉的字母,再确认换牌`,
+    );
   }
 
   // ---------------------------------------------------------------------
