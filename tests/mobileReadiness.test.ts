@@ -8,10 +8,10 @@ describe('mobile shell readiness', () => {
 
   it('keeps iOS safe-area viewport support enabled', () => {
     expect(indexHtml).toContain('viewport-fit=cover');
-    expect(indexHtml).toContain('env(safe-area-inset-top)');
-    expect(indexHtml).toContain('env(safe-area-inset-right)');
-    expect(indexHtml).toContain('env(safe-area-inset-bottom)');
-    expect(indexHtml).toContain('env(safe-area-inset-left)');
+    expect(indexHtml).toContain('var(--safe-area-inset-top, env(safe-area-inset-top))');
+    expect(indexHtml).toContain('var(--safe-area-inset-right, env(safe-area-inset-right))');
+    expect(indexHtml).toContain('var(--safe-area-inset-bottom, env(safe-area-inset-bottom))');
+    expect(indexHtml).toContain('var(--safe-area-inset-left, env(safe-area-inset-left))');
   });
 
   it('keeps touch-only mobile browser gestures from fighting the game canvas', () => {

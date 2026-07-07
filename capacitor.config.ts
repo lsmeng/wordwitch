@@ -6,6 +6,12 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#1a1420',
   zoomEnabled: false,
+  plugins: {
+    SystemBars: {
+      insetsHandling: 'disable',
+      style: 'DARK',
+    },
+  },
 };
 
 export default config;

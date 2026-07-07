@@ -499,6 +499,13 @@
 - iOS simulator 复测截图 artifacts/ios-simulator-wordwitch-fontfix.png:首页中文/英文正常显示,刘海和 Home indicator 未遮挡主按钮。
 - 验证:585 单测绿,lint 绿,build 绿,cap sync 绿,Android debug APK 绿,iOS simulator Debug build 绿。
 
+## 追加 Android 运行验收 — emulator 安装启动
+
+- test_pixel AVD 安装 app-debug.apk 成功,显式启动 com.geoclaw.wordwitch/.MainActivity 成功。
+- Android emulator 截图 artifacts/android-emulator-wordwitch-systembars.png:首页中文/英文正常显示,状态栏和 Home indicator 未遮挡主按钮。
+- Capacitor SystemBars insetsHandling 设为 disable,避免 Android WebView 启动早期注入 safe-area CSS 报错;前端改用 var(--safe-area-inset-*, env(...)) fallback。
+- logcat 未再出现 Error injecting safe area CSS;APK SHA256 aacfeffb7e56fc17a9dbead405e30990f44f7bbe3cf02ca4513bd37d110940ac。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
