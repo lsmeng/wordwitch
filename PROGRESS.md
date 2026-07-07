@@ -305,6 +305,12 @@
 - 这个信息服务路线事件里的移除最低分牌、未来净化/删牌决策。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加牌库查看器 — 构成比例
+
+- ShopScene 牌库面板新增元音、辅音、稀有字母数量与百分比。
+- 信息与均分/高分/移除候选同屏,用于判断买稀有字母、删牌和换牌策略。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

@@ -602,6 +602,7 @@ export class ShopScene extends Phaser.Scene {
     const lines = [
       `遗物 ${this.run.owned.length} · 卷轴 ${this.run.scrolls.length}/${SCROLL_CAP}`,
       this.deckQualitySummary(tiles, enchantCounts),
+      this.deckCompositionSummary(tiles),
       this.lowestValueCandidates(tiles),
       `附魔 铜 ${enchantCounts.copper} · 银 ${enchantCounts.silver} · 金 ${enchantCounts.gold} · 双倍 ${enchantCounts.doubler} · 百搭 ${enchantCounts.wild}`,
       '',
@@ -679,6 +680,17 @@ export class ShopScene extends Phaser.Scene {
       .map((tile) => `${tile.letter}${tile.bonusScore > 0 ? `+${tile.bonusScore}` : ''}:${tile.baseScore + tile.bonusScore}`)
       .join(' ');
     return `移除候选 ${candidates}`;
+  }
+
+  private deckCompositionSummary(tiles: readonly Tile[]): string {
+    if (tiles.length === 0) return '构成 元音 0% · 辅音 0% · 稀有 0%';
+    const vowels = new Set(['A', 'E', 'I', 'O', 'U']);
+    const rare = new Set(['Q', 'Z', 'X', 'J']);
+    const vowelCount = tiles.filter((tile) => vowels.has(tile.letter)).length;
+    const rareCount = tiles.filter((tile) => rare.has(tile.letter)).length;
+    const consonantCount = tiles.length - vowelCount;
+    const pct = (n: number) => `${Math.round((n / tiles.length) * 100)}%`;
+    return `构成 元音 ${vowelCount}/${tiles.length}(${pct(vowelCount)}) · 辅音 ${consonantCount}/${tiles.length}(${pct(consonantCount)}) · 稀有 ${rareCount}/${tiles.length}(${pct(rareCount)})`;
   }
 
   // ---------------------------------------------------------------------
