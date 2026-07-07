@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { App } from '@capacitor/app';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { makeEventBus } from '../engine/events';
 import type { EventBus } from '../engine/events';
 import { Run } from '../engine/run';
@@ -74,6 +76,7 @@ export class RunScene extends Phaser.Scene {
 
   private blindOverlay?: Phaser.GameObjects.Container;
   private endOverlay?: Phaser.GameObjects.Container;
+  private backButtonHandle?: PluginListenerHandle;
   private unsubBlind?: () => void;
   private unsubRunEnd?: () => void;
   private unsubScore?: () => void;
@@ -188,6 +191,7 @@ export class RunScene extends Phaser.Scene {
     });
 
     this.bus.on('onShopEnter', () => this.persistRunSave());
+    void this.setupNativeBackButton();
 
     // 首帧:Run 构造时已经 emit 过一次 onBlind(构造器里发的),这里补渲染。
     if (this.run.status === 'blind') {
@@ -201,6 +205,7 @@ export class RunScene extends Phaser.Scene {
       this.unsubBlind?.();
       this.unsubRunEnd?.();
       this.unsubScore?.();
+      void this.backButtonHandle?.remove();
       this.bus.clear();
     });
   }
@@ -512,6 +517,43 @@ export class RunScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Route');
+  }
+
+  private async setupNativeBackButton(): Promise<void> {
+    try {
+      this.backButtonHandle?.remove();
+      this.backButtonHandle = await App.addListener('backButton', () => {
+        if (this.scene.isActive('Event')) {
+          this.scene.stop('Event');
+          this.scene.bringToTop('Shop');
+          return;
+        }
+        if (this.scene.isActive('Route')) {
+          this.scene.stop('Route');
+          this.scene.bringToTop('Run');
+          return;
+        }
+        if (this.scene.isActive('Settings')) {
+          this.scene.stop('Settings');
+          this.scene.bringToTop('Run');
+          return;
+        }
+        if (this.scene.isActive('Stats')) {
+          this.scene.stop('Stats');
+          this.scene.bringToTop('Run');
+          return;
+        }
+        if (this.scene.isActive('Shop')) {
+          this.scene.bringToTop('Shop');
+          return;
+        }
+        if (this.scene.isActive('Hand')) {
+          this.scene.bringToTop('Hand');
+        }
+      });
+    } catch {
+      // Web/测试环境没有原生 backButton 时静默降级。
+    }
   }
 
   private syncSettingsToHand(settings: GameSettings): void {

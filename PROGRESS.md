@@ -277,3 +277,10 @@
 - 已接效果:获得 $4、随机卷轴、随机稀有字母、花 $2 移除最低分牌、花 $3 获得诅咒词典、离开。
 - Run 新增 removeLowestValueTile(),ShopScene 事件按钮用确定性 seed 派生事件随机。
 - 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加原生手感 — Android 返回键
+
+- 安装 `@capacitor/app` 并在 RunScene 接入 `App.addListener('backButton')`。
+- 返回键优先关闭 Event/Route/Settings/Stats 覆盖层;在 Shop/Hand 中保持当前主交互层置顶,避免误退出。
+- 已执行 `npx cap sync`,Android/iOS 原生工程识别 `@capacitor/app@8.1.0`。
+- 验证:562 单测绿,lint 绿,build 绿,cap sync 绿。
