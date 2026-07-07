@@ -213,3 +213,9 @@
 - GameSettings 新增 reducedMotion,设置页增加「低刺激模式」开关;老设置存档通过 normalizeSettings 自动补默认值,不丢音量/左手/震动偏好。
 - HandScene 在低刺激模式下跳过分数弹跳、长词粒子和高分/连击震屏,保留 HUD 刷新与连击音效;SettingsScene 改动会热同步到正在运行的 HandScene。
 - 新增设置归一化/旧设置兼容测试。
+
+## 追加内容实现 — 遗物 R41-R45
+
+- 从扩展目录中落地 5 个真实遗物并注册进主池:诅咒词典、元音冠冕、辅音铁砧、袖珍书库、百搭契约。
+- 新增 hasConsonantRun 谓词;R41 用负 flatBonus 表达短词副作用,R45 按 wild 牌数量给 chips。
+- 新增 tests/relics_R41_R45.test.ts,并把 docs/relics.md / design / store-listing 的遗物数量更新为 45。

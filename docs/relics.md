@@ -1,4 +1,4 @@
-# 遗物规格表(首发 40 个)
+# 遗物规格表(首发 45 个)
 
 > `content`(Haiku)按本表 + `src/engine/relics/_template.ts` 模板批量实现,一个遗物一文件,
 > 每个附 2+ 单测(触发场景 / 不触发场景)。看不懂的规格跳过并在返回里列出,禁止瞎猜。
@@ -119,3 +119,16 @@ export function aggregateScoreMods(
 | R38 grand-word | Grand Word 宏词 | rare | 词长≥8,multTimes ×4 |
 | R39 minimalist | Minimalist 极简主义 | rare | 词长≤4 且字母不重复,multTimes ×2.5 |
 | R40 witch-favor | Witch's Favor 女巫恩宠 | rare | 无条件 multAdd +1 |
+
+## 扩展 5 个(R41–R45)—— 已实现
+
+> 从 `contentExpansion.ts` 的扩展目录中挑选低副作用的 onScore 型遗物落入主池。
+> `cursed-dictionary` 暂用 rare 稀有度注册,副作用以负 flatBonus 表达。
+
+| id | 名 | 稀有 | 效果(onScore) |
+|---|---|---|---|
+| R41 cursed-dictionary | Cursed Dictionary 诅咒词典 | rare | 词长≥6,multTimes ×2;词长==3,flatBonus -10 |
+| R42 vowel-crown | Vowel Crown 元音冠冕 | rare | 元音数>3,multAdd +1.5 |
+| R43 consonant-anvil | Consonant Anvil 辅音铁砧 | uncommon | 存在连续 4 个辅音,flatBonus +40 |
+| R44 tiny-library | Tiny Library 袖珍书库 | uncommon | 本局每 5 个不同已打词,multAdd +0.25 |
+| R45 wild-contract | Wild Contract 百搭契约 | rare | 每张 wild 牌,flatBonus +15 |

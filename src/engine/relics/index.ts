@@ -39,6 +39,11 @@ import jJoker from './R37_jJoker';
 import grandWord from './R38_grandWord';
 import minimalist from './R39_minimalist';
 import witchFavor from './R40_witchFavor';
+import cursedDictionary from './R41_cursedDictionary';
+import vowelCrown from './R42_vowelCrown';
+import consonantAnvil from './R43_consonantAnvil';
+import tinyLibrary from './R44_tinyLibrary';
+import wildContract from './R45_wildContract';
 
 export type { Relic, ScoreContext, ScoreMod, DrawContext, DiscardContext, ShopContext, WordCheckContext, ScoredTile, Rarity } from './types';
 export * as predicates from './predicates';
@@ -85,6 +90,11 @@ export const RELICS: Record<string, Relic> = {
   [grandWord.id]: grandWord,
   [minimalist.id]: minimalist,
   [witchFavor.id]: witchFavor,
+  [cursedDictionary.id]: cursedDictionary,
+  [vowelCrown.id]: vowelCrown,
+  [consonantAnvil.id]: consonantAnvil,
+  [tinyLibrary.id]: tinyLibrary,
+  [wildContract.id]: wildContract,
 };
 
 /**

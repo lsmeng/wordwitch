@@ -128,3 +128,18 @@ export function hasAdjacentVowels(word: string): boolean {
   }
   return false;
 }
+
+/** 是否存在连续 n 个辅音。非 A-Z 字符会打断连续段。 */
+export function hasConsonantRun(word: string, runLength: number): boolean {
+  if (runLength <= 0) return true;
+  let streak = 0;
+  for (const ch of word.toUpperCase()) {
+    if (ch >= 'A' && ch <= 'Z' && !VOWELS.has(ch)) {
+      streak += 1;
+      if (streak >= runLength) return true;
+    } else {
+      streak = 0;
+    }
+  }
+  return false;
+}
