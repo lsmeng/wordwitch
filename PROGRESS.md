@@ -284,3 +284,10 @@
 - 返回键优先关闭 Event/Route/Settings/Stats 覆盖层;在 Shop/Hand 中保持当前主交互层置顶,避免误退出。
 - 已执行 `npx cap sync`,Android/iOS 原生工程识别 `@capacitor/app@8.1.0`。
 - 验证:562 单测绿,lint 绿,build 绿,cap sync 绿。
+
+## 追加 AI 美术素材 — 场景背景
+
+- 使用本次 Codex 会话内置 OpenAI 图片生成工具生成三张无文字背景:商店、章节路线、事件书页。
+- 素材入库到 `public/assets/art/shop-bg.png`、`route-bg.png`、`event-bg.png`,并在 docs/credits.md 记录来源与授权状态。
+- ShopScene / RouteScene / EventScene 接入对应背景图,保留纯色 fallback 与暗色遮罩,避免素材加载失败影响可玩性。
+- 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

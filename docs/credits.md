@@ -14,3 +14,4 @@
 | 打牌/爆分音效 | 程序化生成(src/ui/audio.ts,WebAudio 振荡器) | 自产,无授权问题 | 打出词/连击音阶(每档升半音) | ✅ 已接入,零素材 |
 | BGM:Satie Gymnopédie No. 1 (Robin Alciatore/Musopen recording) | Wikimedia Commons `File:Erik Satie - gymnopedies - la 1 ere. lent et douloureux.ogg` | Public domain(PD-author;Musopen requested attribution) | 游戏背景音乐循环 | ✅ public/assets/audio/gymnopedie-no1.ogg |
 | App 图标 / 背景插画 | 阿里云通义万相(bailian-cli 生成) | 按阿里云商用条款(自有生成内容) | App 图标、宣传素材 | 见本次会话产出(docs/store-listing.md 附路径) |
+| 商店/路线/事件背景 | OpenAI 图片生成(本次 Codex 会话生成) | 自有生成内容 | ShopScene / RouteScene / EventScene 背景 | ✅ public/assets/art/shop-bg.png, route-bg.png, event-bg.png |

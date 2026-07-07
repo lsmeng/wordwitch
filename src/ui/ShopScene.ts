@@ -51,6 +51,10 @@ export class ShopScene extends Phaser.Scene {
     super('Shop');
   }
 
+  preload(): void {
+    this.load.image('bg-shop', './assets/art/shop-bg.png');
+  }
+
   create(data: {
     run: Run;
     bus?: EventBus;
@@ -90,6 +94,7 @@ export class ShopScene extends Phaser.Scene {
     this.root.removeAll(true);
     const cx = GAME_WIDTH / 2;
     let y = 36;
+    this.renderBackdrop();
 
     // 标题 + 金钱
     this.addText(cx, y, '商店', { fontSize: '24px', color: '#e8d5a3', fontFamily: FONT_TITLE }, 0.5);
@@ -192,6 +197,17 @@ export class ShopScene extends Phaser.Scene {
     this.buildButton(cx + w / 2 - 92, cy - 14, '知道了', 80, 28, () => {
       this.dismissTutorial();
     });
+  }
+
+  private renderBackdrop(): void {
+    const tex = this.textures.get('bg-shop');
+    if (tex && tex.key !== '__MISSING') {
+      const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
+      const img = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-shop').setScale(coverScale).setAlpha(0.5);
+      const dim = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.5);
+      this.root.add([img, dim]);
+    }
   }
 
   private dismissTutorial(): void {

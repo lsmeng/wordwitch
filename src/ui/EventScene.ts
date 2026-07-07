@@ -23,6 +23,10 @@ export class EventScene extends Phaser.Scene {
     super('Event');
   }
 
+  preload(): void {
+    this.load.image('bg-event', './assets/art/event-bg.png');
+  }
+
   create(data: { run: Run; seed: number; onDone?: () => void }): void {
     this.run = data.run;
     this.onDone = data.onDone;
@@ -32,7 +36,7 @@ export class EventScene extends Phaser.Scene {
     const event = this.rng.pick(CAMPAIGN_EVENT_SPECS);
     const cx = GAME_WIDTH / 2;
 
-    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
+    this.renderBackdrop();
     this.add
       .text(cx, 70, event.title, {
         fontFamily: FONT_TITLE,
@@ -124,6 +128,18 @@ export class EventScene extends Phaser.Scene {
   private close(): void {
     this.scene.stop('Event');
     this.onDone?.();
+  }
+
+  private renderBackdrop(): void {
+    const tex = this.textures.get('bg-event');
+    if (tex && tex.key !== '__MISSING') {
+      const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
+      this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-event').setScale(coverScale).setAlpha(0.7);
+      this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.42);
+      return;
+    }
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
   }
 
   private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {

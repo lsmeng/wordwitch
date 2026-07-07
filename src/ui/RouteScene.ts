@@ -10,11 +10,15 @@ export class RouteScene extends Phaser.Scene {
     super('Route');
   }
 
+  preload(): void {
+    this.load.image('bg-route', './assets/art/route-bg.png');
+  }
+
   create(data: { onBack?: () => void }): void {
     this.onBack = data.onBack;
     const cx = GAME_WIDTH / 2;
 
-    this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
+    this.renderBackdrop();
     this.add
       .text(cx, 36, '路线', {
         fontFamily: FONT_TITLE,
@@ -95,6 +99,18 @@ export class RouteScene extends Phaser.Scene {
       default:
         return kind;
     }
+  }
+
+  private renderBackdrop(): void {
+    const tex = this.textures.get('bg-route');
+    if (tex && tex.key !== '__MISSING') {
+      const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
+      this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-route').setScale(coverScale).setAlpha(0.64);
+      this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.46);
+      return;
+    }
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);
   }
 
   private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
