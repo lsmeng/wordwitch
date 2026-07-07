@@ -19,6 +19,7 @@ import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
 import {
   applyCharacterProfile,
+  applyFixedChallenge,
   getCharacterProfile,
   getFixedChallenge,
   requestedChallenge,
@@ -177,6 +178,7 @@ export class RunScene extends Phaser.Scene {
       ? Run.deserialize(savedRun, getDict(), this.bus)
       : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
     if (!savedRun && character) applyCharacterProfile(this.run, character);
+    if (!savedRun && fixedChallenge) applyFixedChallenge(this.run, fixedChallenge);
 
     this.unsubBlind = this.bus.on('onBlind', () => {
       this.persistRunSave();

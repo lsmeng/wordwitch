@@ -299,3 +299,11 @@
 - PreloadScene 保留复现链接行为:带 `?daily`、`?challenge`、`?character`、`?demo` 时仍直接进入 RunScene。
 - RunScene 支持 StartScene 传入的 RunStartOptions,同时保留旧 URL 解析路径。
 - 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加挑战深度 — 固定挑战 modifiers
+
+- FixedChallenge 新增 modifiers,支持起始金币、遗物、卷轴、稀有字母四类差异化开局资源。
+- short-and-sweet / vowel-choir / rare-letter-hunt / shopkeeper / gold-rush 等挑战不再只是不同 seed,进入后有实际构筑方向。
+- RunScene 新局构造时应用 applyFixedChallenge();存档恢复不重复发放挑战资源。
+- shop.ts 导出 makeRareLetterTile(),挑战和商店共用同一套 Q/Z/X/J 牌数据。
+- 验证:563 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

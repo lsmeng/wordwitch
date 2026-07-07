@@ -21,7 +21,7 @@ export const REROLL_PRICE_STEP = 1;
 const SHOP_ENCHANTS: EnchantId[] = ['copper', 'doubler', 'wild'];
 
 /** 稀有字母池(docs/shop.md §四)。 */
-const RARE_LETTERS = ['Q', 'Z', 'X', 'J'];
+export const RARE_LETTERS = ['Q', 'Z', 'X', 'J'] as const;
 
 /** 稀有字母 baseScore(docs/scoring.md 字母分,docs/shop.md §四)。 */
 const RARE_LETTER_BASE_SCORE: Record<string, number> = { Q: 10, Z: 10, X: 8, J: 8 };
@@ -41,7 +41,7 @@ export interface ShopOffering {
 let rareLetterSeq = 0;
 
 /** 造一张稀有字母 Tile,id 唯一。 */
-function makeRareLetterTile(letter: string): Tile {
+export function makeRareLetterTile(letter: string): Tile {
   const baseScore = RARE_LETTER_BASE_SCORE[letter];
   if (baseScore === undefined) {
     throw new Error(`未知稀有字母: ${letter}`);

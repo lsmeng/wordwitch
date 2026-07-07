@@ -6,6 +6,7 @@
 import type { BlindKind, Run } from './run';
 import { RELICS } from './relics/index';
 import { SCROLLS } from './scroll';
+import { makeRareLetterTile } from './shop';
 
 export type CampaignNodeKind = 'battle' | 'elite' | 'shop' | 'event' | 'rest' | 'boss';
 
@@ -42,6 +43,14 @@ export interface FixedChallenge {
   seed: number;
   demo: boolean;
   ruleTags: string[];
+  modifiers?: ChallengeModifiers;
+}
+
+export interface ChallengeModifiers {
+  money?: number;
+  relicIds?: string[];
+  scrollIds?: string[];
+  rareLetters?: string[];
 }
 
 export const CAMPAIGN_CHAPTERS: readonly CampaignChapter[] = [
@@ -127,16 +136,88 @@ export const CHARACTER_PROFILES: readonly CharacterProfile[] = [
 ];
 
 export const FIXED_CHALLENGES: readonly FixedChallenge[] = [
-  { id: 'short-and-sweet', title: 'Short and Sweet', desc: '短词也要赢。', seed: 0x51a7, demo: false, ruleTags: ['short-words'] },
-  { id: 'boss-rush', title: 'Boss Rush', desc: '练习绕 Boss 限制。', seed: 0xb055, demo: false, ruleTags: ['boss'] },
+  {
+    id: 'short-and-sweet',
+    title: 'Short and Sweet',
+    desc: '短词也要赢。',
+    seed: 0x51a7,
+    demo: false,
+    ruleTags: ['short-words'],
+    modifiers: { relicIds: ['tiny-titan'] },
+  },
+  {
+    id: 'boss-rush',
+    title: 'Boss Rush',
+    desc: '练习绕 Boss 限制。',
+    seed: 0xb055,
+    demo: false,
+    ruleTags: ['boss'],
+    modifiers: { scrollIds: ['S15'] },
+  },
   { id: 'demo-sprint', title: 'Demo Sprint', desc: '三关速通挑战。', seed: 0xd3ed, demo: true, ruleTags: ['demo'] },
-  { id: 'vowel-choir', title: 'Vowel Choir', desc: '围绕元音流派构筑。', seed: 0xa0e1, demo: false, ruleTags: ['vowels'] },
-  { id: 'rare-letter-hunt', title: 'Rare Letter Hunt', desc: '寻找 Q/Z/X/J 的高分局。', seed: 0x90a7, demo: false, ruleTags: ['rare-letters'] },
-  { id: 'no-safety-net', title: 'No Safety Net', desc: '偏冒险路线的复现局。', seed: 0x5afe, demo: false, ruleTags: ['risky'] },
-  { id: 'shopkeeper', title: 'Shopkeeper', desc: '考验商店刷新与购买节奏。', seed: 0x5707, demo: false, ruleTags: ['shop'] },
-  { id: 'long-word-ladder', title: 'Long Word Ladder', desc: '尽量打出 6+ 字母词。', seed: 0x10a6, demo: false, ruleTags: ['long-words'] },
-  { id: 'gold-rush', title: 'Gold Rush', desc: '围绕金币和金边滚雪球。', seed: 0x601d, demo: false, ruleTags: ['economy'] },
-  { id: 'final-exam', title: 'Final Exam', desc: '完整 8 关综合测试。', seed: 0xf1a1, demo: false, ruleTags: ['full-run'] },
+  {
+    id: 'vowel-choir',
+    title: 'Vowel Choir',
+    desc: '围绕元音流派构筑。',
+    seed: 0xa0e1,
+    demo: false,
+    ruleTags: ['vowels'],
+    modifiers: { relicIds: ['vowel-crown'] },
+  },
+  {
+    id: 'rare-letter-hunt',
+    title: 'Rare Letter Hunt',
+    desc: '寻找 Q/Z/X/J 的高分局。',
+    seed: 0x90a7,
+    demo: false,
+    ruleTags: ['rare-letters'],
+    modifiers: { rareLetters: ['Q', 'Z'] },
+  },
+  {
+    id: 'no-safety-net',
+    title: 'No Safety Net',
+    desc: '偏冒险路线的复现局。',
+    seed: 0x5afe,
+    demo: false,
+    ruleTags: ['risky'],
+    modifiers: { money: 2 },
+  },
+  {
+    id: 'shopkeeper',
+    title: 'Shopkeeper',
+    desc: '考验商店刷新与购买节奏。',
+    seed: 0x5707,
+    demo: false,
+    ruleTags: ['shop'],
+    modifiers: { money: 6 },
+  },
+  {
+    id: 'long-word-ladder',
+    title: 'Long Word Ladder',
+    desc: '尽量打出 6+ 字母词。',
+    seed: 0x10a6,
+    demo: false,
+    ruleTags: ['long-words'],
+    modifiers: { relicIds: ['long-tail'] },
+  },
+  {
+    id: 'gold-rush',
+    title: 'Gold Rush',
+    desc: '围绕金币和金边滚雪球。',
+    seed: 0x601d,
+    demo: false,
+    ruleTags: ['economy'],
+    modifiers: { relicIds: ['gilded-tongue'], money: 2 },
+  },
+  {
+    id: 'final-exam',
+    title: 'Final Exam',
+    desc: '完整 8 关综合测试。',
+    seed: 0xf1a1,
+    demo: false,
+    ruleTags: ['full-run'],
+    modifiers: { scrollIds: ['S15'], money: 1 },
+  },
 ];
 
 export function getCampaignChapter(id: string): CampaignChapter | undefined {
@@ -179,6 +260,22 @@ export function applyCharacterProfile(run: Run, profile: CharacterProfile): void
   }
   for (const id of profile.startingScrollIds ?? []) {
     if (SCROLLS[id]) run.addScroll(id);
+  }
+}
+
+export function applyFixedChallenge(run: Run, challenge: FixedChallenge): void {
+  const modifiers = challenge.modifiers;
+  if (!modifiers) return;
+  run.addMoney(modifiers.money ?? 0);
+  for (const id of modifiers.relicIds ?? []) {
+    const relic = RELICS[id];
+    if (relic) run.addRelic(relic);
+  }
+  for (const id of modifiers.scrollIds ?? []) {
+    if (SCROLLS[id]) run.addScroll(id);
+  }
+  for (const letter of modifiers.rareLetters ?? []) {
+    run.addTileToDeck(makeRareLetterTile(letter));
   }
 }
 

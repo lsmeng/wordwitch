@@ -4,6 +4,7 @@ import {
   CHARACTER_PROFILES,
   FIXED_CHALLENGES,
   applyCharacterProfile,
+  applyFixedChallenge,
   campaignNodeCounts,
   getCampaignChapter,
   getCharacterProfile,
@@ -53,6 +54,7 @@ describe('campaign configuration', () => {
       expect(challenge.ruleTags.length).toBeGreaterThan(0);
       expect(getFixedChallenge(challenge.id)).toBe(challenge);
     }
+    expect(FIXED_CHALLENGES.filter((c) => c.modifiers).length).toBeGreaterThanOrEqual(8);
   });
 
   it('can resolve requested challenge query params', () => {
@@ -80,5 +82,19 @@ describe('campaign configuration', () => {
     const gambler = getCharacterProfile('gambler')!;
     applyCharacterProfile(run, gambler);
     expect(run.money).toBe(gambler.startingMoney);
+  });
+
+  it('applies fixed challenge modifiers to a run', () => {
+    const run = new Run(1, makeStartingDeck(), buildDict(), makeEventBus(), true);
+
+    applyFixedChallenge(run, getFixedChallenge('short-and-sweet')!);
+    expect(run.owned.map((r) => r.id)).toContain('tiny-titan');
+
+    applyFixedChallenge(run, getFixedChallenge('rare-letter-hunt')!);
+    expect(run.deckTiles.some((t) => t.letter === 'Q')).toBe(true);
+    expect(run.deckTiles.some((t) => t.letter === 'Z')).toBe(true);
+
+    applyFixedChallenge(run, getFixedChallenge('shopkeeper')!);
+    expect(run.money).toBeGreaterThanOrEqual(6);
   });
 });
