@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameSettings } from '../engine/settings';
 import { clampVolume, defaultSettings } from '../engine/settings';
-import { clearMeta, clearSave, clearSettings, writeSettings } from '../save/storage';
+import { clearMeta, clearSave, clearSettings, readMeta, readSave, readSettings, writeSettings } from '../save/storage';
 import { bgmPlayer, comboBeeper } from './audio';
 import { APP_BUILD_LABEL, APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
@@ -84,7 +84,10 @@ export class SettingsScene extends Phaser.Scene {
 
     this.buildButton(cx - 84, y + 62, '清存档', () => this.confirmClear('save'), 150, 42);
     this.buildButton(cx + 84, y + 62, '清统计', () => this.confirmClear('meta'), 150, 42);
-    this.buildButton(cx, y + 112, '清全部数据', () => this.confirmClear('all'), 200, 42);
+    this.buildButton(cx - 84, y + 112, '导出数据', () => {
+      void this.exportLocalData();
+    }, 150, 42);
+    this.buildButton(cx + 84, y + 112, '清全部', () => this.confirmClear('all'), 150, 42);
 
     this.buildButton(cx, y + 164, '返回', () => {
       this.scene.stop('Settings');
@@ -203,6 +206,25 @@ export class SettingsScene extends Phaser.Scene {
       this.feedbackStatusText?.setColor('#4caf50');
     } catch {
       this.feedbackStatusText?.setText('当前环境不能自动复制,请截图设置页和报错画面。');
+      this.feedbackStatusText?.setColor('#e05a5a');
+    }
+  }
+
+  private async exportLocalData(): Promise<void> {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      appVersion: APP_VERSION,
+      build: APP_BUILD_LABEL,
+      save: readSave(),
+      meta: readMeta(),
+      settings: readSettings(),
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+      this.feedbackStatusText?.setText('本地数据 JSON 已复制。');
+      this.feedbackStatusText?.setColor('#4caf50');
+    } catch {
+      this.feedbackStatusText?.setText('当前环境不能自动复制导出数据。');
       this.feedbackStatusText?.setColor('#e05a5a');
     }
   }
