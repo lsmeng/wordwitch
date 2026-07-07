@@ -432,3 +432,10 @@
 - StatsScene 展示每日通关数与固定挑战通关数。
 - 汇总复用 dailyWinCount() / fixedChallengeWinCount(),与成就系统保持同一口径。
 - 验证:571 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加分享进度 — 每日与固定挑战
+
+- buildShareLines() 增加「每日通关 / 挑战通关」统计行。
+- 分享图与 StatsScene 使用同一组 dailyWinCount() / fixedChallengeWinCount() helper。
+- tests/share.test.ts 覆盖新统计行。
+- 验证:572 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

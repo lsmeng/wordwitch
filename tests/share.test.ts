@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMeta } from '@engine/meta';
+import { emptyMeta, recordChallengeResult, recordDailyResult } from '@engine/meta';
 import { buildShareLines, shareFilename } from '@ui/share';
 
 describe('share helpers', () => {
@@ -7,6 +7,13 @@ describe('share helpers', () => {
     const lines = buildShareLines(emptyMeta(), ['每日挑战 2026-07-07', 'Seed 123']);
     expect(lines).toContain('每日挑战 2026-07-07');
     expect(lines).toContain('Seed 123');
+  });
+
+  it('includes daily and fixed challenge progress', () => {
+    let meta = emptyMeta();
+    meta = recordDailyResult(meta, '2026-07-07', true, 1);
+    meta = recordChallengeResult(meta, 'boss-rush', true, 100);
+    expect(buildShareLines(meta)).toContain('每日通关 1 · 挑战通关 1');
   });
 
   it('formats filenames by local date', () => {

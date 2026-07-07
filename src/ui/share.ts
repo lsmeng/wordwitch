@@ -4,7 +4,7 @@
  * 不依赖 Phaser——纯 DOM + engine 的 MetaProgress 数据,方便脱离场景单测。
  */
 import type { MetaProgress } from '../engine/meta';
-import { careerVocabCount } from '../engine/meta';
+import { careerVocabCount, dailyWinCount, fixedChallengeWinCount } from '../engine/meta';
 import { COLORS } from './constants';
 
 /** 战绩图固定尺寸(竖版,魔女书房风)。 */
@@ -22,6 +22,7 @@ export function buildShareLines(meta: MetaProgress, contextLines: string[] = [])
     `最高单词分 ${meta.highestWordScore}`,
     `最长词 ${meta.longestWord || '(暂无)'}`,
     `游玩局数 ${meta.runsPlayed} · 通关 ${meta.runsWon}`,
+    `每日通关 ${dailyWinCount(meta)} · 挑战通关 ${fixedChallengeWinCount(meta)}`,
   ];
   return [...lines, ...contextLines];
 }
