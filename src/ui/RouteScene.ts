@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CAMPAIGN_CHAPTERS } from '../engine/campaign';
 import { CAMPAIGN_EVENT_SPECS } from '../engine/contentExpansion';
+import { DEMO_LEVEL_COUNT } from '../engine/demo';
+import { LEVELS, type Run } from '../engine/run';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 export class RouteScene extends Phaser.Scene {
@@ -14,7 +16,7 @@ export class RouteScene extends Phaser.Scene {
     this.load.image('bg-route', './assets/art/route-bg.png');
   }
 
-  create(data: { onBack?: () => void }): void {
+  create(data: { run?: Run; onBack?: () => void }): void {
     this.onBack = data.onBack;
     const cx = GAME_WIDTH / 2;
 
@@ -27,7 +29,12 @@ export class RouteScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
-    let y = 82;
+    let y = 78;
+    if (data.run) {
+      y = this.renderRunSummary(data.run, y);
+      y += 14;
+    }
+
     for (const chapter of CAMPAIGN_CHAPTERS) {
       this.add.text(18, y, chapter.title, {
         fontFamily: FONT_TITLE,
@@ -80,6 +87,45 @@ export class RouteScene extends Phaser.Scene {
       this.scene.stop('Route');
       this.onBack?.();
     });
+  }
+
+  private renderRunSummary(run: Run, y: number): number {
+    const total = run.demo ? DEMO_LEVEL_COUNT : LEVELS.length;
+    const levels = run.demo ? LEVELS.slice(0, DEMO_LEVEL_COUNT) : LEVELS;
+    const remaining = levels.slice(run.levelIndex);
+    const bossLeft = remaining.filter((level) => level.kind === 'boss' || level.kind === 'final').length;
+    const current = run.currentLevel;
+    this.add.text(18, y, `当前进度:第 ${run.levelIndex + 1}/${total} 关 · ${current.name}`, {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      color: '#e8d5a3',
+      wordWrap: { width: GAME_WIDTH - 36 },
+    });
+    y += 20;
+    this.add.text(18, y, `当前状态:${this.statusLabel(run.status)} · 剩余 Boss/终局 ${bossLeft}`, {
+      fontFamily: FONT_BODY,
+      fontSize: '12px',
+      color: '#c9b8d8',
+      wordWrap: { width: GAME_WIDTH - 36 },
+    });
+    return y + 24;
+  }
+
+  private statusLabel(status: Run['status']): string {
+    switch (status) {
+      case 'blind':
+        return '选择盲注';
+      case 'playing':
+        return '战斗中';
+      case 'shop':
+        return '商店';
+      case 'won':
+        return '已通关';
+      case 'lost':
+        return '已落败';
+      default:
+        return status;
+    }
   }
 
   private nodeIcon(kind: string): string {

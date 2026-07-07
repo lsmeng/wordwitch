@@ -545,6 +545,7 @@ export class RunScene extends Phaser.Scene {
 
   private openRoute(): void {
     this.scene.launch('Route', {
+      run: this.run,
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Route');
