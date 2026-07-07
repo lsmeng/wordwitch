@@ -3,7 +3,7 @@ import type { GameSettings } from '../engine/settings';
 import { clampVolume, defaultSettings } from '../engine/settings';
 import { clearMeta, clearSave, clearSettings, writeSettings } from '../save/storage';
 import { bgmPlayer, comboBeeper } from './audio';
-import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
+import { APP_BUILD_LABEL, APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
  * 设置页(T24)。一屏开关列表:音效开/关、音乐开/关、音量 +/-、震动开/关、左手模式、低刺激模式,
@@ -73,7 +73,7 @@ export class SettingsScene extends Phaser.Scene {
     });
 
     this.feedbackStatusText = this.add
-      .text(cx, y + 20, `v${APP_VERSION}`, {
+      .text(cx, y + 20, `v${APP_VERSION} · build ${APP_BUILD_LABEL}`, {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#9b7fb0',

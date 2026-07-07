@@ -444,3 +444,10 @@
 
 - docs/improvement-tracker.md 补齐 50-100 的候选任务,覆盖首页、挑战、图鉴、词库、商店、卷轴、局内反馈、存档、触控、上架外部项。
 - 98-100 明确标为外部人工/账号/真机验收项,避免把代码侧不可证明的工作伪装成已完成。
+
+## 追加版本信息 — build label
+
+- constants.ts 新增 APP_BUILD_LABEL,默认 local,可由 VITE_BUILD_LABEL 覆盖。
+- SettingsScene 显示 `v版本 · build 标签`。
+- StartScene 的反馈信息包含 build label,方便测试反馈定位构建。
+- 验证:572 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

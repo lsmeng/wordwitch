@@ -3,6 +3,7 @@ export const GAME_WIDTH = 390;
 export const GAME_HEIGHT = 844;
 
 export const APP_VERSION = '0.1.0';
+export const APP_BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL ?? 'local';
 
 /**
  * 字体(计划书 §4.1:标题 Cinzel/Pirata One 魔女感,牌面/正文 Inter 高可读)。

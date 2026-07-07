@@ -4,7 +4,7 @@ import { utcDateKey } from '../engine/challenge';
 import { defaultSettings } from '../engine/settings';
 import { challengeResult, dailyResult, emptyMeta, unlockedTomes } from '../engine/meta';
 import { hasSave, readMeta, readSettings } from '../save/storage';
-import { APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
+import { APP_BUILD_LABEL, APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
 
 const PAGE_SIZE = 4;
@@ -179,6 +179,7 @@ export class StartScene extends Phaser.Scene {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown';
     return [
       `Wordwitch ${APP_VERSION}`,
+      `build=${APP_BUILD_LABEL}`,
       'context=start-menu',
       `url=${typeof location !== 'undefined' ? location.href : 'unknown'}`,
       `ua=${ua}`,
