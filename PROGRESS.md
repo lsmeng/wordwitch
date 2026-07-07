@@ -292,6 +292,13 @@
 - 锁定/解锁遗物会写入最近操作日志,让重绘后的状态变化可追踪。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加商店反馈 — 事件结果摘要
+
+- EventScene 关闭时把本次选择结果回传给 ShopScene。
+- ShopScene 的路线事件行显示本店事件结果,并把结果写入最近操作日志。
+- 未做选择直接离开时也会回传「没有选择」摘要。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

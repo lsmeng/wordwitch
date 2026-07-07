@@ -14,10 +14,11 @@ let eventTileSeq = 0;
 
 export class EventScene extends Phaser.Scene {
   private run!: Run;
-  private onDone?: () => void;
+  private onDone?: (result: string) => void;
   private rng!: ReturnType<typeof makeRng>;
   private statusText?: Phaser.GameObjects.Text;
   private choiceTaken = false;
+  private resultText = '离开事件,没有选择。';
 
   constructor() {
     super('Event');
@@ -27,11 +28,12 @@ export class EventScene extends Phaser.Scene {
     this.load.image('bg-event', './assets/art/event-bg.png');
   }
 
-  create(data: { run: Run; seed: number; onDone?: () => void }): void {
+  create(data: { run: Run; seed: number; onDone?: (result: string) => void }): void {
     this.run = data.run;
     this.onDone = data.onDone;
     this.rng = makeRng(data.seed);
     this.choiceTaken = false;
+    this.resultText = '离开事件,没有选择。';
 
     const event = this.rng.pick(CAMPAIGN_EVENT_SPECS);
     const cx = GAME_WIDTH / 2;
@@ -81,6 +83,7 @@ export class EventScene extends Phaser.Scene {
       if (this.choiceTaken) return;
       this.choiceTaken = true;
       const result = this.applyChoice(choice.id);
+      this.resultText = result;
       this.statusText?.setText(result);
     }, !canTake);
   }
@@ -136,7 +139,7 @@ export class EventScene extends Phaser.Scene {
 
   private close(): void {
     this.scene.stop('Event');
-    this.onDone?.();
+    this.onDone?.(this.resultText);
   }
 
   private renderBackdrop(): void {

@@ -43,6 +43,7 @@ export class ShopScene extends Phaser.Scene {
   private deckOverlay?: Phaser.GameObjects.Container;
   private sellOverlay?: Phaser.GameObjects.Container;
   private eventUsed = false;
+  private eventResult = '';
   private scrollOfferId = '';
   private shopLog: string[] = [];
 
@@ -70,6 +71,7 @@ export class ShopScene extends Phaser.Scene {
     this.shop = data.shop;
     this.pendingEnchant = undefined;
     this.eventUsed = false;
+    this.eventResult = '';
     this.shopLog = [];
     this.onTutorialChange = data.onTutorialChange;
     // 派生 seed:与 RunScene.deriveShopSeed 同族写法,levelIndex 混合一个不同常量避免
@@ -546,7 +548,11 @@ export class ShopScene extends Phaser.Scene {
     y += 22;
 
     if (this.eventUsed) {
-      this.addText(x, y, '(本店事件已处理)', { fontSize: '11px', color: '#6b5b7a' }, 0);
+      this.addText(x, y, this.eventResult ? `本店事件:${this.eventResult}` : '(本店事件已处理)', {
+        fontSize: '11px',
+        color: this.eventResult ? '#d4af37' : '#6b5b7a',
+        wordWrap: { width: GAME_WIDTH - 32 },
+      }, 0);
       return y + 24;
     }
 
@@ -555,7 +561,9 @@ export class ShopScene extends Phaser.Scene {
       this.scene.launch('Event', {
         run: this.run,
         seed: (this.run.levelIndex + 1) * 0x27d4eb2d,
-        onDone: () => {
+        onDone: (result: string) => {
+          this.eventResult = result;
+          this.pushShopLog(`事件 ${result}`);
           this.scene.bringToTop('Shop');
           this.refresh();
         },
