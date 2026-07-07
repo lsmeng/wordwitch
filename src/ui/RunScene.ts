@@ -178,6 +178,7 @@ export class RunScene extends Phaser.Scene {
   create(data?: RunStartOptions): void {
     this.blindOverlay = undefined;
     this.endOverlay = undefined;
+    this.settings = readSettings() ?? defaultSettings();
     this.renderBackdrop();
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
@@ -205,7 +206,6 @@ export class RunScene extends Phaser.Scene {
     const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
     this.challengeLabel = savedRun ? '恢复存档' : character ? `${seedLabel} · 角色 ${character.nameZh}` : seedLabel;
 
-    this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
     bgmPlayer.setEnabled(this.settings.musicOn);
@@ -420,10 +420,10 @@ export class RunScene extends Phaser.Scene {
     this.add
       .image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-study')
       .setScale(coverScale)
-      .setAlpha(0.4)
+      .setAlpha(this.settings.reducedMotion ? 0.18 : 0.4)
       .setDepth(-100);
     // 暗化叠层:保证 HUD 数字/按钮文字在任何背景亮度区域都读得清楚。
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.55).setDepth(-99);
+    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, this.settings.reducedMotion ? 0.75 : 0.55).setDepth(-99);
   }
 
   // ---------------------------------------------------------------------

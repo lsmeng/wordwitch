@@ -11,6 +11,7 @@ import { makeRng } from '../engine/rng';
 import { RELIC_SELL_VALUE, RELIC_SLOT_CAP, SCROLL_CAP } from '../engine/run';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import type { Rarity } from '../engine/relics/types';
+import { readSettings } from '../save/storage';
 
 /**
  * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
@@ -229,10 +230,11 @@ export class ShopScene extends Phaser.Scene {
   private renderBackdrop(): void {
     const tex = this.textures.get('bg-shop');
     if (tex && tex.key !== '__MISSING') {
+      const reduced = readSettings()?.reducedMotion ?? false;
       const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
       const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
-      const img = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-shop').setScale(coverScale).setAlpha(0.5);
-      const dim = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.5);
+      const img = this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-shop').setScale(coverScale).setAlpha(reduced ? 0.2 : 0.5);
+      const dim = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, reduced ? 0.72 : 0.5);
       this.root.add([img, dim]);
     }
   }

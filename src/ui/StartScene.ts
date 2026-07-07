@@ -48,14 +48,15 @@ export class StartScene extends Phaser.Scene {
     this.detailOverlay = undefined;
     const children: Phaser.GameObjects.GameObject[] = [];
     const cx = GAME_WIDTH / 2;
+    const settings = readSettings() ?? defaultSettings();
 
     const tex = this.textures.get('bg-study');
     if (tex && tex.key !== '__MISSING') {
       const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
       const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
-      children.push(this.add.image(cx, GAME_HEIGHT / 2, 'bg-study').setScale(coverScale).setAlpha(0.42));
+      children.push(this.add.image(cx, GAME_HEIGHT / 2, 'bg-study').setScale(coverScale).setAlpha(settings.reducedMotion ? 0.2 : 0.42));
     }
-    children.push(this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.58));
+    children.push(this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, settings.reducedMotion ? 0.76 : 0.58));
 
     children.push(
       this.add

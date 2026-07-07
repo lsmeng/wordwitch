@@ -6,6 +6,7 @@ import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { makeRng } from '../engine/rng';
 import type { Tile } from '../engine/tiles';
+import { readSettings } from '../save/storage';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 const RARE_LETTERS = ['Q', 'Z', 'X', 'J'];
@@ -145,10 +146,11 @@ export class EventScene extends Phaser.Scene {
   private renderBackdrop(): void {
     const tex = this.textures.get('bg-event');
     if (tex && tex.key !== '__MISSING') {
+      const reduced = readSettings()?.reducedMotion ?? false;
       const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
       const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
-      this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-event').setScale(coverScale).setAlpha(0.7);
-      this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.42);
+      this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'bg-event').setScale(coverScale).setAlpha(reduced ? 0.25 : 0.7);
+      this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, reduced ? 0.72 : 0.42);
       return;
     }
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.97);

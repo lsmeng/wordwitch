@@ -452,6 +452,13 @@
 - CSS 在横屏或视口宽度小于 340px 时显示竖屏/窄屏提示。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加低性能模式 — 背景降载
+
+- 复用现有低刺激模式作为低性能开关。
+- StartScene/RunScene/ShopScene/EventScene 在 reducedMotion 下显著降低背景图 alpha 并加深遮罩。
+- HandScene 既有低刺激逻辑继续跳过分数弹跳、粒子和震屏。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
