@@ -351,6 +351,12 @@
 - 进入、取消、选择/取消选择和确认换牌时都会同步刷新提示。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内 HUD — 最近出词
+
+- HandScene HUD 增加最近出词条。
+- 每次成功计分后记录词和分数,最多展示最近 3 个。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。

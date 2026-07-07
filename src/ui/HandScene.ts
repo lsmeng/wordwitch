@@ -58,6 +58,8 @@ export class HandScene extends Phaser.Scene {
   private levelText!: Phaser.GameObjects.Text;
   private statusLineText!: Phaser.GameObjects.Text;
   private bossText!: Phaser.GameObjects.Text;
+  private recentWordsText!: Phaser.GameObjects.Text;
+  private recentWords: Array<{ word: string; score: number }> = [];
 
   // 卷轴按钮条(T16 收尾:UI 接线)
   private scrollBarContainer!: Phaser.GameObjects.Container;
@@ -124,6 +126,7 @@ export class HandScene extends Phaser.Scene {
   }): void {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
+    this.recentWords = [];
     this.overlayContainer = undefined;
     this.wordbookOverlay = undefined;
     this.scrollDetailOverlay = undefined;
@@ -181,6 +184,7 @@ export class HandScene extends Phaser.Scene {
       this.bus.on('onDraw', () => this.renderHand()),
       this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload)),
       this.bus.on('onScore', (payload) => {
+        this.recentWords = [{ word: payload.word, score: payload.score }, ...this.recentWords].slice(0, 3);
         this.animateScore(payload.score, payload.word, payload.streakLevel);
         this.advanceTutorialBy('wordPlayed');
       }),
@@ -280,6 +284,16 @@ export class HandScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
 
+    this.recentWordsText = this.add
+      .text(cx, 122, '', {
+        fontFamily: FONT_BODY,
+        fontSize: '11px',
+        color: '#d4af37',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 32 },
+      })
+      .setOrigin(0.5, 0);
+
     // T24 设置入口:局内小按钮,仅当 RunScene 传了 onOpenSettings 时才绘制
     // (独立开发兜底路径没有该回调,不显示)。左手模式下放到左上角,避免与镜像后
     // 更靠右手一侧的常用操作区争位置;非左手模式沿用右上角(scoreText 下方一行)。
@@ -329,6 +343,11 @@ export class HandScene extends Phaser.Scene {
 
     this.statusLineText.setText(
       `出词 ${this.round.playsLeft}/${this.maxPlays} · 换牌 ${this.round.redrawsLeft}/${this.maxRedraws} · 连击 x${(1 + 0.25 * this.round.streakLevel).toFixed(2)}`,
+    );
+    this.recentWordsText.setText(
+      this.recentWords.length > 0
+        ? `最近 ${this.recentWords.map((entry) => `${entry.word} ${entry.score}`).join(' / ')}`
+        : '',
     );
   }
 
