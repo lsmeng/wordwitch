@@ -1,7 +1,19 @@
 import Phaser from 'phaser';
+import { META_VERSION, type MetaProgress } from '../engine/meta';
+import { SAVE_VERSION, type SaveData } from '../engine/save';
 import type { GameSettings } from '../engine/settings';
-import { clampVolume, defaultSettings } from '../engine/settings';
-import { clearMeta, clearSave, clearSettings, readMeta, readSave, readSettings, writeSettings } from '../save/storage';
+import { clampVolume, defaultSettings, normalizeSettings } from '../engine/settings';
+import {
+  clearMeta,
+  clearSave,
+  clearSettings,
+  readMeta,
+  readSave,
+  readSettings,
+  writeMeta,
+  writeSave,
+  writeSettings,
+} from '../save/storage';
 import { bgmPlayer, comboBeeper } from './audio';
 import { APP_BUILD_LABEL, APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
@@ -87,9 +99,12 @@ export class SettingsScene extends Phaser.Scene {
     this.buildButton(cx - 84, y + 112, '导出数据', () => {
       void this.exportLocalData();
     }, 150, 42);
-    this.buildButton(cx + 84, y + 112, '清全部', () => this.confirmClear('all'), 150, 42);
+    this.buildButton(cx + 84, y + 112, '导入数据', () => {
+      void this.importLocalData();
+    }, 150, 42);
+    this.buildButton(cx, y + 162, '清全部数据', () => this.confirmClear('all'), 200, 42);
 
-    this.buildButton(cx, y + 164, '返回', () => {
+    this.buildButton(cx, y + 214, '返回', () => {
       this.scene.stop('Settings');
       this.onBack?.();
     });
@@ -225,6 +240,30 @@ export class SettingsScene extends Phaser.Scene {
       this.feedbackStatusText?.setColor('#4caf50');
     } catch {
       this.feedbackStatusText?.setText('当前环境不能自动复制导出数据。');
+      this.feedbackStatusText?.setColor('#e05a5a');
+    }
+  }
+
+  private async importLocalData(): Promise<void> {
+    try {
+      const raw = await navigator.clipboard.readText();
+      const parsed = JSON.parse(raw) as { save?: SaveData | null; meta?: MetaProgress | null; settings?: Partial<GameSettings> | null };
+      if (parsed.save && parsed.save.version !== SAVE_VERSION) throw new Error('save version');
+      if (parsed.meta && parsed.meta.version !== META_VERSION) throw new Error('meta version');
+      const importedSettings = parsed.settings ? normalizeSettings(parsed.settings) : null;
+      if (parsed.settings && !importedSettings) throw new Error('settings version');
+
+      if (parsed.save) writeSave(parsed.save);
+      if (parsed.meta) writeMeta(parsed.meta);
+      if (importedSettings) {
+        this.settings = importedSettings;
+        this.applyAndPersist();
+        this.volumeText.setText(this.volumeLabel());
+      }
+      this.feedbackStatusText?.setText('本地数据已导入。');
+      this.feedbackStatusText?.setColor('#4caf50');
+    } catch {
+      this.feedbackStatusText?.setText('导入失败:JSON 无效或版本不匹配。');
       this.feedbackStatusText?.setColor('#e05a5a');
     }
   }

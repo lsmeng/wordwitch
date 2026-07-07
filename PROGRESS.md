@@ -433,6 +433,13 @@
 - 按钮复制包含 save/meta/settings、版本、build 和导出时间的 JSON。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加设置数据管理 — 导入数据
+
+- SettingsScene 增加「导入数据」按钮,从剪贴板读取导出的 JSON。
+- 导入前校验 save/meta/settings 版本;无效 JSON 或版本不匹配不会覆盖现有数据。
+- 导入 settings 后立即同步当前设置状态和音量文本。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
