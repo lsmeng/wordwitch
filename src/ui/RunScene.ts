@@ -17,13 +17,27 @@ import { clearSave, readMeta, readSave, writeMeta, writeSave, readSettings } fro
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
-import { applyCharacterProfile, requestedChallenge, requestedCharacter } from '../engine/campaign';
+import {
+  applyCharacterProfile,
+  getCharacterProfile,
+  getFixedChallenge,
+  requestedChallenge,
+  requestedCharacter,
+} from '../engine/campaign';
 import { getDict } from './dictHolder';
 import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
 const DEFAULT_RUN_SEED = 12345;
+
+export interface RunStartOptions {
+  forceNew?: boolean;
+  daily?: boolean;
+  demo?: boolean;
+  challengeId?: string;
+  characterId?: string;
+}
 
 /**
  * 是否以 Demo 模式运行本局(T26,src/engine/demo.ts 唯一真源)。两种方式二选一即可开启:
@@ -132,7 +146,7 @@ export class RunScene extends Phaser.Scene {
     this.load.image('bg-study', './assets/art/menu-bg.png');
   }
 
-  create(): void {
+  create(data?: RunStartOptions): void {
     this.blindOverlay = undefined;
     this.endOverlay = undefined;
     this.renderBackdrop();
@@ -140,12 +154,12 @@ export class RunScene extends Phaser.Scene {
     this.wordsPlayed = [];
     this.wordScores = [];
     this.lastRunWordSummary = '本局还没有词汇记录。';
-    const fixedChallenge = requestedChallenge();
-    const character = requestedCharacter();
-    const explicitDemo = resolveDemoMode();
+    const fixedChallenge = data?.challengeId ? getFixedChallenge(data.challengeId) : requestedChallenge();
+    const character = data?.characterId ? getCharacterProfile(data.characterId) : requestedCharacter();
+    const explicitDemo = data?.demo ?? resolveDemoMode();
     this.isDemo = fixedChallenge?.demo ?? explicitDemo;
-    const daily = !fixedChallenge && isDailyRequested();
-    const canResumeSave = !fixedChallenge && !daily && !character && !explicitDemo;
+    const daily = !fixedChallenge && (data?.daily ?? isDailyRequested());
+    const canResumeSave = !data?.forceNew && !fixedChallenge && !daily && !character && !explicitDemo;
     const savedRun = canResumeSave ? readSave() : null;
     this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
     const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';

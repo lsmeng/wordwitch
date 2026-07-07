@@ -291,3 +291,11 @@
 - 素材入库到 `public/assets/art/shop-bg.png`、`route-bg.png`、`event-bg.png`,并在 docs/credits.md 记录来源与授权状态。
 - ShopScene / RouteScene / EventScene 接入对应背景图,保留纯色 fallback 与暗色遮罩,避免素材加载失败影响可玩性。
 - 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加入口体验 — 首页角色/挑战选择
+
+- 新增 StartScene:无挑战 URL 时先进入首页,可切换 4 个角色、开新局、每日挑战、继续存档。
+- 10 个固定挑战从 URL-only 升级为首页分页按钮;每个挑战可带当前选择角色开局。
+- PreloadScene 保留复现链接行为:带 `?daily`、`?challenge`、`?character`、`?demo` 时仍直接进入 RunScene。
+- RunScene 支持 StartScene 传入的 RunStartOptions,同时保留旧 URL 解析路径。
+- 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

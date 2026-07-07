@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PreloadScene } from './ui/PreloadScene';
+import { StartScene } from './ui/StartScene';
 import { RunScene } from './ui/RunScene';
 import { HandScene } from './ui/HandScene';
 import { ShopScene } from './ui/ShopScene';
@@ -22,7 +23,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [PreloadScene, RunScene, HandScene, ShopScene, StatsScene, SettingsScene, RouteScene, EventScene],
+  scene: [PreloadScene, StartScene, RunScene, HandScene, ShopScene, StatsScene, SettingsScene, RouteScene, EventScene],
 });
 
 // 仅开发环境:把 game 暴露到 window,便于自动化验证/调试(生产构建会被 tree-shake 掉)。

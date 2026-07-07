@@ -1,0 +1,150 @@
+import Phaser from 'phaser';
+import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
+import { hasSave } from '../save/storage';
+import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
+import type { RunStartOptions } from './RunScene';
+
+const PAGE_SIZE = 4;
+
+export class StartScene extends Phaser.Scene {
+  private selectedCharacterIndex = 0;
+  private challengePage = 0;
+  private root?: Phaser.GameObjects.Container;
+
+  constructor() {
+    super('Start');
+  }
+
+  preload(): void {
+    this.load.image('bg-study', './assets/art/menu-bg.png');
+  }
+
+  create(): void {
+    this.render();
+  }
+
+  private render(): void {
+    this.root?.destroy(true);
+    const children: Phaser.GameObjects.GameObject[] = [];
+    const cx = GAME_WIDTH / 2;
+
+    const tex = this.textures.get('bg-study');
+    if (tex && tex.key !== '__MISSING') {
+      const src = tex.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const coverScale = Math.max(GAME_WIDTH / src.width, GAME_HEIGHT / src.height);
+      children.push(this.add.image(cx, GAME_HEIGHT / 2, 'bg-study').setScale(coverScale).setAlpha(0.42));
+    }
+    children.push(this.add.rectangle(cx, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, COLORS.bg, 0.58));
+
+    children.push(
+      this.add
+        .text(cx, 70, '字灵', {
+          fontFamily: FONT_TITLE,
+          fontSize: '44px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5),
+      this.add
+        .text(cx, 116, 'WORDWITCH', {
+          fontFamily: FONT_TITLE,
+          fontSize: '17px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(0.5),
+    );
+
+    const character = CHARACTER_PROFILES[this.selectedCharacterIndex] ?? CHARACTER_PROFILES[0];
+    children.push(
+      this.makeButton(cx, 170, `角色 ${character.nameZh}\n${character.desc}`, () => {
+        this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
+        this.render();
+      }, 320, 66),
+      this.makeButton(cx, 252, '新局', () => this.startRun({ forceNew: true, characterId: character.id }), 150, 58),
+      this.makeButton(cx, 322, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id }), 150, 58),
+    );
+
+    if (hasSave()) {
+      children.push(this.makeButton(cx, 392, '继续存档', () => this.startRun({}), 150, 58));
+    }
+
+    const challengeTop = hasSave() ? 462 : 392;
+    children.push(
+      this.add
+        .text(cx, challengeTop, '固定挑战', {
+          fontFamily: FONT_TITLE,
+          fontSize: '18px',
+          color: '#e8d5a3',
+        })
+        .setOrigin(0.5),
+    );
+
+    const start = this.challengePage * PAGE_SIZE;
+    const pageItems = FIXED_CHALLENGES.slice(start, start + PAGE_SIZE);
+    pageItems.forEach((challenge, i) => {
+      children.push(
+        this.makeButton(
+          cx,
+          challengeTop + 52 + i * 74,
+          `${challenge.title}\n${challenge.desc}`,
+          () => this.startRun({ forceNew: true, challengeId: challenge.id, characterId: character.id }),
+          320,
+          62,
+        ),
+      );
+    });
+
+    const maxPage = Math.ceil(FIXED_CHALLENGES.length / PAGE_SIZE) - 1;
+    children.push(
+      this.makeButton(112, 804, '上一页', () => {
+        this.challengePage = Math.max(0, this.challengePage - 1);
+        this.render();
+      }, 110, 44, this.challengePage === 0),
+      this.add
+        .text(cx, 790, `${this.challengePage + 1}/${maxPage + 1}`, {
+          fontFamily: FONT_BODY,
+          fontSize: '13px',
+          color: '#9b7fb0',
+        })
+        .setOrigin(0.5),
+      this.makeButton(278, 804, '下一页', () => {
+        this.challengePage = Math.min(maxPage, this.challengePage + 1);
+        this.render();
+      }, 110, 44, this.challengePage === maxPage),
+    );
+
+    this.root = this.add.container(0, 0, children);
+  }
+
+  private startRun(options: RunStartOptions): void {
+    this.scene.start('Run', options);
+  }
+
+  private makeButton(
+    x: number,
+    y: number,
+    label: string,
+    onClick: () => void,
+    w: number,
+    h: number,
+    disabled = false,
+  ): Phaser.GameObjects.Container {
+    const bg = this.add
+      .rectangle(0, 0, w, h, disabled ? COLORS.illegalGray : COLORS.witch, disabled ? 0.45 : 0.86)
+      .setStrokeStyle(2, disabled ? COLORS.illegalGray : COLORS.parchment);
+    const text = this.add
+      .text(0, 0, label, {
+        fontFamily: FONT_BODY,
+        fontSize: '14px',
+        color: disabled ? '#9b7fb0' : '#e8d5a3',
+        align: 'center',
+        wordWrap: { width: w - 20 },
+      })
+      .setOrigin(0.5);
+    const container = this.add.container(x, y, [bg, text]);
+    if (!disabled) {
+      bg.setInteractive({ useHandCursor: true });
+      bg.on('pointerdown', () => onClick());
+    }
+    return container;
+  }
+}

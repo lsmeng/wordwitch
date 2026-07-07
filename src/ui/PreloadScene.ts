@@ -35,10 +35,20 @@ export class PreloadScene extends Phaser.Scene {
       const buf = await res.arrayBuffer();
       const dict = loadDict(buf);
       setDict(dict);
-      this.scene.start('Run');
+      this.scene.start(this.shouldBypassStartMenu() ? 'Run' : 'Start');
     } catch (err) {
       label.setText(`词典加载失败:${err instanceof Error ? err.message : String(err)}`);
       label.setColor('#e05a5a');
+    }
+  }
+
+  private shouldBypassStartMenu(): boolean {
+    try {
+      if (typeof location === 'undefined') return false;
+      const params = new URLSearchParams(location.search);
+      return params.has('daily') || params.has('challenge') || params.has('character') || params.has('demo');
+    } catch {
+      return false;
     }
   }
 }
