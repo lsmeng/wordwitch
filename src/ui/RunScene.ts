@@ -107,6 +107,8 @@ export class RunScene extends Phaser.Scene {
 
   private blindOverlay?: Phaser.GameObjects.Container;
   private endOverlay?: Phaser.GameObjects.Container;
+  private saveToast?: Phaser.GameObjects.Text;
+  private saveToastTimer?: Phaser.Time.TimerEvent;
   private backButtonHandle?: PluginListenerHandle;
   private unsubBlind?: () => void;
   private unsubRunEnd?: () => void;
@@ -357,9 +359,35 @@ export class RunScene extends Phaser.Scene {
   private persistRunSave(): void {
     try {
       writeSave(this.run.serialize());
+      this.showSaveToast();
     } catch {
       // localStorage 不可用时不阻塞游戏流程。
     }
+  }
+
+  private showSaveToast(): void {
+    this.saveToastTimer?.remove();
+    if (!this.saveToast) {
+      this.saveToast = this.add
+        .text(GAME_WIDTH / 2, 18, '已自动保存', {
+          fontFamily: FONT_BODY,
+          fontSize: '12px',
+          color: '#d4af37',
+          backgroundColor: 'rgba(26,20,32,0.82)',
+          padding: { x: 10, y: 5 },
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(2000);
+    }
+    this.saveToast.setAlpha(1).setVisible(true);
+    this.saveToastTimer = this.time.delayedCall(1400, () => {
+      this.tweens.add({
+        targets: this.saveToast,
+        alpha: 0,
+        duration: 300,
+        onComplete: () => this.saveToast?.setVisible(false),
+      });
+    });
   }
 
   private clearRunSave(): void {

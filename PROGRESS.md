@@ -421,6 +421,12 @@
 - 新局、每日挑战、固定挑战都会经过该确认;继续存档不受影响。
 - 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加存档反馈 — 自动保存 Toast
+
+- RunScene.persistRunSave 成功写入后显示「已自动保存」toast。
+- toast 1.4 秒后淡出,不阻塞盲注/商店流程。
+- 验证:580 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
