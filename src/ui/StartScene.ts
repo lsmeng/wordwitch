@@ -7,12 +7,22 @@ import { hasSave, readMeta, readSave, readSettings } from '../save/storage';
 import { APP_BUILD_LABEL, APP_VERSION, COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
 
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 3;
+const CHALLENGE_FILTERS = [
+  { label: '全部', tag: '' },
+  { label: 'Boss', tag: 'boss' },
+  { label: '商店', tag: 'shop' },
+  { label: '经济', tag: 'economy' },
+  { label: '稀有', tag: 'rare-letters' },
+  { label: '短词', tag: 'short-words' },
+  { label: '长词', tag: 'long-words' },
+] as const;
 
 export class StartScene extends Phaser.Scene {
   private selectedCharacterIndex = 0;
   private selectedTome = 0;
   private challengePage = 0;
+  private challengeFilterIndex = 0;
   private root?: Phaser.GameObjects.Container;
 
   constructor() {
@@ -102,16 +112,27 @@ export class StartScene extends Phaser.Scene {
         })
         .setOrigin(0.5),
     );
+    const filter = CHALLENGE_FILTERS[this.challengeFilterIndex] ?? CHALLENGE_FILTERS[0];
+    children.push(
+      this.makeButton(cx, challengeTop + 34, `筛选 ${filter.label}`, () => {
+        this.challengeFilterIndex = (this.challengeFilterIndex + 1) % CHALLENGE_FILTERS.length;
+        this.challengePage = 0;
+        this.render();
+      }, 150, 36),
+    );
 
+    const challenges = this.filteredChallenges();
+    const maxPage = Math.max(0, Math.ceil(challenges.length / PAGE_SIZE) - 1);
+    this.challengePage = Math.min(this.challengePage, maxPage);
     const start = this.challengePage * PAGE_SIZE;
-    const pageItems = FIXED_CHALLENGES.slice(start, start + PAGE_SIZE);
+    const pageItems = challenges.slice(start, start + PAGE_SIZE);
     pageItems.forEach((challenge, i) => {
       const result = challengeResult(meta, challenge.id);
       const status = result ? (result.won ? '已通关' : `已试${result.attempts}`) : '未挑战';
       children.push(
         this.makeButton(
           cx,
-          challengeTop + 52 + i * 74,
+          challengeTop + 84 + i * 74,
           `${challenge.title} · ${status}\n${challenge.desc}`,
           () => this.startRun({
             forceNew: true,
@@ -125,7 +146,18 @@ export class StartScene extends Phaser.Scene {
       );
     });
 
-    const maxPage = Math.ceil(FIXED_CHALLENGES.length / PAGE_SIZE) - 1;
+    if (pageItems.length === 0) {
+      children.push(
+        this.add
+          .text(cx, challengeTop + 102, '这个筛选下还没有挑战。', {
+            fontFamily: FONT_BODY,
+            fontSize: '13px',
+            color: '#9b7fb0',
+          })
+          .setOrigin(0.5),
+      );
+    }
+
     children.push(
       this.makeButton(112, 804, '上一页', () => {
         this.challengePage = Math.max(0, this.challengePage - 1);
@@ -189,6 +221,12 @@ export class StartScene extends Phaser.Scene {
 
   private tomeLabel(tomeLevel: number): string {
     return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
+  }
+
+  private filteredChallenges(): readonly (typeof FIXED_CHALLENGES)[number][] {
+    const filter = CHALLENGE_FILTERS[this.challengeFilterIndex] ?? CHALLENGE_FILTERS[0];
+    if (!filter.tag) return FIXED_CHALLENGES;
+    return FIXED_CHALLENGES.filter((challenge) => challenge.ruleTags.includes(filter.tag));
   }
 
   private saveButtonLabel(save: ReturnType<typeof readSave>): string {
