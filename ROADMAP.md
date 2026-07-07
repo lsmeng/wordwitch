@@ -93,6 +93,7 @@
 
 - [ ] T28 Capacitor 打包 iOS/Android 壳;真机触控/刘海/返回键
       [人工/环境] 需 Capacitor CLI + Xcode/Android Studio + 真机;代码侧已就绪(纯 Web,localStorage 存档,可直接包壳)
+      2026-07-07:Capacitor 壳工程已生成并可构建(iOS simulator Debug / Android assembleDebug 通过);仍待真机触控/刘海/返回键 + 签名提审,故不勾选。
 - [x] T29 商店页文案 + 隐私政策(docs/store-listing.md、docs/privacy-policy.md,commit 3161c7f)
       [人工] 图标(可 bailian-cli 生成)、5 截图、15s 录屏、商标/重名核查
 

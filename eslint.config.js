@@ -3,10 +3,10 @@ import tsparser from '@typescript-eslint/parser';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'public/assets/**'],
+    ignores: ['dist/**', 'node_modules/**', 'public/assets/**', 'android/**', 'ios/**'],
   },
   {
-    files: ['src/**/*.ts', 'tests/**/*.ts', 'scripts/**/*.ts'],
+    files: ['*.config.ts', 'src/**/*.ts', 'tests/**/*.ts', 'scripts/**/*.ts'],
     languageOptions: {
       parser: tsparser,
       parserOptions: { ecmaVersion: 2020, sourceType: 'module' },

@@ -149,3 +149,14 @@
 - 砍/后置:SCOWL 常用度分级(tier 占位)留到需要时补;DAWG 用前缀压缩+二分替代。
 - 数值疑虑:长度倍率阶梯 + 连击 + 长度加成=0 尚未经平衡模拟检验,留待 Phase 5 的 T20 模拟器压测。
 - 人工验收:Phase 1 无 UI,暂无法手玩;进入 Phase 2(T06 事件总线 + T07 Hand 场景)后第一次可在手机浏览器试玩。
+
+## Phase 8 — Capacitor 打包壳(代码侧收尾)
+
+- T28 代码侧 · PARTIAL(commit 待定)· 安装 Capacitor 8.4.1(core/ios/android/cli),新增 `capacitor.config.ts`
+  (`appId=com.geoclaw.wordwitch`,`appName=Wordwitch`,`webDir=dist`,`zoomEnabled=false`)和 `cap:sync`/`cap:open:*` 脚本。
+- 生成 `ios/` 与 `android/` 原生工程,保留生成目录自带 ignore 规则:同步的 Web 产物、DerivedData、Gradle build 不进 git。
+- 原生壳小修:锁定 portrait(iOS Info.plist / Android MainActivity),并用 `public/assets/art/icon-1024.png` 替换 iOS/Android app icon。
+- 验证:512 单测绿,lint 绿,Web build 绿,`npx cap sync` 绿;`xcodebuild ... iphonesimulator ... CODE_SIGNING_ALLOWED=NO build` 绿;
+  Android 使用本机 Android Studio JBR + Homebrew SDK 环境变量跑 `./gradlew assembleDebug` 绿。
+- 审计:生产依赖 `npm audit --omit=dev` 0 漏洞;完整 audit 的 5 项来自现有 Vite/Vitest 开发链,修复需 `--force` 升级到破坏性版本,本轮不动。
+- 未勾选 T28 的原因:真机触控/刘海/Android 返回键、iOS/Android 签名、商店提审仍需真实设备和开发者账号人工完成。

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wordwitch</string>
+    <string name="title_activity_main">Wordwitch</string>
+    <string name="package_name">com.geoclaw.wordwitch</string>
+    <string name="custom_url_scheme">com.geoclaw.wordwitch</string>
+</resources>
