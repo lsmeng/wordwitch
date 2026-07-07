@@ -38,6 +38,7 @@ export interface RunStartOptions {
   demo?: boolean;
   challengeId?: string;
   characterId?: string;
+  tomeLevel?: number;
 }
 
 /**
@@ -159,6 +160,7 @@ export class RunScene extends Phaser.Scene {
     const character = data?.characterId ? getCharacterProfile(data.characterId) : requestedCharacter();
     const explicitDemo = data?.demo ?? resolveDemoMode();
     this.isDemo = fixedChallenge?.demo ?? explicitDemo;
+    const tomeLevel = data?.tomeLevel ?? 0;
     const daily = !fixedChallenge && (data?.daily ?? isDailyRequested());
     const canResumeSave = !data?.forceNew && !fixedChallenge && !daily && !character && !explicitDemo;
     const savedRun = canResumeSave ? readSave() : null;
@@ -176,7 +178,7 @@ export class RunScene extends Phaser.Scene {
     this.bus = makeEventBus();
     this.run = savedRun
       ? Run.deserialize(savedRun, getDict(), this.bus)
-      : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, 0, this.isDemo);
+      : new Run(this.runSeed, makeStartingDeck(), getDict(), this.bus, false, tomeLevel, this.isDemo);
     if (!savedRun && character) applyCharacterProfile(this.run, character);
     if (!savedRun && fixedChallenge) applyFixedChallenge(this.run, fixedChallenge);
 

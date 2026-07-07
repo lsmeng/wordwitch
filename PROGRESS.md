@@ -321,3 +321,11 @@
 - 图鉴包含遗物、卷轴、Boss 三页签,直接读取 RELICS / SCROLLS / BOSS_RULES 注册表,避免文档与实际内容分叉。
 - 首页增加「图鉴」入口,不影响 URL 复现局直进 RunScene 的路径。
 - 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加难度入口 — Tome 选择
+
+- StartScene 读取 meta 并用 unlockedTomes() 计算可选 Tome 数量。
+- 首页可循环选择 Tome I/II/III;未解锁时按钮禁用并固定 Tome I。
+- StartScene 把 tomeLevel 传给 RunScene,新局/每日挑战/固定挑战都会使用对应目标分倍率。
+- 存档恢复仍走 SaveData 中的 tomeLevel,不会被首页当前选择覆盖。
+- 验证:565 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

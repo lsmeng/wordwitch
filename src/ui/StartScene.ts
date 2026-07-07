@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FIXED_CHALLENGES, CHARACTER_PROFILES } from '../engine/campaign';
-import { hasSave } from '../save/storage';
+import { emptyMeta, unlockedTomes } from '../engine/meta';
+import { hasSave, readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 import type { RunStartOptions } from './RunScene';
 
@@ -8,6 +9,7 @@ const PAGE_SIZE = 4;
 
 export class StartScene extends Phaser.Scene {
   private selectedCharacterIndex = 0;
+  private selectedTome = 0;
   private challengePage = 0;
   private root?: Phaser.GameObjects.Container;
 
@@ -54,21 +56,31 @@ export class StartScene extends Phaser.Scene {
     );
 
     const character = CHARACTER_PROFILES[this.selectedCharacterIndex] ?? CHARACTER_PROFILES[0];
+    const tomeCount = unlockedTomes(readMeta() ?? emptyMeta());
+    this.selectedTome = Math.min(this.selectedTome, tomeCount - 1);
     children.push(
       this.makeButton(cx, 170, `角色 ${character.nameZh}\n${character.desc}`, () => {
         this.selectedCharacterIndex = (this.selectedCharacterIndex + 1) % CHARACTER_PROFILES.length;
         this.render();
       }, 320, 66),
-      this.makeButton(112, 252, '新局', () => this.startRun({ forceNew: true, characterId: character.id }), 132, 54),
-      this.makeButton(278, 252, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id }), 132, 54),
-      this.makeButton(cx, 320, '图鉴', () => this.openCollection(), 150, 50),
+      this.makeButton(cx, 238, `难度 ${this.tomeLabel(this.selectedTome)}`, () => {
+        this.selectedTome = (this.selectedTome + 1) % tomeCount;
+        this.render();
+      }, 170, 44, tomeCount <= 1),
+      this.makeButton(112, 292, '新局', () => this.startRun({ forceNew: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
+      this.makeButton(278, 292, '每日挑战', () => this.startRun({ forceNew: true, daily: true, characterId: character.id, tomeLevel: this.selectedTome }), 132, 50),
     );
 
     if (hasSave()) {
-      children.push(this.makeButton(cx, 384, '继续存档', () => this.startRun({}), 150, 54));
+      children.push(
+        this.makeButton(112, 350, '图鉴', () => this.openCollection(), 132, 46),
+        this.makeButton(278, 350, '继续存档', () => this.startRun({}), 132, 46),
+      );
+    } else {
+      children.push(this.makeButton(cx, 350, '图鉴', () => this.openCollection(), 150, 46));
     }
 
-    const challengeTop = hasSave() ? 450 : 382;
+    const challengeTop = hasSave() ? 408 : 398;
     children.push(
       this.add
         .text(cx, challengeTop, '固定挑战', {
@@ -87,7 +99,12 @@ export class StartScene extends Phaser.Scene {
           cx,
           challengeTop + 52 + i * 74,
           `${challenge.title}\n${challenge.desc}`,
-          () => this.startRun({ forceNew: true, challengeId: challenge.id, characterId: character.id }),
+          () => this.startRun({
+            forceNew: true,
+            challengeId: challenge.id,
+            characterId: character.id,
+            tomeLevel: this.selectedTome,
+          }),
           320,
           62,
         ),
@@ -125,6 +142,10 @@ export class StartScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Start'),
     });
     this.scene.bringToTop('Collection');
+  }
+
+  private tomeLabel(tomeLevel: number): string {
+    return ['Tome I', 'Tome II', 'Tome III'][tomeLevel] ?? `Tome ${tomeLevel + 1}`;
   }
 
   private makeButton(
