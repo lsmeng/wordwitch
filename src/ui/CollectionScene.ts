@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
+import { careerVocabCount, emptyMeta } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
+import { wordInsight } from '../engine/lexicon';
+import { readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 
-type CollectionTab = 'relics' | 'scrolls' | 'bosses';
+type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words';
 
 export class CollectionScene extends Phaser.Scene {
   private tab: CollectionTab = 'relics';
@@ -40,9 +43,10 @@ export class CollectionScene extends Phaser.Scene {
     );
 
     children.push(
-      this.makeButton(86, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 104, 42, this.tab === 'relics'),
-      this.makeButton(195, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 104, 42, this.tab === 'scrolls'),
-      this.makeButton(304, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 104, 42, this.tab === 'bosses'),
+      this.makeButton(56, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 78, 42, this.tab === 'relics'),
+      this.makeButton(148, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 78, 42, this.tab === 'scrolls'),
+      this.makeButton(240, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 78, 42, this.tab === 'bosses'),
+      this.makeButton(332, 104, `词库 ${careerVocabCount(readMeta() ?? emptyMeta())}`, () => this.switchTab('words'), 78, 42, this.tab === 'words'),
     );
 
     const entries = this.entriesForTab();
@@ -93,6 +97,16 @@ export class CollectionScene extends Phaser.Scene {
       return BOSS_RULES.map((boss) => ({
         title: `${boss.id} ${boss.nameZh} / ${boss.name}`,
         desc: boss.desc,
+      }));
+    }
+    if (this.tab === 'words') {
+      const meta = readMeta() ?? emptyMeta();
+      if (meta.careerWords.length === 0) {
+        return [{ title: '还没有生涯词汇', desc: '打一局后,你用过的不同单词会出现在这里。' }];
+      }
+      return [...meta.careerWords].sort().map((word) => ({
+        title: word,
+        desc: wordInsight(word).label,
       }));
     }
     return Object.values(RELICS).map((relic) => ({

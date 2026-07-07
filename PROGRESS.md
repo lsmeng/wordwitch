@@ -336,3 +336,10 @@
 - recordRun 记录最近 10 局摘要:胜负、Tome、出词数、最高词、挑战标签、seed。
 - StatsScene 展示最近 3 局,让玩家能回看刚才几局的结果。
 - 验证:566 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加词汇留存 — 生涯词库
+
+- CollectionScene 增加「词库」页签,读取 careerWords 并用 wordInsight() 展示词汇提示。
+- 词库为空时展示空状态文案;有词后按字母序分页浏览。
+- 已用 390x844 浏览器视口检查首页/图鉴/词库页签,无控制台错误。
+- 验证:566 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
