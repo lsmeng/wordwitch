@@ -1,21 +1,47 @@
 import { describe, it, expect } from 'vitest';
 import { Run, LEVELS } from '@engine/run';
-import type { Tile } from '@engine/tiles';
+import { Round, type RoundConfig } from '@engine/round';
+import { Deck, type Tile } from '@engine/tiles';
+import { makeRng } from '@engine/rng';
+import { BOSS_RULES, type BossRule } from '@engine/boss';
 import { makeEventBus, type EventBus, type GameEvents } from '@engine/events';
 import { loadDict, type Dict } from '@engine/dict';
 import { encodeWords, filterWords, normalizeWords } from '@engine/dictCodec';
 
 /**
- * "必胜"词池:全部由 E/I/L/N/S/T 六个字母组成的英文词(3~6 字母),覆盖同一小字母表
- * 的多种子集/长度,配合下面的高字母数主牌库,保证每关开局手牌里几乎总能找到至少
- * 一个可拼词(已用 tests 内独立探针脚本对 seed=1 验证:8 关全部一次通过,4 次出词内)。
- * 出词策略见 pickBestWord/playBestWord:优先选手牌能凑出的最长词(得分更高)。
+ * "必胜"词池 —— 刻意设计为「对任意 Boss 规则都可赢」,从而与「seed 7 恰好抽到哪条 Boss」
+ * 彻底解耦(见文件末尾 "Boss 规则鲁棒性" 守卫测试)。历史上本词池只用 E/I/L/N/S/T,能否
+ * 通关依赖 rng.pick(BOSS_RULES) 恰好落在「良性」规则上,是脆弱耦合;现改为:
+ *
+ *  1. 字母表 = A/E/I/L/N/R/T(**不含 S**)——B1「词中不得含 S」因此自动满足(手牌拼不出含 S 的词)。
+ *  2. 词池覆盖大量「≥5 且无重复字母」的真实英文词(latrine/retinal/inter/alien/train…),
+ *     使 B3「词长 ≥5」、B6「字母不重复」在几乎任意手牌下都有可打的合法词(配合下方智能换牌)。
+ *  3. 主牌库字母分很高(见 makeWinningMasterTiles),即使 B2「元音记 0」把 A/E/I 记 0,
+ *     剩余辅音也足以在 4 次出词内越过终局 1000 目标。
+ *  4. B4「手牌 −3」「B5 换牌 −2」只削资源不限合法性,词池足够密,取胜无虞。
+ *
+ * 出词策略见 pickBestWord/winRound:每回合选「当前 Boss 下合法且预览分最高」的词;拼不出时
+ * 智能换牌(保留每种字母各一张、只换重复张)以在有限换牌次数内快速凑齐字母。
  */
 const WIN_WORDS = [
-  'listen', 'silent', 'enlist', 'inlets', 'tinsel',
-  'line', 'lens', 'nest', 'sent', 'lent', 'tens', 'test', 'lite', 'tile', 'isle', 'nite',
-  'ties', 'site',
-  'lie', 'lit', 'sit', 'nit', 'ten', 'let', 'net',
+  // 7 字母、无重复(用尽 A/E/I/L/N/R/T)——凑齐全字母表时分数极高
+  'latrine', 'ratline', 'reliant', 'retinal', 'trenail',
+  // 6 字母、无重复
+  'antler', 'rental', 'learnt', 'linter', 'entail', 'retain', 'retina', 'ratine', 'nailer',
+  // 5 字母、无重复,覆盖 {A,E,I,L,N,R,T} 的多种 5-子集(B3 词长≥5 / B6 无重复 的关键)
+  'inlet', 'inter', 'inert', 'niter', 'nitre', 'trine', 'liter', 'litre', 'tiler', 'liner',
+  'alien', 'aline', 'anile', 'elain', 'liane', 'renal', 'learn', 'antre', 'later', 'alter',
+  'alert', 'artel', 'ratel', 'taler', 'train', 'riant', 'intra', 'trail', 'trial', 'irate',
+  'retia', 'tinea', 'tenia', 'entia', 'laten', 'leant',
+  // 4 字母兜底(均不含 S,多数无重复)
+  'line', 'lent', 'lite', 'tile', 'nite', 'lien', 'tine', 'rile', 'lire', 'tire', 'rite',
+  'tirl', 'lint', 'rein', 'nirl', 'tern', 'rent', 'earl', 'real', 'lear', 'earn', 'near',
+  'lane', 'lean', 'elan', 'anti', 'rani', 'rain', 'lair', 'liar', 'lira', 'aril', 'tale',
+  'teal', 'rale', 'aine', 'tain', 'rant', 'tarn',
+  // 3 字母兜底(均不含 S)
+  'lie', 'lit', 'nit', 'ten', 'let', 'net', 'tie', 'tin', 'nil', 'ail', 'air', 'ale', 'ant',
+  'are', 'art', 'ate', 'ear', 'eat', 'era', 'ire', 'rat', 'tar', 'tea', 'til', 'rin', 'ain',
+  'ane', 'lar', 'ret', 'ait', 'ani', 'nae', 'tan', 'nat', 'eta', 'tae', 'ler', 'lin',
 ];
 
 /**
@@ -41,20 +67,29 @@ function buildDict(): Dict {
 }
 
 /**
- * "必胜"主牌库:E/I/L/N/S/T 各 40 张,baseScore=20(远高于真实 Scrabble 分,测试无需
- * 符合真实分布,只需保证拼出 WIN_WORDS 里的词能稳定拿到远超关卡目标的分数)。
- * 即使最坏情况下 4 次出词都只能凑出 3 字母词(长度倍率 ×1、连击归零),
- * 单次也有 Math.round(20×3×1×1)=60 分,4 次 240 分;实际上出词策略优先选最长词,
- * 配合下方验证过的 seed,每关都能在 4 次出词内轻松越过目标(含终局 risky 1040 分)。
+ * "必胜"主牌库:字母表 A/E/I/L/N/R/T(**不含 S**,配合 WIN_WORDS 使 B1「禁 S」自动满足),
+ * 分布大致均衡(避免出现「全元音」或「辅音过少」的极端手牌——前者拼不出任何词,后者在 B3
+ * 词长≥5 下凑不齐辅音),baseScore=200(测试无需真实 Scrabble 分,只需在 B2「元音记 0」把
+ * A/E/I 记 0 后,剩余辅音仍足以在 4 次出词内越过终局 1000 目标——大量余量以吸收未来数值调整)。
  */
+const WIN_MASTER_BASE_SCORE = 200;
+const WIN_MASTER_LETTER_COUNTS: Record<string, number> = {
+  A: 40, E: 44, I: 40, L: 40, N: 40, R: 40, T: 40,
+};
 function makeWinningMasterTiles(): Tile[] {
-  const letters = ['E', 'I', 'L', 'N', 'S', 'T'];
   const tiles: Tile[] = [];
   let n = 0;
-  for (const letter of letters) {
-    for (let i = 0; i < 40; i++) {
+  for (const [letter, count] of Object.entries(WIN_MASTER_LETTER_COUNTS)) {
+    for (let i = 0; i < count; i++) {
       n += 1;
-      tiles.push({ id: `${letter}#${n}`, letter, baseScore: 20, bonusScore: 0, mult: 1, enchants: [] });
+      tiles.push({
+        id: `${letter}#${n}`,
+        letter,
+        baseScore: WIN_MASTER_BASE_SCORE,
+        bonusScore: 0,
+        mult: 1,
+        enchants: [],
+      });
     }
   }
   return tiles;
@@ -86,12 +121,14 @@ function collect<K extends keyof GameEvents>(bus: EventBus, event: K): GameEvent
 }
 
 /**
- * 已验证的可复现 seed:用它 + makeWinningMasterTiles() 打 safe 盲注,
- * 每一关的初始手牌都能在 4 次出词内(用 WIN_WORDS 贪心选最长可拼词)拿到
- * 远超目标分的分数,足以覆盖"打赢一关""通关全部 8 关"等场景。
- * (用独立探针脚本对 seed=1..5000 逐一模拟全部 8 关验证过,seed=7 是第一个
- * 全程满足条件的种子;由于 Run 内部按 levelIndex 派生每关 rng,与是否 skip
- * 无关,故同一 seed 对"全 safe"和"部分 skip"路径下的同一关卡手牌完全一致。)
+ * 可复现 seed:用它 + makeWinningMasterTiles() 打 safe 盲注即可稳定通关全部 8 关。
+ *
+ * 注意(去脆弱化,2026-07):本 seed 的"必胜"**不再依赖 Run 恰好抽到哪条 Boss 规则**。
+ * 历史实现里,Boss 关(idx 2/5/7)通过 `Run.chooseBlind` 内的 `rng.pick(BOSS_RULES)` 抽规则,
+ * seed=7 恰好抽到 [B2, B2, B5](三条对旧词池"良性"的规则);一旦 BOSS_RULES 顺序 / seed /
+ * LEVELS / rng 派生方式变化,可能改抽到会限制合法性或手牌大小的规则(B1/B3/B4/B6),旧词池就
+ * 会"当前手牌找不到可拼词"而崩。现已把 WIN_WORDS + 主牌库重构为**对 6 条 Boss 规则都可赢**
+ * (见文件末尾 "Boss 规则鲁棒性" 守卫测试),因此该耦合被消除,seed 仅用于可复现性。
  */
 const WINNING_SEED = 7;
 
@@ -114,62 +151,91 @@ function canSpell(hand: readonly Tile[], word: string): boolean {
   return true;
 }
 
-/** 从候选词池里挑手牌能凑出的最长词(得分更高);找不到任何可拼词返回 null。 */
-function pickBestWord(hand: readonly Tile[], pool: string[]): string | null {
-  const playable = pool.filter((w) => canSpell(hand, w));
-  if (playable.length === 0) return null;
-  playable.sort((a, b) => b.length - a.length);
-  return playable[0];
+/**
+ * 智能换牌:保留每种字母各一张,只换掉重复张——这样能在多次换牌间**累积字母覆盖**,
+ * 远比整手全换更快凑齐 B3(词长≥5)所需的不同辅音。若手牌已无重复,则整手换(留着也无益)。
+ */
+function redrawIds(hand: readonly Tile[]): string[] {
+  const seen = new Set<string>();
+  const dupes: string[] = [];
+  for (const t of hand) {
+    if (seen.has(t.letter)) dupes.push(t.id);
+    else seen.add(t.letter);
+  }
+  return dupes.length > 0 ? dupes : hand.map((t) => t.id);
 }
 
-/** 按 word 从 round.hand 里贪心 select 对应字母牌并 play()。调用前必须已确认 canSpell。 */
-function playWord(run: Run, word: string): void {
-  const round = run.round;
-  if (!round) throw new Error('round 为空,无法出词');
+/** 按 word 从 round.hand 里贪心 select 对应字母牌。调用前必须已确认 canSpell。 */
+function selectWord(round: Round, word: string): void {
   const usedIds = new Set<string>();
   for (const letter of word.toUpperCase().split('')) {
     const tile = round.hand.find((t) => t.letter === letter && !usedIds.has(t.id));
-    if (!tile) throw new Error(`playWord: 手牌里找不到字母 ${letter}(word=${word})`);
+    if (!tile) throw new Error(`selectWord: 手牌里找不到字母 ${letter}(word=${word})`);
     usedIds.add(tile.id);
     round.select(tile.id);
   }
+}
+
+/**
+ * 从候选词池里挑「当前 Boss 下合法、且预览分最高」的词;找不到任何可打的合法词返回 null。
+ * 用 round.preview() 判定合法性与得分,因此 boss.extraLegal / boss.tileScore 都被如实计入,
+ * 无需在测试里复制 Boss 规则逻辑(既避免逻辑漂移,也让"最高分"在 B2 元音记 0 下仍最优)。
+ */
+function pickBestWord(round: Round, pool: string[]): string | null {
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const w of pool) {
+    if (!canSpell(round.hand, w)) continue;
+    selectWord(round, w);
+    const pv = round.preview();
+    round.clearSlot();
+    if (pv.legal && pv.previewScore > bestScore) {
+      best = w;
+      bestScore = pv.previewScore;
+    }
+  }
+  return best;
+}
+
+/** select 出 word 并 play()。调用前必须已确认可拼且合法。 */
+function playRoundWord(round: Round, word: string): void {
+  selectWord(round, word);
   round.play();
 }
 
 /**
- * 用 WIN_WORDS 贪心出词直到 round 结束(won 预期);超过 maxPlays 仍未结束则视为
- * 测试假设(seed/词池能覆盖当前关卡目标)不成立,抛错以暴露问题而非静默通过。
+ * 用给定词池打到 round 结束:每回合选最高分合法词出;实在无合法词就智能换牌重试。
+ * `iters` 只是防死循环的上限(出词 ≤maxPlays、换牌 ≤maxRedraws,正常远小于 30)。
  */
-function winRound(run: Run): void {
-  let guard = 0;
+function playPoolUntilRoundEnds(run: Run, pool: string[], label: string): void {
+  let iters = 0;
   while (run.status === 'playing') {
-    guard += 1;
-    if (guard > 4) {
-      throw new Error('winRound: 超过 4 次出词 round 仍未结束,seed/词池可能不足以覆盖当前关卡目标');
-    }
-    const word = pickBestWord(run.round!.hand, WIN_WORDS);
+    iters += 1;
+    if (iters > 30) throw new Error(`${label}: 迭代保护上限,seed/词池可能不足以覆盖当前关卡`);
+    const round = run.round!;
+    const word = pickBestWord(round, pool);
     if (!word) {
-      throw new Error('winRound: 当前手牌在 WIN_WORDS 词池里找不到可拼词');
+      if (round.redrawsLeft > 0) {
+        round.redraw(redrawIds(round.hand));
+        continue;
+      }
+      throw new Error(`${label}: 当前手牌在词池里找不到可打的合法词,且已无换牌次数`);
     }
-    playWord(run, word);
+    playRoundWord(round, word);
   }
+}
+
+/** 用 WIN_WORDS 出词直到打赢(预期 status='shop');任意 Boss 规则下都应稳定取胜。 */
+function winRound(run: Run): void {
+  playPoolUntilRoundEnds(run, WIN_WORDS, 'winRound');
   if (run.status !== 'shop') {
     throw new Error(`winRound: round 结束但 status=${run.status}(预期 'shop',即打赢)`);
   }
 }
 
-/** 用 LOSE_WORDS 中手牌能凑出的任一低分 3 字母词耗尽出词,预期分数不足以达标从而 lost。 */
+/** 用 LOSE_WORDS 低分词耗尽出词,预期分数不足以达标从而 lost。 */
 function loseRound(run: Run): void {
-  let guard = 0;
-  while (run.status === 'playing') {
-    guard += 1;
-    if (guard > 4) throw new Error('loseRound: 超出保护上限,可能陷入死循环');
-    const word = pickBestWord(run.round!.hand, LOSE_WORDS);
-    if (!word) {
-      throw new Error('loseRound: 手牌凑不出任何候选低分词,makeLosingMasterTiles 配比可能不够');
-    }
-    playWord(run, word);
-  }
+  playPoolUntilRoundEnds(run, LOSE_WORDS, 'loseRound');
 }
 
 describe('初始状态', () => {
@@ -400,5 +466,80 @@ describe('可复现性(同 seed)', () => {
     const handA = runA.round!.hand.map((t) => t.id);
     const handC = runC.round!.hand.map((t) => t.id);
     expect(handA).not.toEqual(handC);
+  });
+});
+
+/**
+ * ── Boss 规则鲁棒性守卫(去脆弱化回归) ────────────────────────────────────────────
+ * Boss 关(LEVELS idx 2/5/7)的规则由 `Run.chooseBlind` 内 `rng.pick(BOSS_RULES)` 抽取。
+ * 历史上本文件的"必胜"能否成立,依赖 seed 恰好抽到"良性"规则([B2,B2,B5]);BOSS_RULES 顺序 /
+ * seed / LEVELS / rng 任一变化都可能改抽到 B1/B3/B4/B6 而让旧词池崩(见 WINNING_SEED 注释)。
+ * 以下两条守卫把该耦合钉死:只要 WIN_WORDS + 主牌库对 6 条规则**都**可赢,则上面所有基于
+ * winRound 的用例便与"抽到哪条 Boss"无关——可安全重排 BOSS_RULES / 换 seed。若哪天有人削词池
+ * 或改主牌库导致某条规则不可赢,这里会带着具体 Boss id / 目标 / seed 大声失败,而不是让某个
+ * seed-特定用例冒出难以定位的"手牌找不到可拼词"。
+ */
+describe('Boss 规则鲁棒性(必胜词池对任意 BossRule 可赢)', () => {
+  /** 直接在 Round 层用指定 BossRule 建局并贪心必胜(绕开 Run 抽取,逐条精确覆盖 6 规则)。 */
+  function standaloneRoundOutcome(
+    dict: Dict,
+    seed: number,
+    boss: BossRule,
+    target: number,
+  ): 'won' | 'lost' | 'stuck' {
+    const bus = makeEventBus();
+    const config: RoundConfig = { targetScore: target, maxPlays: 4, maxRedraws: 3, handSize: 10 };
+    const deck = new Deck(makeWinningMasterTiles(), makeRng(seed));
+    const round = new Round(config, deck, dict, bus, [], new Set(), boss);
+    let iters = 0;
+    while (round.status === 'playing') {
+      iters += 1;
+      if (iters > 30) return 'stuck';
+      const word = pickBestWord(round, WIN_WORDS);
+      if (!word) {
+        if (round.redrawsLeft > 0) {
+          round.redraw(redrawIds(round.hand));
+          continue;
+        }
+        return 'stuck';
+      }
+      playRoundWord(round, word);
+    }
+    return round.status === 'won' ? 'won' : 'lost';
+  }
+
+  it('6 条规则 × 各 Boss 关目标 × 多 seed 全部可赢', () => {
+    const dict = buildDict();
+    // 覆盖三档真实 Boss 关目标(含最苛刻的终局 1000,B2 元音记 0 下最吃紧)。
+    const bossTargets = [LEVELS[2].baseTarget, LEVELS[5].baseTarget, LEVELS[7].baseTarget];
+    const failures: string[] = [];
+    for (const boss of BOSS_RULES) {
+      for (const target of bossTargets) {
+        for (let seed = 1; seed <= 40; seed++) {
+          const outcome = standaloneRoundOutcome(dict, seed, boss, target);
+          if (outcome !== 'won') {
+            failures.push(`${boss.id}(${boss.name}) target=${target} seed=${seed} → ${outcome}`);
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  it('多 seed 全程通关,且确实抽到过多条不同 Boss 规则', () => {
+    const bossesSeen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const { run } = makeRunHarness(seed);
+      for (let i = 0; i < LEVELS.length; i++) {
+        run.chooseBlind('safe');
+        if (run.currentBoss) bossesSeen.add(run.currentBoss.id);
+        winRound(run); // 任意抽到的 Boss 下都应打赢,否则 winRound 抛错
+        expect(run.status).toBe('shop');
+        run.leaveShop();
+      }
+      expect(run.status).toBe('won');
+    }
+    // 40 个 seed × 三个 Boss 关,应覆盖到多条不同规则——证明"全程通关"不是只在良性规则上侥幸成立。
+    expect(bossesSeen.size).toBeGreaterThanOrEqual(3);
   });
 });

@@ -28,8 +28,13 @@ export interface BossRule {
 }
 
 /**
- * 数组顺序:B1..B6 的 id/名/效果均按规格表定义,数组内先后位置本身无规则含义
- * (BOSS_RULES 仅作为 Run 里 `rng.pick(BOSS_RULES)` 的候选池,规格未规定顺序)。
+ * 数组顺序:B1..B6 的 id/名/效果均按规格表定义,顺序不改变任何单条规则的语义。
+ *
+ * 但注意 `Run.chooseBlind` 用 `rng.pick(BOSS_RULES)`(等价于 `BOSS_RULES[rng.int(length)]`)抽规则,
+ * 抽到哪条**取决于数组下标**——因此重排本数组会改变「给定 seed 抽到哪条 Boss」。这本身没问题
+ * (玩家侧只是换了组合),前提是测试不能依赖某个 seed 恰好抽到某条"良性"规则。
+ * tests/runStructure.test.ts 曾有此隐性耦合(seed 7 恰好抽到 [B2,B2,B5]);现该测试的必胜词池
+ * 已重构为"对 6 条规则都可赢"并加了 "Boss 规则鲁棒性" 守卫,故重排此数组是安全的。
  */
 export const BOSS_RULES: BossRule[] = [
   {
