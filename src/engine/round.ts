@@ -215,7 +215,9 @@ export class Round {
     if (this.skipDictNextValue) return undefined;
     if (word.length < 3) return '至少需要 3 个字母';
     if (!this.dict.isWord(word)) return '词典里没有这个词';
-    if (this.boss?.extraLegal && !this.boss.extraLegal(word)) return `受 Boss 规则限制:${this.boss.desc}`;
+    if (this.boss?.extraLegal && !this.boss.extraLegal(word)) {
+      return `触发 Boss「${this.boss.nameZh}」:${this.boss.desc}`;
+    }
     return undefined;
   }
 

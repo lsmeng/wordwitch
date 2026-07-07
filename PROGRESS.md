@@ -376,6 +376,12 @@
 - 文字随 tween 上浮淡出,不阻塞交互,低刺激模式下随 animateScore 一起跳过。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加 Boss 可读性 — 违规原因
+
+- Round.illegalReason 的 Boss extraLegal 失败文案改为包含 Boss 中文名。
+- HandScene 预览条会直接显示「触发 Boss「某某」:规则说明」。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
