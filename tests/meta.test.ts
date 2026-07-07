@@ -14,6 +14,8 @@ import {
   challengeResult,
   recordChallengeResult,
   recordDailyResult,
+  dailyWinCount,
+  fixedChallengeWinCount,
   unlockedAchievements,
   type MetaProgress,
 } from '@engine/meta';
@@ -214,7 +216,7 @@ describe('achievements', () => {
     };
     const unlockedIds = unlockedAchievements(meta).map((a) => a.id);
 
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(8);
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(16);
     expect(unlockedIds).toContain('first-run');
     expect(unlockedIds).toContain('first-win');
     expect(unlockedIds).toContain('vocab-25');
@@ -226,6 +228,18 @@ describe('achievements', () => {
   it('returns the next locked achievements in definition order', () => {
     const meta = emptyMeta();
     expect(nextAchievements(meta, 2).map((a) => a.id)).toEqual(['first-run', 'first-win']);
+  });
+
+  it('unlocks daily and fixed challenge achievements from result maps', () => {
+    let meta = emptyMeta();
+    meta = recordDailyResult(meta, '2026-07-07', true, 1);
+    meta = recordChallengeResult(meta, 'boss-rush', true, 100);
+
+    expect(dailyWinCount(meta)).toBe(1);
+    expect(fixedChallengeWinCount(meta)).toBe(1);
+    const unlockedIds = unlockedAchievements(meta).map((a) => a.id);
+    expect(unlockedIds).toContain('daily-first');
+    expect(unlockedIds).toContain('challenge-first');
   });
 });
 

@@ -193,6 +193,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     progress: (meta) => `${Math.min(careerVocabCount(meta), 100)}/100`,
   },
   {
+    id: 'vocab-250',
+    title: '随身辞海',
+    desc: '生涯打出 250 个不同单词。',
+    isUnlocked: (meta) => careerVocabCount(meta) >= 250,
+    progress: (meta) => `${Math.min(careerVocabCount(meta), 250)}/250`,
+  },
+  {
     id: 'word-score-100',
     title: '一词破百',
     desc: '单词最高得分达到 100。',
@@ -219,6 +226,55 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     desc: '解锁 Tome II。',
     isUnlocked: (meta) => unlockedTomes(meta) >= 2,
     progress: (meta) => `${Math.min(unlockedTomes(meta), 2)}/2`,
+  },
+  {
+    id: 'tome-iii',
+    title: '第三卷',
+    desc: '解锁 Tome III。',
+    isUnlocked: (meta) => unlockedTomes(meta) >= 3,
+    progress: (meta) => `${Math.min(unlockedTomes(meta), 3)}/3`,
+  },
+  {
+    id: 'daily-first',
+    title: '今日占卜',
+    desc: '通关 1 次每日挑战。',
+    isUnlocked: (meta) => dailyWinCount(meta) >= 1,
+    progress: (meta) => `${Math.min(dailyWinCount(meta), 1)}/1`,
+  },
+  {
+    id: 'challenge-first',
+    title: '挑战入门',
+    desc: '通关 1 个固定挑战。',
+    isUnlocked: (meta) => fixedChallengeWinCount(meta) >= 1,
+    progress: (meta) => `${Math.min(fixedChallengeWinCount(meta), 1)}/1`,
+  },
+  {
+    id: 'challenge-five',
+    title: '挑战老手',
+    desc: '通关 5 个不同固定挑战。',
+    isUnlocked: (meta) => fixedChallengeWinCount(meta) >= 5,
+    progress: (meta) => `${Math.min(fixedChallengeWinCount(meta), 5)}/5`,
+  },
+  {
+    id: 'ten-runs',
+    title: '常驻读者',
+    desc: '完成 10 局游戏。',
+    isUnlocked: (meta) => meta.runsPlayed >= 10,
+    progress: (meta) => `${Math.min(meta.runsPlayed, 10)}/10`,
+  },
+  {
+    id: 'three-wins',
+    title: '稳定施法',
+    desc: '累计通关 3 局。',
+    isUnlocked: (meta) => meta.runsWon >= 3,
+    progress: (meta) => `${Math.min(meta.runsWon, 3)}/3`,
+  },
+  {
+    id: 'word-score-1000',
+    title: '千分一词',
+    desc: '单词最高得分达到 1000。',
+    isUnlocked: (meta) => meta.highestWordScore >= 1000,
+    progress: (meta) => `${Math.min(meta.highestWordScore, 1000)}/1000`,
   },
 ];
 
@@ -275,4 +331,12 @@ export function recordChallengeResult(
 
 export function challengeResult(meta: MetaProgress, challengeId: string): ChallengeResult | undefined {
   return meta.challengeResults?.[challengeId];
+}
+
+export function dailyWinCount(meta: MetaProgress): number {
+  return Object.values(meta.dailyResults ?? {}).filter((result) => result.won).length;
+}
+
+export function fixedChallengeWinCount(meta: MetaProgress): number {
+  return Object.values(meta.challengeResults ?? {}).filter((result) => result.won).length;
 }

@@ -372,3 +372,10 @@
 - RunScene 在固定挑战结算时写入 recordChallengeResult(),并保留挑战历史最佳词分。
 - StartScene 固定挑战列表显示「未挑战 / 已试N / 已通关」状态。
 - 验证:570 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加成就覆盖 — 16 个目标
+
+- ACHIEVEMENTS 从 8 个扩到 16 个,新增 Tome III、每日通关、固定挑战通关、挑战 5 个、10 局、3 胜、千分词、250 生涯词等目标。
+- 新增 dailyWinCount() / fixedChallengeWinCount() 派生 helper,不增加额外存档字段。
+- 成就图鉴自动读取扩展后的目标列表。
+- 验证:571 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
