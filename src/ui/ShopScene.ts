@@ -125,6 +125,13 @@ export class ShopScene extends Phaser.Scene {
       0,
     );
     y += 22;
+    if (offering.lockedRelicIds.length > 0) {
+      const lockedNames = offering.lockedRelicIds
+        .map((id) => offering.relics.find((relic) => relic.id === id)?.nameZh ?? id)
+        .join('/');
+      this.addText(16, y, `已锁定:${lockedNames} · 刷新会保留`, { fontSize: '11px', color: '#d4af37' }, 0);
+      y += 18;
+    }
     for (const relic of offering.relics) {
       this.buildRelicCard(16, y, relic);
       y += 64;
@@ -283,6 +290,7 @@ export class ShopScene extends Phaser.Scene {
     const locked = this.shop.offering.lockedRelicIds.includes(relic.id);
     const lockBtn = this.buildButton(x + w - 160, y + h / 2 - 14, locked ? '解锁' : '锁定', 66, 28, () => {
       this.shop.toggleRelicLock(relic.id);
+      this.pushShopLog(`${locked ? '解锁' : '锁定'}遗物 ${relic.nameZh}`);
       this.refresh();
     });
     if (locked) this.highlightContainer(lockBtn);
