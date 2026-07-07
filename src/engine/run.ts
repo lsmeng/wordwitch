@@ -66,6 +66,10 @@ const UNUSED_PLAY_BONUS = 1;
 
 /** 卷轴库存容量上限(docs/scrolls.md 第四节),满则不能再获得。 */
 export const SCROLL_CAP = 3;
+/** 遗物槽容量上限。 */
+export const RELIC_SLOT_CAP = 8;
+/** 卖出遗物返还金额。 */
+export const RELIC_SELL_VALUE = 3;
 
 export type RunStatus = 'blind' | 'playing' | 'shop' | 'won' | 'lost';
 
@@ -221,9 +225,19 @@ export class Run {
   }
 
   /** 加入 owned(按 id 去重,已持有则忽略)。 */
-  addRelic(r: Relic): void {
-    if (this.ownedValue.some((o) => o.id === r.id)) return;
+  addRelic(r: Relic): boolean {
+    if (this.ownedValue.some((o) => o.id === r.id)) return false;
+    if (this.ownedValue.length >= RELIC_SLOT_CAP) return false;
     this.ownedValue.push(r);
+    return true;
+  }
+
+  sellRelic(id: string): boolean {
+    const idx = this.ownedValue.findIndex((r) => r.id === id);
+    if (idx === -1) return false;
+    this.ownedValue.splice(idx, 1);
+    this.moneyValue += RELIC_SELL_VALUE;
+    return true;
   }
 
   /** 把新字母牌加入跨关牌库(masterTiles),下一关起生效。 */

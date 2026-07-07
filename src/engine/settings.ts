@@ -10,6 +10,7 @@ export const SETTINGS_VERSION = 1;
 export interface GameSettings {
   version: number;
   sfxOn: boolean;
+  musicOn: boolean;
   volume: number; // 0..1,钳制见 clampVolume()
   vibrationOn: boolean;
   leftHanded: boolean;
@@ -20,6 +21,7 @@ export function defaultSettings(): GameSettings {
   return {
     version: SETTINGS_VERSION,
     sfxOn: true,
+    musicOn: true,
     volume: 0.8,
     vibrationOn: true,
     leftHanded: false,
@@ -43,6 +45,7 @@ export function normalizeSettings(raw: Partial<GameSettings> & { version?: numbe
   return {
     version: SETTINGS_VERSION,
     sfxOn: raw.sfxOn ?? defaults.sfxOn,
+    musicOn: raw.musicOn ?? defaults.musicOn,
     volume: clampVolume(raw.volume ?? defaults.volume),
     vibrationOn: raw.vibrationOn ?? defaults.vibrationOn,
     leftHanded: raw.leftHanded ?? defaults.leftHanded,

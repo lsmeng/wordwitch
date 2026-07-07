@@ -30,8 +30,21 @@
         user-select: none;
         -webkit-tap-highlight-color: transparent; /* 去掉移动端点击高亮闪烁 */
       }
-      /* 100vh 兜底(不支持 dvh 的旧浏览器),支持 dvh 的会被下面覆盖为动态视口高度 */
-      #app { width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; }
+      /* 100vh 兜底(不支持 dvh 的旧浏览器),支持 dvh 的会被下面覆盖为动态视口高度。
+         safe-area padding 让 Capacitor/iOS 刘海、状态栏和 Home indicator 不压住画布。 */
+      #app {
+        box-sizing: border-box;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        padding-top: env(safe-area-inset-top);
+        padding-right: env(safe-area-inset-right);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
     </style>
   </head>
   <body>

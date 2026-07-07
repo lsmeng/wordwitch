@@ -7,6 +7,7 @@ import {
   REROLL_BASE_PRICE,
   REROLL_PRICE_STEP,
 } from '@engine/shop';
+import { RELIC_SLOT_CAP } from '@engine/run';
 import type { Run } from '@engine/run';
 import { makeRng } from '@engine/rng';
 import { hasEnchant, type EnchantId } from '@engine/enchants';
@@ -24,7 +25,7 @@ interface MockRun {
   owned: Relic[];
   addedTiles: Tile[];
   spend(n: number): boolean;
-  addRelic(r: Relic): void;
+  addRelic(r: Relic): boolean;
   addTileToDeck(t: Tile): void;
 }
 
@@ -45,7 +46,9 @@ function makeMockRun(money: number, owned: Relic[] = []): MockRun {
       return true;
     },
     addRelic(r: Relic) {
-      if (!ownedList.some((o) => o.id === r.id)) ownedList.push(r);
+      if (ownedList.some((o) => o.id === r.id) || ownedList.length >= RELIC_SLOT_CAP) return false;
+      ownedList.push(r);
+      return true;
     },
     addTileToDeck(t: Tile) {
       addedTiles.push(t);
@@ -121,6 +124,17 @@ describe('Shop.buyRelic', () => {
     expect(shop.offering.relics.length).toBe(before);
   });
 
+  it('遗物槽满时返 false,不扣钱', () => {
+    const allRelics = Object.values(RELICS);
+    const run = makeMockRun(100, allRelics.slice(0, RELIC_SLOT_CAP));
+    const pool = allRelics.slice(RELIC_SLOT_CAP, RELIC_SLOT_CAP + 3);
+    const shop = makeShop(run, 1, pool);
+    const target = shop.offering.relics[0];
+    expect(shop.buyRelic(target.id)).toBe(false);
+    expect(run.money).toBe(100);
+    expect(run.owned).toHaveLength(RELIC_SLOT_CAP);
+  });
+
   it('买不存在的 id 返 false', () => {
     const run = makeMockRun(100);
     const shop = makeShop(run);
@@ -157,6 +171,18 @@ describe('Shop.reroll', () => {
     const run = makeMockRun(0);
     const shop = makeShop(run);
     expect(shop.reroll()).toBe(false);
+  });
+
+  it('锁定遗物后 reroll 会保留该遗物,再次点击可取消锁定', () => {
+    const run = makeMockRun(100);
+    const shop = makeShop(run);
+    const locked = shop.offering.relics[0];
+    expect(shop.toggleRelicLock(locked.id)).toBe(true);
+    expect(shop.offering.lockedRelicIds).toContain(locked.id);
+    expect(shop.reroll()).toBe(true);
+    expect(shop.offering.relics.map((r) => r.id)).toContain(locked.id);
+    expect(shop.toggleRelicLock(locked.id)).toBe(true);
+    expect(shop.offering.lockedRelicIds).not.toContain(locked.id);
   });
 });
 

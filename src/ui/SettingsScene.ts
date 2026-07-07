@@ -2,11 +2,11 @@ import Phaser from 'phaser';
 import type { GameSettings } from '../engine/settings';
 import { clampVolume } from '../engine/settings';
 import { writeSettings } from '../save/storage';
-import { comboBeeper } from './audio';
+import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /**
- * 设置页(T24)。一屏开关列表:音效开/关、音量 +/-、震动开/关、左手模式、低刺激模式,
+ * 设置页(T24)。一屏开关列表:音效开/关、音乐开/关、音量 +/-、震动开/关、左手模式、低刺激模式,
  * 每次改动立即 writeSettings() 持久化 + 同步到 comboBeeper(音效相关项)。
  * 不持有跨场景状态——settings 由调用方(RunScene)读好后通过 scene data 传入,
  * onChange 回调把最新 settings 报告给调用方,便于 RunScene/HandScene 同步
@@ -45,10 +45,13 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    let y = 170;
-    const rowGap = 78;
+    let y = 148;
+    const rowGap = 62;
 
     this.buildToggleRow(cx, y, '音效', () => this.settings.sfxOn, () => this.toggleSfx());
+    y += rowGap;
+
+    this.buildToggleRow(cx, y, '音乐', () => this.settings.musicOn, () => this.toggleMusic());
     y += rowGap;
 
     y = this.buildVolumeRow(cx, y);
@@ -117,6 +120,11 @@ export class SettingsScene extends Phaser.Scene {
     this.applyAndPersist();
   }
 
+  private toggleMusic(): void {
+    this.settings = { ...this.settings, musicOn: !this.settings.musicOn };
+    this.applyAndPersist();
+  }
+
   private toggleVibration(): void {
     this.settings = { ...this.settings, vibrationOn: !this.settings.vibrationOn };
     this.applyAndPersist();
@@ -177,6 +185,8 @@ export class SettingsScene extends Phaser.Scene {
     writeSettings(this.settings);
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
+    bgmPlayer.setEnabled(this.settings.musicOn);
+    bgmPlayer.setVolume(this.settings.volume);
     this.onChange?.(this.settings);
   }
 

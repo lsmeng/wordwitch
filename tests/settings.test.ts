@@ -14,6 +14,7 @@ describe('defaultSettings', () => {
     const s = defaultSettings();
     expect(s.version).toBe(SETTINGS_VERSION);
     expect(s.sfxOn).toBe(true);
+    expect(s.musicOn).toBe(true);
     expect(s.volume).toBe(0.8);
     expect(s.vibrationOn).toBe(true);
     expect(s.leftHanded).toBe(false);
@@ -41,6 +42,7 @@ describe('normalizeSettings', () => {
       normalizeSettings({
         version: SETTINGS_VERSION,
         sfxOn: false,
+        musicOn: false,
         volume: 1.4,
         vibrationOn: false,
         leftHanded: true,
@@ -48,6 +50,7 @@ describe('normalizeSettings', () => {
     ).toEqual({
       version: SETTINGS_VERSION,
       sfxOn: false,
+      musicOn: false,
       volume: 1,
       vibrationOn: false,
       leftHanded: true,
@@ -91,6 +94,7 @@ describe('localStorage 设置往返', () => {
     return {
       version: SETTINGS_VERSION,
       sfxOn: false,
+      musicOn: false,
       volume: 0.3,
       vibrationOn: false,
       leftHanded: true,
@@ -141,6 +145,7 @@ describe('localStorage 设置往返', () => {
     expect(readSettings()).toEqual({
       version: SETTINGS_VERSION,
       sfxOn: false,
+      musicOn: true,
       volume: 0.2,
       vibrationOn: false,
       leftHanded: true,

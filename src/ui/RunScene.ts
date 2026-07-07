@@ -17,7 +17,7 @@ import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
 import { applyCharacterProfile, requestedChallenge, requestedCharacter } from '../engine/campaign';
 import { getDict } from './dictHolder';
-import { comboBeeper } from './audio';
+import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
 /** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
@@ -151,6 +151,9 @@ export class RunScene extends Phaser.Scene {
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);
     comboBeeper.setVolume(this.settings.volume);
+    bgmPlayer.setEnabled(this.settings.musicOn);
+    bgmPlayer.setVolume(this.settings.volume);
+    bgmPlayer.armAutoplay();
 
     this.bus = makeEventBus();
     this.run = savedRun
@@ -308,7 +311,13 @@ export class RunScene extends Phaser.Scene {
       children.push(btn);
     });
 
-    const settingsBtn = this.makeBigButton(cx, cy + 60 + this.run.blindOptions.length * 90, '设置', () => {
+    const routeY = cy + 44 + this.run.blindOptions.length * 90;
+    const routeBtn = this.makeBigButton(cx, routeY, '路线', () => {
+      this.openRoute();
+    });
+    children.push(routeBtn);
+
+    const settingsBtn = this.makeBigButton(cx, routeY + 70, '设置', () => {
       this.openSettings();
     });
     children.push(settingsBtn);
@@ -496,6 +505,13 @@ export class RunScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Run'),
     });
     this.scene.bringToTop('Settings');
+  }
+
+  private openRoute(): void {
+    this.scene.launch('Route', {
+      onBack: () => this.scene.bringToTop('Run'),
+    });
+    this.scene.bringToTop('Route');
   }
 
   private syncSettingsToHand(settings: GameSettings): void {

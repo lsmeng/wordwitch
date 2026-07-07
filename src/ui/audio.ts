@@ -92,3 +92,62 @@ export class ComboBeeper {
 
 /** 模块级单例，避免每次 onScore 都新建 AudioContext(浏览器对并发 context 数量有限制)。 */
 export const comboBeeper = new ComboBeeper();
+
+const BGM_SRC = './assets/audio/gymnopedie-no1.ogg';
+
+export class BgmPlayer {
+  private audio: HTMLAudioElement | undefined;
+  private enabled = true;
+  private volume = 0.8;
+  private armed = false;
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) {
+      this.audio?.pause();
+      return;
+    }
+    this.tryPlay();
+  }
+
+  setVolume(volume: number): void {
+    this.volume = Math.min(1, Math.max(0, volume));
+    if (this.audio) this.audio.volume = this.musicVolume();
+  }
+
+  armAutoplay(): void {
+    if (this.armed || typeof document === 'undefined') return;
+    this.armed = true;
+    const unlock = () => this.tryPlay();
+    document.addEventListener('pointerdown', unlock, { once: true });
+    document.addEventListener('keydown', unlock, { once: true });
+  }
+
+  private getAudio(): HTMLAudioElement | undefined {
+    if (typeof Audio === 'undefined') return undefined;
+    if (!this.audio) {
+      this.audio = new Audio(BGM_SRC);
+      this.audio.loop = true;
+      this.audio.preload = 'auto';
+      this.audio.volume = this.musicVolume();
+    }
+    return this.audio;
+  }
+
+  private musicVolume(): number {
+    return this.volume * 0.35;
+  }
+
+  private tryPlay(): void {
+    try {
+      if (!this.enabled || this.volume <= 0) return;
+      const audio = this.getAudio();
+      if (!audio) return;
+      void audio.play().catch(() => {});
+    } catch {
+      // 静默降级:浏览器自动播放策略或无音频环境不影响游戏。
+    }
+  }
+}
+
+export const bgmPlayer = new BgmPlayer();

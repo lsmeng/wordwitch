@@ -261,3 +261,12 @@
 - Run 增加 deckTiles 只读快照,供 UI 查看跨关主牌库。
 - ShopScene 标题区新增「牌库」按钮,打开模态展示总牌数、遗物/卷轴数量、附魔计数、A-Z 字母分布。
 - 验证:560 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加 BGM / 安全区 / 商店构筑 / 路线 UI
+
+- 下载并接入 Satie `Gymnopédie No. 1` 公有领域 OGG 录音(`public/assets/audio/gymnopedie-no1.ogg`),来源 Wikimedia Commons/Musopen/Robin Alciatore;docs/credits.md 已记录。
+- GameSettings 新增 musicOn,SettingsScene 增加音乐开关;BgmPlayer 用 HTMLAudioElement 循环播放,在首次 pointer/key 手势后解锁。
+- index.html 的 `#app` 加 safe-area inset padding,配合已有 `viewport-fit=cover` 避开刘海/Home indicator。
+- Run 新增 RELIC_SLOT_CAP=8、RELIC_SELL_VALUE=3、sellRelic();Shop 支持锁定遗物,reroll 保留锁定项;ShopScene 接入锁定/卖出/槽位显示。
+- 新增 RouteScene,盲注页可打开章节路线与事件预览。
+- 验证:562 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

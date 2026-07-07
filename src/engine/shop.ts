@@ -2,7 +2,7 @@
  * 商店纯逻辑(docs/shop.md 第四节)。UI(ShopScene,T12-ui)只调用这里的方法,不自行算价/改钱。
  * 纯逻辑层:禁止 import 'phaser',禁止直接用 Math.random()(随机性走注入的 rng)。
  */
-import type { Run } from './run';
+import { RELIC_SLOT_CAP, type Run } from './run';
 import type { Rng } from './rng';
 import type { Tile } from './tiles';
 import { applyEnchant, type EnchantId } from './enchants';
@@ -32,6 +32,7 @@ const RARE_LETTERS_MAX = 2;
 
 export interface ShopOffering {
   relics: Relic[]; // 3 个(从遗物池中排除已 owned,rng 取)
+  lockedRelicIds: string[];
   enchants: EnchantId[]; // 可买的附魔服务种类
   rareLetters: string[]; // 可买稀有字母(rng 取 1-2 个)
   rerollCost: number; // 当前刷新价
@@ -62,6 +63,7 @@ export class Shop {
   private readonly relicPool: Relic[];
 
   private offeringRelics: Relic[];
+  private readonly lockedRelicIds = new Set<string>();
   private offeringEnchants: EnchantId[];
   private offeringRareLetters: string[];
   private rerollCostValue = REROLL_BASE_PRICE;
@@ -79,6 +81,7 @@ export class Shop {
   get offering(): ShopOffering {
     return {
       relics: this.offeringRelics,
+      lockedRelicIds: [...this.lockedRelicIds],
       enchants: this.offeringEnchants,
       rareLetters: this.offeringRareLetters,
       rerollCost: this.rerollCostValue,
@@ -89,9 +92,11 @@ export class Shop {
   buyRelic(id: string): boolean {
     const idx = this.offeringRelics.findIndex((r) => r.id === id);
     if (idx === -1) return false;
+    if (this.run.owned.length >= RELIC_SLOT_CAP) return false;
     if (!this.run.spend(RELIC_PRICE + this.priceBonus())) return false;
 
     const [relic] = this.offeringRelics.splice(idx, 1);
+    this.lockedRelicIds.delete(relic.id);
     this.run.addRelic(relic);
     return true;
   }
@@ -123,6 +128,13 @@ export class Shop {
     return true;
   }
 
+  toggleRelicLock(id: string): boolean {
+    if (!this.offeringRelics.some((r) => r.id === id)) return false;
+    if (this.lockedRelicIds.has(id)) this.lockedRelicIds.delete(id);
+    else this.lockedRelicIds.add(id);
+    return true;
+  }
+
   // ---- 内部 ----
 
   /** run 上的 Tome 加价(docs/meta.md 第二节);run 未提供该字段(如测试 mock)时默认 0。 */
@@ -132,9 +144,11 @@ export class Shop {
 
   private rollRelics(): Relic[] {
     const owned = new Set(this.run.owned.map((r) => r.id));
-    const available = this.relicPool.filter((r) => !owned.has(r.id));
+    const locked = this.offeringRelics?.filter((r) => this.lockedRelicIds.has(r.id) && !owned.has(r.id)) ?? [];
+    const lockedIds = new Set(locked.map((r) => r.id));
+    const available = this.relicPool.filter((r) => !owned.has(r.id) && !lockedIds.has(r.id));
     const shuffled = this.rng.shuffle(available);
-    return shuffled.slice(0, Math.min(RELICS_PER_OFFERING, shuffled.length));
+    return [...locked, ...shuffled.slice(0, Math.min(RELICS_PER_OFFERING - locked.length, shuffled.length))];
   }
 
   private rollRareLetters(): string[] {

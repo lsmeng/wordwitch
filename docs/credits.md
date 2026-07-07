@@ -12,5 +12,5 @@
 | 遗物/卷轴图标 | game-icons.net | CC BY 3.0 | 遗物图标 | 未做(当前遗物/卷轴无独立图标,靠文字+牌面变体表达) |
 | UI/音效 | kenney.nl | CC0 | 按钮/面板/通用音效 | 未做(当前 SFX 走程序化 WebAudio beep,见下一行) |
 | 打牌/爆分音效 | 程序化生成(src/ui/audio.ts,WebAudio 振荡器) | 自产,无授权问题 | 打出词/连击音阶(每档升半音) | ✅ 已接入,零素材 |
-| BGM | Pixabay Music、incompetech(Kevin MacLeod, CC BY) | 免费商用/署名 | 书房 Lo-fi 循环 | 待获取(需人工挑选下载,见 PROGRESS.md) |
+| BGM:Satie Gymnopédie No. 1 (Robin Alciatore/Musopen recording) | Wikimedia Commons `File:Erik Satie - gymnopedies - la 1 ere. lent et douloureux.ogg` | Public domain(PD-author;Musopen requested attribution) | 游戏背景音乐循环 | ✅ public/assets/audio/gymnopedie-no1.ogg |
 | App 图标 / 背景插画 | 阿里云通义万相(bailian-cli 生成) | 按阿里云商用条款(自有生成内容) | App 图标、宣传素材 | 见本次会话产出(docs/store-listing.md 附路径) |
