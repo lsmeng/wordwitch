@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameSettings } from '../engine/settings';
-import { clampVolume } from '../engine/settings';
-import { writeSettings } from '../save/storage';
+import { clampVolume, defaultSettings } from '../engine/settings';
+import { clearMeta, clearSave, clearSettings, writeSettings } from '../save/storage';
 import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 
@@ -23,6 +23,7 @@ export class SettingsScene extends Phaser.Scene {
 
   private volumeText!: Phaser.GameObjects.Text;
   private feedbackStatusText?: Phaser.GameObjects.Text;
+  private pendingClear?: 'save' | 'meta' | 'all';
 
   constructor() {
     super('Settings');
@@ -33,6 +34,7 @@ export class SettingsScene extends Phaser.Scene {
     this.feedbackText = data.feedbackText ?? `Wordwitch ${APP_VERSION}`;
     this.onChange = data.onChange;
     this.onBack = data.onBack;
+    this.pendingClear = undefined;
 
     const cx = GAME_WIDTH / 2;
 
@@ -66,12 +68,12 @@ export class SettingsScene extends Phaser.Scene {
     this.buildToggleRow(cx, y, '低刺激模式', () => this.settings.reducedMotion, () => this.toggleReducedMotion());
     y += rowGap;
 
-    this.buildButton(cx, y - 4, '复制反馈信息', () => {
+    this.buildButton(cx, y - 16, '复制反馈信息', () => {
       void this.copyFeedbackInfo();
     });
 
     this.feedbackStatusText = this.add
-      .text(cx, y + 34, `v${APP_VERSION}`, {
+      .text(cx, y + 20, `v${APP_VERSION}`, {
         fontFamily: FONT_BODY,
         fontSize: '12px',
         color: '#9b7fb0',
@@ -80,7 +82,11 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    this.buildButton(cx, y + 96, '返回', () => {
+    this.buildButton(cx - 84, y + 62, '清存档', () => this.confirmClear('save'), 150, 42);
+    this.buildButton(cx + 84, y + 62, '清统计', () => this.confirmClear('meta'), 150, 42);
+    this.buildButton(cx, y + 112, '清全部数据', () => this.confirmClear('all'), 200, 42);
+
+    this.buildButton(cx, y + 164, '返回', () => {
       this.scene.stop('Settings');
       this.onBack?.();
     });
@@ -201,6 +207,29 @@ export class SettingsScene extends Phaser.Scene {
     }
   }
 
+  private confirmClear(kind: 'save' | 'meta' | 'all'): void {
+    if (this.pendingClear !== kind) {
+      this.pendingClear = kind;
+      const label = kind === 'save' ? '当前存档' : kind === 'meta' ? '统计/成就' : '全部本地数据';
+      this.feedbackStatusText?.setText(`再点一次确认清除${label}。`);
+      this.feedbackStatusText?.setColor('#e05a5a');
+      return;
+    }
+
+    if (kind === 'save' || kind === 'all') clearSave();
+    if (kind === 'meta' || kind === 'all') clearMeta();
+    if (kind === 'all') {
+      clearSettings();
+      this.settings = defaultSettings();
+      this.applyAndPersist();
+      this.volumeText.setText(this.volumeLabel());
+    }
+    this.pendingClear = undefined;
+    const done = kind === 'save' ? '当前存档已清除。' : kind === 'meta' ? '统计/成就已清除。' : '全部本地数据已清除。';
+    this.feedbackStatusText?.setText(done);
+    this.feedbackStatusText?.setColor('#4caf50');
+  }
+
   // ---------------------------------------------------------------------
   // 通用小按钮(开关状态 / -+ 步进) + 大按钮(返回),复用 StatsScene 的风格。
   // ---------------------------------------------------------------------
@@ -222,9 +251,16 @@ export class SettingsScene extends Phaser.Scene {
     return container;
   }
 
-  private buildButton(x: number, y: number, label: string, onClick: () => void): Phaser.GameObjects.Container {
+  private buildButton(
+    x: number,
+    y: number,
+    label: string,
+    onClick: () => void,
+    w = 200,
+    h = 48,
+  ): Phaser.GameObjects.Container {
     const bg = this.add
-      .rectangle(0, 0, 200, 48, COLORS.witch, 0.85)
+      .rectangle(0, 0, w, h, COLORS.witch, 0.85)
       .setStrokeStyle(2, COLORS.parchment)
       .setInteractive({ useHandCursor: true });
     const text = this.add
