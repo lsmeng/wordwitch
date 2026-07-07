@@ -87,6 +87,7 @@ export class HandScene extends Phaser.Scene {
   private wordbookOverlay?: Phaser.GameObjects.Container;
   private scrollDetailOverlay?: Phaser.GameObjects.Container;
   private scrollTargetConfirmOverlay?: Phaser.GameObjects.Container;
+  private foresightOverlay?: Phaser.GameObjects.Container;
   private wordbookPage = 0;
 
   // 换牌选择模式
@@ -125,6 +126,7 @@ export class HandScene extends Phaser.Scene {
     this.wordbookOverlay = undefined;
     this.scrollDetailOverlay = undefined;
     this.scrollTargetConfirmOverlay = undefined;
+    this.foresightOverlay = undefined;
     this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
@@ -772,6 +774,7 @@ export class HandScene extends Phaser.Scene {
     this.pendingScrollTarget = undefined;
 
     if (result.ok) {
+      if (result.peeked) this.showForesightOverlay(result.peeked);
       this.showScrollHint(id, result);
     }
 
@@ -817,6 +820,47 @@ export class HandScene extends Phaser.Scene {
       this.scrollTargetConfirmOverlay = undefined;
     });
     this.scrollTargetConfirmOverlay = this.add.container(0, 0, [dim, panel, title, body, cancel, confirm]).setDepth(1000);
+  }
+
+  private showForesightOverlay(peeked: readonly Tile[]): void {
+    this.foresightOverlay?.destroy(true);
+    const cx = GAME_WIDTH / 2;
+    const cy = 420;
+    const dim = this.add.rectangle(cx, cy, GAME_WIDTH, 844, COLORS.bg, 0.7).setInteractive();
+    const panel = this.add.rectangle(cx, cy, GAME_WIDTH - 44, 260, COLORS.bg, 0.98).setStrokeStyle(2, COLORS.parchment);
+    const title = this.add
+      .text(cx, cy - 92, '预言:牌库顶部', {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#e8d5a3',
+      })
+      .setOrigin(0.5);
+    const letters = peeked.map((tile) => `${tile.asLetter ?? tile.letter}${tile.bonusScore > 0 ? `+${tile.bonusScore}` : ''}`).join('   ');
+    const body = this.add
+      .text(cx, cy - 24, letters || '(牌库为空)', {
+        fontFamily: FONT_TITLE,
+        fontSize: '22px',
+        color: '#d4af37',
+        align: 'center',
+        wordWrap: { width: GAME_WIDTH - 80 },
+      })
+      .setOrigin(0.5);
+    const hint = this.add
+      .text(cx, cy + 32, '这些牌会按顺序进入后续抽牌。', {
+        fontFamily: FONT_BODY,
+        fontSize: '12px',
+        color: '#9b7fb0',
+      })
+      .setOrigin(0.5);
+    const close = this.makeButton(cx, cy + 92, '关闭', () => {
+      this.foresightOverlay?.destroy(true);
+      this.foresightOverlay = undefined;
+    });
+    dim.on('pointerdown', () => {
+      this.foresightOverlay?.destroy(true);
+      this.foresightOverlay = undefined;
+    });
+    this.foresightOverlay = this.add.container(0, 0, [dim, panel, title, body, hint, close]).setDepth(1000);
   }
 
   /** foresight(peeked)/windfall(moneyGain)/illumination(hintWord)给个短提示,其它卷轴显示通用提示。 */
