@@ -14,6 +14,7 @@ import { readMeta, writeMeta, readSettings } from '../save/storage';
 import { RELICS } from '../engine/relics/index';
 import { DEMO_MODE, DEMO_RELIC_IDS, isDemoRequested } from '../engine/demo';
 import { dailyLabel, dailySeed, isDailyRequested } from '../engine/challenge';
+import { requestedChallenge } from '../engine/campaign';
 import { getDict } from './dictHolder';
 import { comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
@@ -133,10 +134,11 @@ export class RunScene extends Phaser.Scene {
     this.tutorial = hasSeenTutorial() ? undefined : startTutorial();
     this.wordsPlayed = [];
     this.wordScores = [];
-    this.isDemo = resolveDemoMode();
-    const daily = isDailyRequested();
-    this.runSeed = daily ? dailySeed() : DEFAULT_RUN_SEED;
-    this.challengeLabel = daily ? dailyLabel() : '固定种子';
+    const fixedChallenge = requestedChallenge();
+    this.isDemo = fixedChallenge?.demo ?? resolveDemoMode();
+    const daily = !fixedChallenge && isDailyRequested();
+    this.runSeed = fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
+    this.challengeLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
 
     this.settings = readSettings() ?? defaultSettings();
     comboBeeper.setEnabled(this.settings.sfxOn);

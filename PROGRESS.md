@@ -185,3 +185,12 @@
 - StatsScene 打开分享图时追加当前 challenge label 与 seed,每日挑战/固定种子局都能通过分享图复现。
 - share.ts 的 buildShareLines 支持附加上下文行;新增 tests/share.test.ts 覆盖上下文拼接与文件名格式。
 - 验证:518 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
+## 追加系统骨架 — 战役/挑战/词汇体验
+
+- 新增 docs/improvement-tracker.md 与 docs/release-checklist.md,把 100 项改进拆成已落地/项目内准备/外部人工项。
+- 新增 campaign.ts:3 个章节路线配置、节点类型(battle/elite/shop/event/rest/boss)、3 个角色 profile、10 个固定挑战和 `?challenge=<id>` 查询解析。
+- RunScene 支持固定挑战 URL:优先级 challenge > daily > 默认固定种子;挑战可指定 demo=true。
+- 新增 lexicon.ts:常见词释义小词库、罕见词标记、单局新增词汇摘要,为词汇本/结算页接入做准备。
+- 新增 tests/campaign.test.ts 与 tests/lexicon.test.ts。
+- 验证:525 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。

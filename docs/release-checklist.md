@@ -1,0 +1,29 @@
+# Wordwitch 上架/真机检查清单
+
+## 真机 smoke test
+
+- iPhone SE 尺寸:盲注、手牌、商店、设置、统计页不被刘海/底部手势条挡住。
+- 普通 iPhone:长词、Boss 提示、卷轴栏、结算覆盖层不重叠。
+- Android 小屏:返回键在战斗/商店/设置中的行为符合预期。
+- Android debug APK:`android/app/build/outputs/apk/debug/app-debug.apk` 可安装并启动。
+- iOS simulator/真机:Xcode 打开 `ios/App/App.xcodeproj`,选择 Team 后可 Run。
+- 离线启动:首次资源加载后,断网重开不访问第三方服务(字体除外;若上架严控,需本地化字体)。
+- 存档:关边界退出后重开仍保留 meta/settings。
+- 性能:长词粒子/震屏/音效在低端机无明显掉帧。
+
+## 商店素材
+
+- 5 张截图:手牌爆分、商店遗物、Boss 限制、统计页、设置/每日挑战。
+- 15 秒录屏:Start small → build → score big → Boss → title。
+- 隐私政策:使用 `docs/privacy-policy.md`。
+- 商店文案:使用 `docs/store-listing.md`。
+- App icon:使用 `public/assets/art/icon-1024.png`。
+- BGM:若加入,记录来源/授权到 `docs/credits.md`。
+
+## 上架前人工核查
+
+- App Store / Google Play 重名。
+- USPTO/商标搜索。
+- Apple Developer Program / Google Play Console 账号。
+- iOS Bundle ID / Android applicationId 是否最终确认。
+- 签名证书、版本号、隐私问卷。
