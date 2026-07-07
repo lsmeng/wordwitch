@@ -65,6 +65,8 @@ export class HandScene extends Phaser.Scene {
   private scrollHintTimer?: Phaser.Time.TimerEvent;
   /** 非 undefined 时处于"选一张手牌作为卷轴目标"模式,值为待使用的卷轴 id。 */
   private pendingScrollTarget?: string;
+  private illuminatedTileIds = new Set<string>();
+  private illuminationTimer?: Phaser.Time.TimerEvent;
 
   // 拼词槽
   private slotContainer!: Phaser.GameObjects.Container;
@@ -130,6 +132,8 @@ export class HandScene extends Phaser.Scene {
     this.wordbookPage = 0;
     this.tutorialOverlay = undefined;
     this.pendingScrollTarget = undefined;
+    this.illuminatedTileIds = new Set<string>();
+    this.illuminationTimer = undefined;
     this.scrollHintTimer = undefined;
 
     this.run = data?.run;
@@ -191,6 +195,8 @@ export class HandScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scrollHintTimer?.remove();
       this.scrollHintTimer = undefined;
+      this.illuminationTimer?.remove();
+      this.illuminationTimer = undefined;
       if (this.standalone) {
         // 独立开发路径:bus 是本场景自建的,场景关闭即可整体清空。
         this.bus.clear();
@@ -775,6 +781,7 @@ export class HandScene extends Phaser.Scene {
 
     if (result.ok) {
       if (result.peeked) this.showForesightOverlay(result.peeked);
+      if (result.hintWord) this.highlightHintWord(result.hintWord);
       this.showScrollHint(id, result);
     }
 
@@ -863,6 +870,29 @@ export class HandScene extends Phaser.Scene {
     this.foresightOverlay = this.add.container(0, 0, [dim, panel, title, body, hint, close]).setDepth(1000);
   }
 
+  private highlightHintWord(word: string): void {
+    const ids = this.tileIdsForWord(word);
+    this.illuminatedTileIds = new Set(ids);
+    this.renderHand();
+    this.illuminationTimer?.remove();
+    this.illuminationTimer = this.time.delayedCall(5000, () => {
+      this.illuminatedTileIds.clear();
+      this.renderHand();
+    });
+  }
+
+  private tileIdsForWord(word: string): string[] {
+    const used = new Set<string>();
+    const ids: string[] = [];
+    for (const letter of word.toUpperCase()) {
+      const tile = this.round.hand.find((t) => !used.has(t.id) && (t.asLetter ?? t.letter).toUpperCase() === letter);
+      if (!tile) return [];
+      used.add(tile.id);
+      ids.push(tile.id);
+    }
+    return ids;
+  }
+
   /** foresight(peeked)/windfall(moneyGain)/illumination(hintWord)给个短提示,其它卷轴显示通用提示。 */
   private showScrollHint(id: string, result: { peeked?: Tile[]; moneyGain?: number; hintWord?: string }): void {
     const scroll = SCROLLS[id];
@@ -908,7 +938,8 @@ export class HandScene extends Phaser.Scene {
       const x = startX + col * gapX;
       const y = startY + row * gapY;
       const marked = this.markedForRedraw.has(tile.id);
-      const strokeColor = this.pendingScrollTarget ? COLORS.slotHighlight : marked ? COLORS.redrawMark : COLORS.tileStroke;
+      const illuminated = this.illuminatedTileIds.has(tile.id);
+      const strokeColor = this.pendingScrollTarget || illuminated ? COLORS.slotHighlight : marked ? COLORS.redrawMark : COLORS.tileStroke;
       const tileObj = this.makeTile(x, y, tile, strokeColor, () => {
         if (this.pendingScrollTarget) {
           this.confirmTargetedScroll(this.pendingScrollTarget, tile);

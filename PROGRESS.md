@@ -338,6 +338,13 @@
 - 原有短提示仍保留,但信息不再只是一闪而过。
 - 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
 
+## 追加局内卷轴 — 照明高亮
+
+- S15 照明卷轴返回可拼词后,HandScene 会从当前手牌中匹配该词字母。
+- 匹配到的一组牌使用 slotHighlight 描边高亮 5 秒,帮助玩家直接看见路线。
+- 高亮不改变选牌/计分逻辑,只是视觉提示。
+- 验证:579 单测绿,lint 绿,build 绿(仅保留既有 Vite chunk 警告)。
+
 ## 追加内容实现 — 卷轴 S14/S18/S19
 
 - Round 新增上一词/上一分记录、pendingSameLengthMultAdd、drawToHandSize,保证扩展卷轴 preview/play 同口径。
