@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { BOSS_RULES } from '../engine/boss';
-import { careerVocabCount, emptyMeta } from '../engine/meta';
+import { ACHIEVEMENTS, careerVocabCount, emptyMeta } from '../engine/meta';
 import { RELICS } from '../engine/relics/index';
 import { SCROLLS } from '../engine/scroll';
 import { wordInsight } from '../engine/lexicon';
 import { readMeta } from '../save/storage';
 import { COLORS, FONT_BODY, FONT_TITLE, GAME_HEIGHT, GAME_WIDTH } from './constants';
 
-type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words';
+type CollectionTab = 'relics' | 'scrolls' | 'bosses' | 'words' | 'achievements';
 
 export class CollectionScene extends Phaser.Scene {
   private tab: CollectionTab = 'relics';
@@ -43,10 +43,11 @@ export class CollectionScene extends Phaser.Scene {
     );
 
     children.push(
-      this.makeButton(56, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 78, 42, this.tab === 'relics'),
-      this.makeButton(148, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 78, 42, this.tab === 'scrolls'),
-      this.makeButton(240, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 78, 42, this.tab === 'bosses'),
-      this.makeButton(332, 104, `词库 ${careerVocabCount(readMeta() ?? emptyMeta())}`, () => this.switchTab('words'), 78, 42, this.tab === 'words'),
+      this.makeButton(40, 104, `遗物 ${Object.keys(RELICS).length}`, () => this.switchTab('relics'), 66, 42, this.tab === 'relics'),
+      this.makeButton(118, 104, `卷轴 ${Object.keys(SCROLLS).length}`, () => this.switchTab('scrolls'), 66, 42, this.tab === 'scrolls'),
+      this.makeButton(196, 104, `Boss ${BOSS_RULES.length}`, () => this.switchTab('bosses'), 66, 42, this.tab === 'bosses'),
+      this.makeButton(274, 104, `词库 ${careerVocabCount(readMeta() ?? emptyMeta())}`, () => this.switchTab('words'), 66, 42, this.tab === 'words'),
+      this.makeButton(352, 104, `成就 ${this.achievementCountLabel()}`, () => this.switchTab('achievements'), 66, 42, this.tab === 'achievements'),
     );
 
     const entries = this.entriesForTab();
@@ -109,6 +110,16 @@ export class CollectionScene extends Phaser.Scene {
         desc: wordInsight(word).label,
       }));
     }
+    if (this.tab === 'achievements') {
+      const meta = readMeta() ?? emptyMeta();
+      return ACHIEVEMENTS.map((achievement) => {
+        const unlocked = achievement.isUnlocked(meta);
+        return {
+          title: `${unlocked ? '已达成' : '未达成'} · ${achievement.title}`,
+          desc: `${achievement.progress(meta)} · ${achievement.desc}`,
+        };
+      });
+    }
     return Object.values(RELICS).map((relic) => ({
       title: `${relic.nameZh} / ${relic.name}`,
       desc: `${this.rarityLabel(relic.rarity)} · ${relic.desc}`,
@@ -125,6 +136,12 @@ export class CollectionScene extends Phaser.Scene {
     if (rarity === 'rare') return '稀有';
     if (rarity === 'uncommon') return '进阶';
     return '常见';
+  }
+
+  private achievementCountLabel(): string {
+    const meta = readMeta() ?? emptyMeta();
+    const unlocked = ACHIEVEMENTS.filter((achievement) => achievement.isUnlocked(meta)).length;
+    return `${unlocked}/${ACHIEVEMENTS.length}`;
   }
 
   private entryBlock(x: number, y: number, title: string, desc: string): Phaser.GameObjects.Container {

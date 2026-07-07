@@ -73,11 +73,15 @@ export class StartScene extends Phaser.Scene {
 
     if (hasSave()) {
       children.push(
-        this.makeButton(112, 350, '图鉴', () => this.openCollection(), 132, 46),
-        this.makeButton(278, 350, '继续存档', () => this.startRun({}), 132, 46),
+        this.makeButton(70, 350, '图鉴', () => this.openCollection(), 96, 46),
+        this.makeButton(195, 350, '统计', () => this.openStats(), 96, 46),
+        this.makeButton(320, 350, '继续', () => this.startRun({}), 96, 46),
       );
     } else {
-      children.push(this.makeButton(cx, 350, '图鉴', () => this.openCollection(), 150, 46));
+      children.push(
+        this.makeButton(112, 350, '图鉴', () => this.openCollection(), 132, 46),
+        this.makeButton(278, 350, '统计', () => this.openStats(), 132, 46),
+      );
     }
 
     const challengeTop = hasSave() ? 408 : 398;
@@ -142,6 +146,15 @@ export class StartScene extends Phaser.Scene {
       onBack: () => this.scene.bringToTop('Start'),
     });
     this.scene.bringToTop('Collection');
+  }
+
+  private openStats(): void {
+    this.scene.launch('Stats', {
+      meta: readMeta() ?? emptyMeta(),
+      contextLines: ['首页查看'],
+      onBack: () => this.scene.bringToTop('Start'),
+    });
+    this.scene.bringToTop('Stats');
   }
 
   private tomeLabel(tomeLevel: number): string {
