@@ -1,21 +1,21 @@
 # 整局 Run 结构规格(run.ts 唯一真源)
 
 > 纯逻辑层。把 8 关串成一局:盲注三选一 → 打关(复用 Round)→ 结算金钱 → 商店 → 下一关。
-> 牌库(含附魔)**跨关持续**——这是 build 的载体。Boss 关本期只用更高目标分占位(Boss 规则见 T17)。
-> 数值均为**原型占位**,标 [平衡] 待 T20 模拟器压测。
+> 牌库(含附魔)**跨关持续**——这是 build 的载体。Boss 关接入 Boss 规则(debuff,见 bosses.md)。
+> 数值为 2026-07 真人 playtest 后的 v3 曲线,后续仍以真人手感反馈为准。
 
 ## 关卡表(8 关)
 
 | 关 idx | 类型 | 基础目标分 [平衡] |
 |---|---|---|
-| 0 | 普通 章1 | 60 |
-| 1 | 普通 章2 | 100 |
-| 2 | Boss 书页守卫 | 150 |
-| 3 | 普通 章3 | 220 |
-| 4 | 普通 章4 | 320 |
-| 5 | Boss 沉默图书馆员 | 450 |
-| 6 | 普通 章5 | 600 |
-| 7 | 终局 Boss 活字印刷魔 | 800 |
+| 0 | 普通 章1 | 40 |
+| 1 | 普通 章2 | 65 |
+| 2 | Boss 书页守卫 | 95 |
+| 3 | 普通 章3 | 150 |
+| 4 | 普通 章4 | 230 |
+| 5 | Boss 沉默图书馆员 | 330 |
+| 6 | 普通 章5 | 480 |
+| 7 | 终局 Boss 活字印刷魔 | 680 |
 
 ```ts
 interface LevelDef { idx: number; kind: 'normal' | 'boss' | 'final'; baseTarget: number; name: string; }
@@ -33,7 +33,7 @@ interface BlindOption { kind: BlindKind; targetMult: number; clearReward: number
 - `safe` :targetMult 1.0,clearReward $4 [平衡]
 - `skip` :跳过本关不打,立即 skipReward $3 [平衡];**Boss/final 关不可 skip**(选项列表里不含 skip)。
 
-实际目标分 = `round(baseTarget × targetMult)`。
+实际目标分 = `round(baseTarget × targetMult × tomeTargetMult(tomeLevel))`。
 
 ## 状态机
 
@@ -41,13 +41,15 @@ interface BlindOption { kind: BlindKind; targetMult: number; clearReward: number
 type RunStatus = 'blind' | 'playing' | 'shop' | 'won' | 'lost';
 
 class Run {
-  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus);
+  constructor(seed: number, masterTiles: Tile[], dict: Dict, bus: EventBus, skipInitialBlindEmit?: boolean, tomeLevel?: number, demo?: boolean);
   get status(): RunStatus;
   get levelIndex(): number;
   get money(): number;
   get currentLevel(): LevelDef;
   get blindOptions(): readonly BlindOption[]; // status==='blind' 时可用
   get round(): Round | null;                  // status==='playing' 时非空
+  get tomeLevel(): number;
+  get shopPriceBonus(): number;
 
   chooseBlind(kind: BlindKind): void; // skip→加钱并进入下一关的 blind(或全过则 won);否则建 Round,status='playing'
   // Round 打完由 Run 监听 onRoundEnd 处理:
@@ -62,6 +64,7 @@ class Run {
 - 每关 Round 用 `new Deck(masterTiles, rng)` 重洗同一副牌(附魔改动写在 Tile 对象上,天然跨关保留)。
 - rng 由 seed 派生;同 seed 整局可复现(每日挑战基础)。
 - Round 配置:handSize 10、maxPlays 4、maxRedraws 3、target=上面算出的实际目标分。
+- Tome II 目标 ×1.35;Tome III 目标 ×1.7 且商店遗物/附魔 +$2。
 
 ## 事件
 

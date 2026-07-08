@@ -11,7 +11,11 @@
 | 遗物(3 选,买其一) | $5 |
 | 附魔服务(copper/doubler/wild,选一张手牌/牌库牌施加) | $4 |
 | 稀有字母牌(Q/Z/X/J,加入牌库) | $6 |
+| 卷轴(随机供应 1 个,加入卷轴库存) | $4 |
 | 刷新(reroll 本店遗物) | $1,同一次进店每多刷一次 +$1 |
+| 卖出持有遗物 | 获得 $3 |
+
+遗物槽上限 8;卷轴库存上限 3。Tome III 时遗物/附魔价格 +$2,卷轴/稀有字母/刷新/卖出价不变。
 
 ## 二、Round 集成遗物 / silver / gold(改 round.ts + events.ts)
 
@@ -49,6 +53,7 @@ addTileToDeck(tile: Tile): void;         // 稀有字母加入 masterTiles
 ```ts
 interface ShopOffering {
   relics: Relic[];          // 3 个(从 RELICS 中排除已 owned,rng 取)
+  lockedRelicIds: string[]; // 被锁定的遗物 id,刷新时保留
   enchants: EnchantId[];    // 可买的附魔服务种类(copper/doubler/wild)
   rareLetters: string[];    // 可买稀有字母(Q/Z/X/J 里 rng 取 1-2)
   rerollCost: number;       // 当前刷新价
@@ -59,22 +64,26 @@ class Shop {
   buyRelic(id: string): boolean;                 // 扣$5、加 owned、从本店 relics 移除;钱不够/已售返 false
   buyEnchant(enchantId: EnchantId, tile: Tile): boolean; // 扣$4、applyEnchant(tile,id)
   buyRareLetter(letter: string): boolean;        // 扣$6、造该字母 Tile 加入牌库
+  buyScroll(id: string): boolean;                // 扣$4、加入卷轴库存;库存满/未知 id 返 false
   reroll(): boolean;                             // 扣 rerollCost、重出 relics、rerollCost+1
+  toggleRelicLock(id: string): boolean;          // 锁定/解锁本店遗物,刷新时保留
 }
 ```
 - 价格用常量(顶部 export 便于 [平衡] 调),便于测试断言。
 - 稀有字母 Tile 的 baseScore:Q/Z=10、X/J=8(scoring.md 字母分),id 唯一。
+- 卷轴购买走 Shop.buyScroll(),UI 不直接扣钱/改库存。
 
 ## 五、ShopScene(新建 src/ui/ShopScene.ts,T12-ui)
 
 - Run 状态进入 'shop' 后由 HandScene/流程切到 ShopScene(把 run/shop 实例传过去)。
-- 显示金钱;3 遗物卡(名+效果+价,点击购买,买后灰掉);附魔服务区(选附魔+选一张牌);稀有字母;刷新按钮(显示当前价)。
+- 显示金钱;3 遗物卡(名+效果+价,点击购买,买后灰掉);可锁定遗物;附魔服务区(选附魔+选一张牌);
+  稀有字母;卷轴;持有遗物卖出;刷新按钮(显示当前价)。
 - "继续/下一关"按钮 → `run.leaveShop()` → 切回 HandScene 开下一关(或 onRunEnd 显示通关)。
 - UI 只调 Shop/Run 方法,不自行算价/改钱。
 
 ## 六、测试(tests/shop.test.ts + 扩充 round/run 测试)
 
-- shop:offering 有 3 个不重复且非 owned 的遗物;buyRelic 扣钱+加 owned+移除本店+钱不够返 false;reroll 扣钱+涨价+换遗物;buyEnchant 施加成功并扣钱;buyRareLetter 加牌+扣钱。
+- shop:offering 有 3 个不重复且非 owned 的遗物;buyRelic 扣钱+加 owned+移除本店+钱不够返 false;reroll 扣钱+涨价+换遗物;buyEnchant 施加成功并扣钱;buyRareLetter 加牌+扣钱;buyScroll 扣钱+加库存且库存满返 false。
 - round 集成:owned 含 R01(元音风暴)时,含元音的词得分比无遗物高出 flatBonus;silver 牌使 relicMult+0.5;gold 牌使 onScore.goldEarned=2×张数;preview 与 play 一致。
 - run:gold 经 onScore 进 money;每关 Round 拿到 owned 与共享 playedWordsThisRun。
 - 全部走既有门禁,不破坏既有测试。

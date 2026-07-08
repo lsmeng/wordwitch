@@ -4,10 +4,11 @@ import {
   RELIC_PRICE,
   ENCHANT_PRICE,
   RARE_LETTER_PRICE,
+  SCROLL_PRICE,
   REROLL_BASE_PRICE,
   REROLL_PRICE_STEP,
 } from '@engine/shop';
-import { RELIC_SLOT_CAP } from '@engine/run';
+import { RELIC_SLOT_CAP, SCROLL_CAP } from '@engine/run';
 import type { Run } from '@engine/run';
 import { makeRng } from '@engine/rng';
 import { hasEnchant, type EnchantId } from '@engine/enchants';
@@ -17,20 +18,23 @@ import type { Tile } from '@engine/tiles';
 
 /**
  * Shop 纯逻辑单测(docs/shop.md 第六节)。
- * Shop 只通过 Run 的公开子集交互(money/owned/spend/addRelic/addTileToDeck),
+ * Shop 只通过 Run 的公开子集交互(money/owned/scrolls/spend/addRelic/addTileToDeck/addScroll),
  * 用轻量 mock 隔离测试,避免依赖 Run 内部金钱累积流程。
  */
 interface MockRun {
   money: number;
   owned: Relic[];
+  scrolls: string[];
   addedTiles: Tile[];
   spend(n: number): boolean;
   addRelic(r: Relic): boolean;
   addTileToDeck(t: Tile): void;
+  addScroll(id: string): boolean;
 }
 
 function makeMockRun(money: number, owned: Relic[] = []): MockRun {
   const ownedList = [...owned];
+  const scrollList: string[] = [];
   const addedTiles: Tile[] = [];
   return {
     get money() {
@@ -38,6 +42,9 @@ function makeMockRun(money: number, owned: Relic[] = []): MockRun {
     },
     get owned() {
       return ownedList;
+    },
+    get scrolls() {
+      return scrollList;
     },
     addedTiles,
     spend(n: number) {
@@ -52,6 +59,11 @@ function makeMockRun(money: number, owned: Relic[] = []): MockRun {
     },
     addTileToDeck(t: Tile) {
       addedTiles.push(t);
+    },
+    addScroll(id: string) {
+      if (scrollList.length >= SCROLL_CAP) return false;
+      scrollList.push(id);
+      return true;
     },
   };
 }
@@ -247,5 +259,39 @@ describe('Shop.buyRareLetter', () => {
     const letter = shop.offering.rareLetters[0];
     expect(shop.buyRareLetter(letter)).toBe(false);
     expect(run.addedTiles).toHaveLength(0);
+  });
+});
+
+describe('Shop.buyScroll', () => {
+  it('扣 $4、加入卷轴库存', () => {
+    const run = makeMockRun(SCROLL_PRICE);
+    const shop = makeShop(run);
+
+    expect(shop.buyScroll('S12')).toBe(true);
+    expect(run.money).toBe(0);
+    expect(run.scrolls).toEqual(['S12']);
+  });
+
+  it('卷轴不存在/库存满/钱不够时返 false 且不改变状态', () => {
+    const bad = makeMockRun(SCROLL_PRICE);
+    const badShop = makeShop(bad);
+    expect(badShop.buyScroll('__nope__')).toBe(false);
+    expect(bad.money).toBe(SCROLL_PRICE);
+    expect(bad.scrolls).toEqual([]);
+
+    const full = makeMockRun(SCROLL_PRICE);
+    full.addScroll('S01');
+    full.addScroll('S02');
+    full.addScroll('S03');
+    const fullShop = makeShop(full);
+    expect(fullShop.buyScroll('S12')).toBe(false);
+    expect(full.money).toBe(SCROLL_PRICE);
+    expect(full.scrolls).toEqual(['S01', 'S02', 'S03']);
+
+    const poor = makeMockRun(SCROLL_PRICE - 1);
+    const poorShop = makeShop(poor);
+    expect(poorShop.buyScroll('S12')).toBe(false);
+    expect(poor.money).toBe(SCROLL_PRICE - 1);
+    expect(poor.scrolls).toEqual([]);
   });
 });

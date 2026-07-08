@@ -200,11 +200,9 @@ v3 是我"手感判断"下调的,**没有再让真人测过这版是否刚好**�
    已经跑完也没人回头做这个——如果要做,原始设计在 `docs/scrolls.md`/计划书 3.4 节。
 5. **卷轴/遗物暂无独立图标**:纯文字+牌面变体表达,没有用 game-icons.net 的图标素材
    (`docs/credits.md` 标了"未做")。对 MVP 影响不大,视觉丰富度的加分项而非必需品。
-6. **`src/ui/BootScene.ts` 是死代码**:未在 `src/main.ts` 的场景数组里注册,是 Phase 2 早期
-   的遗留文件,不影响运行,但如果做全局搜索替换时注意它是不活跃的,别浪费时间改它。
-7. **`tests/__scratch_debug__/` 是个空目录**:某个 agent 探针脚本的残留,内容早就清空了,
+6. **`tests/__scratch_debug__/` 是个空目录**:某个 agent 探针脚本的残留,内容早就清空了,
    git 也没跟踪(空目录不会被 git track),纯噪音,可以直接删掉,无需谨慎处理。
-8. **`share.ts` 里的 canvas 字体渲染没有等 `document.fonts.ready`**:理论上如果用户点"分享战绩"
+7. **`share.ts` 里的 canvas 字体渲染没有等 `document.fonts.ready`**:理论上如果用户点"分享战绩"
    按钮时 Google Fonts 还没加载完(极端情况,网络很差),战绩图会退回 Georgia/系统字体而不是
    Cinzel/Inter——不会报错,只是不好看。如果要做得更严谨可以加个 `await document.fonts.ready`,
    目前判断优先级不高(分享按钮通常在游戏玩了一阵子之后才会点,那时字体早加载完了)。

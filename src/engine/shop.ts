@@ -2,17 +2,19 @@
  * 商店纯逻辑(docs/shop.md 第四节)。UI(ShopScene,T12-ui)只调用这里的方法,不自行算价/改钱。
  * 纯逻辑层:禁止 import 'phaser',禁止直接用 Math.random()(随机性走注入的 rng)。
  */
-import { RELIC_SLOT_CAP, type Run } from './run';
+import { RELIC_SLOT_CAP, SCROLL_CAP, type Run } from './run';
 import type { Rng } from './rng';
 import type { Tile } from './tiles';
 import { applyEnchant, type EnchantId } from './enchants';
 import { RELICS } from './relics/index';
 import type { Relic } from './relics/types';
+import { SCROLLS } from './scroll';
 
 /** 价格常量([平衡] 占位,docs/shop.md §一)。 */
 export const RELIC_PRICE = 5;
 export const ENCHANT_PRICE = 4;
 export const RARE_LETTER_PRICE = 6;
+export const SCROLL_PRICE = 4;
 export const REROLL_BASE_PRICE = 1;
 /** 每多刷一次 reroll 涨价的增量。 */
 export const REROLL_PRICE_STEP = 1;
@@ -117,6 +119,14 @@ export class Shop {
 
     this.run.addTileToDeck(makeRareLetterTile(letter));
     return true;
+  }
+
+  /** 扣 $4、把指定卷轴加入库存;卷轴不存在/库存满/钱不够返 false。 */
+  buyScroll(id: string): boolean {
+    if (!SCROLLS[id]) return false;
+    if (this.run.scrolls.length >= SCROLL_CAP) return false;
+    if (!this.run.spend(SCROLL_PRICE)) return false;
+    return this.run.addScroll(id);
   }
 
   /** 扣当前刷新价、重新抽取遗物、刷新价 +1;钱不够返 false。 */

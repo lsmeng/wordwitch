@@ -71,6 +71,8 @@ export const SCROLL_CAP = 3;
 export const RELIC_SLOT_CAP = 8;
 /** 卖出遗物返还金额。 */
 export const RELIC_SELL_VALUE = 3;
+/** 金钱显式上限:防止极端事件/导入数据把 money 推过 JS 安全整数。 */
+export const MONEY_CAP = Number.MAX_SAFE_INTEGER;
 
 export type RunStatus = 'blind' | 'playing' | 'shop' | 'won' | 'lost';
 
@@ -143,7 +145,7 @@ export class Run {
       this.handleRoundEnd(payload.won);
     });
     this.bus.on('onScore', (payload) => {
-      if (this.statusValue === 'playing') this.moneyValue += payload.goldEarned;
+      if (this.statusValue === 'playing') this.gainMoney(payload.goldEarned);
     });
 
     this.blindOptionsValue = blindOptionsFor(this.levels[this.levelIndexValue]);
@@ -235,7 +237,7 @@ export class Run {
   /** 增加金钱(非正数忽略),供角色/事件奖励使用。 */
   addMoney(n: number): void {
     if (n <= 0) return;
-    this.moneyValue += n;
+    this.gainMoney(n);
   }
 
   /** 加入 owned(按 id 去重,已持有则忽略)。 */
@@ -251,7 +253,7 @@ export class Run {
     const idx = this.ownedValue.findIndex((r) => r.id === id);
     if (idx === -1) return false;
     this.ownedValue.splice(idx, 1);
-    this.moneyValue += RELIC_SELL_VALUE;
+    this.gainMoney(RELIC_SELL_VALUE);
     return true;
   }
 
@@ -302,7 +304,7 @@ export class Run {
     const result = scroll.use(this.roundValue, targetTileId);
     if (result.ok) {
       this.scrollsValue.splice(idx, 1);
-      if (result.moneyGain) this.moneyValue += result.moneyGain;
+      if (result.moneyGain) this.gainMoney(result.moneyGain);
       this.bus.emit('onScrollUsed', { scrollId: id });
     }
     return result;
@@ -316,7 +318,7 @@ export class Run {
     if (!option) return;
 
     if (kind === 'skip') {
-      this.moneyValue += option.skipReward;
+      this.gainMoney(option.skipReward);
       this.advanceToNextLevelOrWin();
       return;
     }
@@ -365,7 +367,7 @@ export class Run {
     if (won) {
       const round = this.roundValue;
       const unusedPlays = round ? round.playsLeft : 0;
-      this.moneyValue += this.pendingClearReward + unusedPlays * UNUSED_PLAY_BONUS;
+      this.gainMoney(this.pendingClearReward + unusedPlays * UNUSED_PLAY_BONUS);
       this.statusValue = 'shop';
       this.bus.emit('onShopEnter', { money: this.moneyValue, level: this.levelIndexValue });
     } else {
@@ -392,6 +394,11 @@ export class Run {
       levelIndex: this.levelIndexValue,
       options: this.blindOptionsValue as BlindOption[],
     });
+  }
+
+  private gainMoney(n: number): void {
+    if (n <= 0) return;
+    this.moneyValue = Math.min(MONEY_CAP, this.moneyValue + n);
   }
 
   private pickBossRule(): BossRule {
@@ -433,7 +440,7 @@ export class Run {
     const run = new Run(data.seed, data.masterTiles, dict, bus, true, data.tomeLevel ?? 0);
 
     run.levelIndexValue = data.levelIndex;
-    run.moneyValue = data.money;
+    run.moneyValue = Math.min(MONEY_CAP, Math.max(0, data.money));
 
     run.ownedValue.length = 0;
     for (const id of data.ownedRelicIds) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Run, LEVELS } from '@engine/run';
+import { Run, LEVELS, MONEY_CAP } from '@engine/run';
 import { Round, type RoundConfig } from '@engine/round';
 import { Deck, type Tile } from '@engine/tiles';
 import { makeRng } from '@engine/rng';
@@ -264,6 +264,17 @@ describe('初始状态', () => {
     expect(LEVELS[2].kind).toBe('boss');
     expect(LEVELS[5].kind).toBe('boss');
     expect(LEVELS[7].kind).toBe('final');
+  });
+});
+
+describe('经济护栏', () => {
+  it('addMoney 在极端输入下钳制到 MONEY_CAP', () => {
+    const { run } = makeRunHarness(WINNING_SEED);
+
+    run.addMoney(MONEY_CAP);
+    run.addMoney(MONEY_CAP);
+
+    expect(run.money).toBe(MONEY_CAP);
   });
 });
 

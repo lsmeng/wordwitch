@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { Run } from '../engine/run';
 import type { EventBus } from '../engine/events';
-import { Shop, RELIC_PRICE, ENCHANT_PRICE, RARE_LETTER_PRICE } from '../engine/shop';
+import { Shop, RELIC_PRICE, ENCHANT_PRICE, RARE_LETTER_PRICE, SCROLL_PRICE } from '../engine/shop';
 import type { EnchantId } from '../engine/enchants';
 import type { Tile } from '../engine/tiles';
 import { advanceTutorial, stepText } from '../engine/tutorial';
@@ -15,16 +15,6 @@ import { readSettings } from '../save/storage';
 import { merchantLine, preloadPortraits } from './story';
 
 /**
- * 卷轴商品价 [平衡占位](docs/phase6-ui.md T-UIA §4 取舍):目前引擎侧没有给玩家发放
- * 卷轴的途径(Shop 没有 buyScroll 方法),本任务在 UI 层直接加一个"买卷轴 $4"入口:
- * spend($4) 成功后从 SCROLLS 池随机挑一个 id 交给 run.addScroll。随机用场景私有 rng
- * (每次进商店按 run.levelIndex 派生种子,不用 Math.random()——与项目里其它 UI 派生
- * seed 的方式一致,即使 src/ui 层 ESLint 未强制)。addScroll 内部会在库存达
- * SCROLL_CAP 时返回 false——此时不显示购买按钮(而非扣钱后失败),避免"钱扣了但卷轴没拿到"。
- */
-const SCROLL_SHOP_PRICE = 4;
-
-/**
  * 商店场景(docs/shop.md 第五节唯一真源)。程序化绘制,零图片素材。
  * UI 只调用 Shop/Run 方法,不自行算价/改钱——按钮点击后统一 refresh() 重画,
  * 所有显示的数字(金钱/价格/是否已买)全部来自 shop.offering / run.money。
@@ -32,6 +22,7 @@ const SCROLL_SHOP_PRICE = 4;
  * 简化取舍(歧义就近取简):
  * - 附魔"选一张牌"简化为:选中附魔种类后,弹出手牌列表(取 run.round.hand),点其中一张即施加。
  *   不支持对抽牌堆里未在手的牌施加(原型阶段手牌已足够体现"真的影响计分")。
+ * - 卷轴供应由场景私有 rng 挑选展示,实际购买走 Shop.buyScroll(),避免 UI 自行扣钱/改库存。
  * - scene data 的 `bus` 字段仅为与其它场景的 data 契约保持一致而声明,本场景不订阅事件——
  *   所有显示均由 refresh() 主动从 shop.offering / run.money 拉取,不依赖事件驱动。
  */
@@ -531,11 +522,11 @@ export class ShopScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------------
   // 卷轴购买(T16 收尾,取舍见文件顶部注释):库存未满时显示"买卷轴 $4"按钮,
-  // 点击 spend(4) 成功 → 从 SCROLLS 随机挑一个 id → run.addScroll;满仓则显示提示文字。
+  // 点击后走 Shop.buyScroll(),由商店纯逻辑统一处理扣钱/库存护栏。
   // ---------------------------------------------------------------------
 
   private buildScrollShopRow(x: number, y: number): number {
-    this.addText(x, y, `卷轴($${SCROLL_SHOP_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
+    this.addText(x, y, `卷轴($${SCROLL_PRICE})`, { fontSize: '14px', color: '#9b7fb0' }, 0);
     y += 22;
 
     if (this.run.scrolls.length >= SCROLL_CAP) {
@@ -551,11 +542,10 @@ export class ShopScene extends Phaser.Scene {
     }, 0);
     y += 30;
 
-    const canAfford = this.run.money >= SCROLL_SHOP_PRICE;
-    const btn = this.buildButton(x, y, this.buyLabel('买卷轴', SCROLL_SHOP_PRICE), 176, 32, () => {
-      if (!this.run.spend(SCROLL_SHOP_PRICE)) return;
-      this.run.addScroll(this.scrollOfferId);
-      this.pushShopLog(`买入卷轴 ${scroll.nameZh} -$${SCROLL_SHOP_PRICE}`);
+    const canAfford = this.run.money >= SCROLL_PRICE;
+    const btn = this.buildButton(x, y, this.buyLabel('买卷轴', SCROLL_PRICE), 176, 32, () => {
+      if (!this.shop.buyScroll(this.scrollOfferId)) return;
+      this.pushShopLog(`买入卷轴 ${scroll.nameZh} -$${SCROLL_PRICE}`);
       this.scrollOfferId = this.rollScrollOfferId();
       this.refresh();
     });
