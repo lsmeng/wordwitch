@@ -23,6 +23,7 @@ const TILE_H = 82;
 const TILE_RADIUS = 10;
 const HAND_START_Y = 520;
 const REDRAW_HINT_Y = 456;
+const TIP_USES_PER_ROUND = 3;
 
 /** 独立开发兜底路径专用(无 RunScene 传入 run 时)。正式流程一律经 RunScene 传 run。 */
 const DEV_FALLBACK_ROUND_CONFIG = {
@@ -88,6 +89,8 @@ export class HandScene extends Phaser.Scene {
   private playButton!: Phaser.GameObjects.Container;
   private redrawButton!: Phaser.GameObjects.Container;
   private confirmRedrawButton!: Phaser.GameObjects.Container;
+  private tipButton!: Phaser.GameObjects.Container;
+  private tipsLeft = TIP_USES_PER_ROUND;
 
   // 手牌区
   private handContainer!: Phaser.GameObjects.Container;
@@ -104,6 +107,7 @@ export class HandScene extends Phaser.Scene {
   private redrawMode = false;
   private markedForRedraw = new Set<string>();
   private redrawHintText?: Phaser.GameObjects.Text;
+  private skipNextAutoRedrawCheck = false;
 
   // T21 新手引导:仅第一局(RunScene 用 localStorage 判定后传入非 undefined)展示。
   private tutorial?: TutorialState;
@@ -136,6 +140,8 @@ export class HandScene extends Phaser.Scene {
   }): void {
     this.redrawMode = false;
     this.markedForRedraw = new Set<string>();
+    this.skipNextAutoRedrawCheck = false;
+    this.tipsLeft = TIP_USES_PER_ROUND;
     this.recentWords = [];
     this.overlayContainer = undefined;
     this.wordbookOverlay = undefined;
@@ -193,7 +199,10 @@ export class HandScene extends Phaser.Scene {
     this.renderTutorialOverlay();
 
     const unsubs = [
-      this.bus.on('onDraw', () => this.renderHand()),
+      this.bus.on('onDraw', () => {
+        this.renderHand();
+        this.autoRedrawIfNoPlayableWord();
+      }),
       this.bus.on('onWordCheck', (payload) => this.renderSlotAndPreview(payload)),
       this.bus.on('onScore', (payload) => {
         this.recentWords = [{ word: payload.word, score: payload.score }, ...this.recentWords].slice(0, 3);
@@ -207,6 +216,7 @@ export class HandScene extends Phaser.Scene {
     this.renderHand();
     this.renderSlotAndPreview(this.round.preview());
     this.updateHud();
+    this.autoRedrawIfNoPlayableWord();
     this.showOpeningStory();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -502,6 +512,10 @@ export class HandScene extends Phaser.Scene {
     });
     this.confirmRedrawButton.setVisible(false);
 
+    this.tipButton = this.makeButton(redrawX, y + 44, `提示 ${this.tipsLeft}`, () => {
+      this.showTip();
+    });
+
     // 换牌模式提示条(仅在模式内显示)
     this.redrawHintText = this.add
       .text(GAME_WIDTH / 2, REDRAW_HINT_Y, '', {
@@ -555,6 +569,7 @@ export class HandScene extends Phaser.Scene {
     // 换牌键:不在模式时需还有换牌次数才能进;在模式时它是"取消",始终可点。
     this.setButtonEnabled(this.redrawButton, this.round.status === 'playing' && (this.redrawMode || this.round.redrawsLeft > 0));
     this.setButtonEnabled(this.confirmRedrawButton, this.markedForRedraw.size > 0);
+    this.setButtonEnabled(this.tipButton, this.round.status === 'playing' && this.tipsLeft > 0);
   }
 
   // ---------------------------------------------------------------------
@@ -597,6 +612,39 @@ export class HandScene extends Phaser.Scene {
     this.updateRedrawHint();
     this.refreshButtonStates();
     this.advanceTutorialBy('redrawUsed');
+  }
+
+  private showTip(): void {
+    if (this.round.status !== 'playing' || this.tipsLeft <= 0) return;
+    const hintWord = this.round.findPlayableWordHint();
+    if (!hintWord) {
+      this.showAssistHint(this.round.redrawsLeft > 0 ? '当前没有可拼词,可换牌。' : '当前没有可拼词。');
+      return;
+    }
+
+    this.tipsLeft -= 1;
+    this.setButtonLabel(this.tipButton, `提示 ${this.tipsLeft}`);
+    this.highlightHintWord(hintWord);
+    this.showAssistHint(`提示:${hintWord}`);
+    this.refreshButtonStates();
+  }
+
+  private autoRedrawIfNoPlayableWord(): void {
+    if (this.skipNextAutoRedrawCheck) {
+      this.skipNextAutoRedrawCheck = false;
+      return;
+    }
+    if (this.round.status !== 'playing') return;
+    if (this.redrawMode || this.pendingScrollTarget || this.round.slot.length > 0) return;
+    if (this.round.redrawsLeft <= 0 || this.round.hand.length === 0) return;
+    if (this.round.findPlayableWordHint()) return;
+
+    const tileIds = this.round.hand.map((tile) => tile.id);
+    this.skipNextAutoRedrawCheck = true;
+    if (this.round.redraw(tileIds)) {
+      this.showAssistHint('没有可拼词,已自动换牌一次。');
+      this.advanceTutorialBy('redrawUsed');
+    }
   }
 
   /** 改一个 makeButton 生成的按钮的文字(container.list[1] 是文字对象)。 */
@@ -977,6 +1025,10 @@ export class HandScene extends Phaser.Scene {
       msg = `可拼词:${result.hintWord}`;
     }
 
+    this.showAssistHint(msg);
+  }
+
+  private showAssistHint(msg: string): void {
     this.scrollHintText.setText(msg);
     this.scrollHintTimer?.remove();
     this.scrollHintTimer = this.time.delayedCall(2500, () => {

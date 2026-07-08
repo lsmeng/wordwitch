@@ -44,7 +44,7 @@ import { bgmPlayer, comboBeeper } from './audio';
 import { APP_VERSION, GAME_WIDTH, GAME_HEIGHT, COLORS, FONT_TITLE, FONT_BODY } from './constants';
 import { bossIntroLine, preloadPortraits, renderDialogueStrip } from './story';
 
-/** 默认固定种子(docs/ui-hand.md):保证普通模式整局可复现调试。 */
+/** 随机种子不可用时的兜底值;普通新局优先使用 randomRunSeed()。 */
 const DEFAULT_RUN_SEED = 12345;
 const RARE_LETTER_IDS = new Set(Object.keys(RARE_PASSIVES));
 
@@ -52,6 +52,7 @@ export interface RunStartOptions {
   forceNew?: boolean;
   daily?: boolean;
   demo?: boolean;
+  seed?: number;
   challengeId?: string;
   characterId?: string;
   tomeLevel?: number;
@@ -70,6 +71,21 @@ function resolveDemoMode(): boolean {
 /** Demo 模式下商店可供池:仅 DEMO_RELIC_IDS 收录的遗物(过滤掉未知 id,保持健壮)。 */
 function demoRelicPool(): Array<(typeof RELICS)[string]> {
   return DEMO_RELIC_IDS.map((id) => RELICS[id]).filter((r): r is (typeof RELICS)[string] => r != null);
+}
+
+function randomRunSeed(): number {
+  try {
+    const cryptoObj = globalThis.crypto;
+    if (cryptoObj?.getRandomValues) {
+      const values = new Uint32Array(1);
+      cryptoObj.getRandomValues(values);
+      return values[0] || DEFAULT_RUN_SEED;
+    }
+  } catch {
+    // fall through to time-based fallback
+  }
+  const perfNow = typeof performance !== 'undefined' ? Math.floor(performance.now()) : 0;
+  return (Date.now() ^ perfNow) >>> 0 || DEFAULT_RUN_SEED;
 }
 
 /**
@@ -204,8 +220,9 @@ export class RunScene extends Phaser.Scene {
     this.fixedChallengeId = fixedChallenge?.id;
     const canResumeSave = !data?.forceNew && !fixedChallenge && !daily && !character && !explicitDemo;
     const savedRun = canResumeSave ? readSave() : null;
-    this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : DEFAULT_RUN_SEED);
-    const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : '固定种子';
+    const freshSeed = data?.seed ?? randomRunSeed();
+    this.runSeed = savedRun?.seed ?? fixedChallenge?.seed ?? (daily ? dailySeed() : freshSeed);
+    const seedLabel = fixedChallenge ? `固定挑战 ${fixedChallenge.title}` : daily ? dailyLabel() : `随机种子 ${this.runSeed}`;
     this.challengeLabel = savedRun ? '恢复存档' : character ? `${seedLabel} · 角色 ${character.nameZh}` : seedLabel;
 
     comboBeeper.setEnabled(this.settings.sfxOn);
