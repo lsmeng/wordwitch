@@ -8,10 +8,9 @@
 - **保存整局(Run)级状态**:seed、levelIndex、status、money、owned 遗物 id 列表、
   playedWordsThisRun(数组)、masterTiles(完整牌库,含商店买的稀有字母 + 已施附魔)、
   当前关的 boss id(若有)、rng 内部状态(rng.state())。
-- **局中(playing)恢复**:MVP 采用「回合边界保存」——存档发生在 blind / shop 状态(无活跃 Round 或可重建)。
-  若在 playing 中途关闭,恢复时**该关从头重打**(保留到"进入该关前"的进度:关号/钱/遗物/牌库)。
-  完整 mid-round 快照(hand/slot/弃牌堆顺序/剩余次数/连击)列为 stretch,本任务不强制,但要在
-  SaveData 结构里预留 `round?: RoundSnapshot`(可为 undefined),便于后续扩展。
+- **局中(playing)恢复**:当前实现已经支持 mid-round 快照。playing 状态保存 `round` 字段,
+  恢复 hand/slot/抽牌堆/弃牌堆/剩余次数/连击/卷轴 pending buff 等状态。旧 v1 存档若
+  `status==='playing'` 但没有 `round` 字段,仍按兼容策略降级为 blind 重打该关。
 
 ## 数据结构(新建 src/engine/save.ts)
 
@@ -30,19 +29,19 @@ export interface SaveData {
   masterTiles: Tile[];      // 直接存(Tile 是纯数据:id/letter/baseScore/bonusScore/mult/enchants/asLetter)
   bossId?: string | null;   // 当前关 boss(若有)
   rngState: number;         // rng.state()
-  round?: RoundSnapshot;    // stretch,MVP 恒为 undefined
+  pendingClearReward?: number; // playing 中途恢复时用于结算本关奖励;旧存档缺失按 0
+  round?: RoundSnapshot;    // playing 中途保存时存在;安全点存档为 undefined
 }
 ```
 
 ## Run 序列化(改 src/engine/run.ts)
 
-- `serialize(): SaveData` —— 读出上述字段。playing 时 status 按需降级为可恢复点(见下)。
+- `serialize(): SaveData` —— 读出上述字段。playing 时保留 status 并写入 round 快照。
 - `static deserialize(data: SaveData, dict: Dict, bus: EventBus): Run` —— 重建 Run:
   - 用 data.seed / data.masterTiles 构造,再直接写回 levelIndex/money/owned(由 id 查 RELICS)/scrolls/
     playedWordsThisRun/status/rng 状态。
-  - **playing 恢复策略(MVP)**:若 data.status==='playing' 且无 round 快照,则重建为该关的 blind 或直接
-    重开该关的 Round(用当前 rng 状态派生),status 置回 'playing' 或 'blind'(择一,在实现里注释说明)。
-    优先简单:降级为 'blind' 让玩家重选盲注重打该关。
+  - **playing 恢复策略**:若 data.status==='playing' 且有 round 快照,精确恢复 mid-round;若是旧 v1
+    存档没有 round 快照,降级为 'blind' 让玩家重选盲注重打该关。
 - 需要 Run 暴露/接受这些内部字段的读写(可加内部方法,不破坏现有公开 API)。
 - rng 恢复:makeRng 需支持从 state 重建(rng.ts 已有 state();若无 fromState 则加一个 `makeRngFromState(n)`
   或给 makeRng 加可选起始状态——改 rng.ts 时保持既有 makeRng(seed) 行为不变,加法不减法)。
@@ -62,7 +61,8 @@ export function hasSave(): boolean;
 ## 自动存档接入(改 RunScene,可后补;本任务先给引擎 + storage)
 
 - RunScene 在普通入口启动时 readSave():有档则 Run.deserialize 续上;显式 `?daily` / `?challenge` / `?demo` / `?character` 时开新局以保证复现。
-- RunScene 在 onBlind / onShopEnter 时 writeSave(run.serialize());onRunEnd(won/lost)后 clearSave()。
+- RunScene 在 onBlind / onShopEnter 时 writeSave(run.serialize());playing 中 onScore/onDraw/onDiscard/
+  onWordCheck 静默保存;onRunEnd(won/lost)后 clearSave()。
 
 ## 测试(tests/save.test.ts)
 

@@ -54,7 +54,7 @@
       注:引擎 + Run.currentBoss 完成;Boss UI 提示(HandScene 显示 debuff)留 Phase 6
 - [x] T18 存档/读档、局中退出恢复(localStorage)
       代理: builder | 验收: 序列化/反序列化 run 状态往返单测;含 rng.state 恢复
-      注:MVP 关边界存档(playing 恢复降级为重打该关);卷轴暂未入存档;自动存档 UI 接入留后续
+      注:2026-07-07 语义审计轮已补 mid-round 快照恢复;卷轴/临时 buff/slot/牌堆可随 playing 存档恢复。
 
 ## Phase 5 — 元进度 + 平衡
 

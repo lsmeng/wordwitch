@@ -7,13 +7,13 @@
 
 ## 0. 一句话状态
 
-**核心玩法完整可玩、内容量已达首发目标(40 遗物/12 卷轴/6 Boss/8 关)、512 单测全绿、
-已过一轮真人 playtest 并按反馈改了两处(难度、换牌交互)。剩余工作主要是:
-(a) 继续吸收真人反馈迭代手感,(b) Capacitor 原生打包,(c) 截图/预告录制,(d) 一处后台任务的收尾。**
+**截至 2026-07-07 语义审计轮:核心玩法完整可玩、内容量已达首发目标(45 遗物/16 卷轴/7 Boss
+规则/8 关),585+ 测试全绿。已吸收多轮真人 playtest 反馈,包括难度、换牌交互、移动端遮挡、
+剧情立绘、设置页/主菜单布局等。剩余工作主要是:(a) 继续吸收真人反馈迭代手感,(b) 真机触控/
+刘海/返回键与签名提审,(c) 截图/预告录制。**
 
-立即要做的第一件事(见第 7.4 节):`git status` 会看到 `src/engine/boss.ts` 和
-`tests/runStructure.test.ts` 有未提交的改动——这是用户另开的一个后台任务在修一个已知的
-测试脆弱性问题,可能还没跑完。**先看这个,再决定怎么继续**,不要假设仓库是干净的。
+历史备注:本文最初写成时曾提示 `src/engine/boss.ts` 和 `tests/runStructure.test.ts` 有未提交改动。
+该后台任务已经收尾并提交;当前接手应以 `git status` 的实际输出为准,不要再期待这两个文件必然脏。
 
 ---
 
@@ -37,7 +37,7 @@ build,8 关(含 3 个 Boss)通关。竖屏手机优先,网页 Demo → 未来 Ca
 | 渲染 | Phaser 3(2D 场景,`src/ui/`) |
 | 词典 | ENABLE 17.3 万词,构建期编译成前缀编码二进制(`scripts/build-dict.ts` → `public/assets/dict.bin`,733KB,运行期 fetch,不进 JS bundle) |
 | 逻辑 | 纯 TS,`src/engine/`,零 Phaser 依赖(ESLint 强制) |
-| 测试 | Vitest(512 个测试,27 个文件) |
+| 测试 | Vitest(当前 585+ 个测试,35+ 个文件;以 `npm test` 输出为准) |
 | 存档 | localStorage(`src/save/storage.ts`) |
 | 随机数 | 自实现 mulberry32(`src/engine/rng.ts`),**禁止 `Math.random()`**(ESLint 强制),保证可复现/可测试/未来"每日挑战" |
 
@@ -113,7 +113,7 @@ wordwitch/
 - Phase 6 视听打磨(牌面变体/演出/设置页/性能测量):✅
 - Phase 7 Demo模式 + 分享图:✅(代码完成;itch.io 实际上传是人工操作)
 - Phase 8 打包上架:**T28 未做**(Capacitor,需要 Xcode/Android Studio,当前沙箱环境没有);
-  T29 文案/隐私政策已写,图标/背景已生成,截图/预告录屏建议等数值定版后再录
+  T29 文案/隐私政策已写,图标/背景/角色与 Boss 立绘已生成,截图/预告录屏建议等数值定版后再录
 
 **测试**:512 个,27 个文件,`npm test` 跑约 1-2 秒。**lint/build 全绿**。
 
@@ -192,13 +192,13 @@ v3 是我"手感判断"下调的,**没有再让真人测过这版是否刚好**�
 2. **Bundle 体积**:主 JS 1.54MB(gzip ~358KB),Phaser 本身占大头。`vite build` 会报
    "chunk > 500kB" 警告,目前判断为可接受(见 T25 记录),真要瘦身得考虑 code-splitting
    或换更轻的渲染库,性价比不高,除非真机测出性能问题。
-3. **BGM 缺失**:SFX(连击音阶)是程序化 WebAudio 生成的,零素材;但 BGM(书房 Lo-fi 循环)
-   需要人工去 Pixabay Music / incompetech 挑选下载,`docs/credits.md` 里标了"待获取"。
+3. **BGM 已接入但仍需最终授权复核**:SFX(连击音阶)是程序化 WebAudio 生成的,零素材;BGM 当前
+   使用公版古典乐资源并已在设置页显示来源。上架前仍应按 `docs/credits.md` 做最终素材授权复核。
 4. **稀有字母被动是 MVP 简化版**:计划书原描述里 Z 是"每次换牌+1叠加"、X 是"相邻牌互换取高"、
    J 是"打出时随机附魔"——当前 `src/engine/rareLetters.ts` 实现的是简化版(纯 onScore 加成,
    不涉及跨回合状态或随机效果),`ROADMAP.md` T16 备注里写了"完整版留 Phase 6",但 Phase 6
    已经跑完也没人回头做这个——如果要做,原始设计在 `docs/scrolls.md`/计划书 3.4 节。
-5. **卷轴/遗物暂无图标**:纯文字+牌面变体表达,没有用 game-icons.net 的图标素材
+5. **卷轴/遗物暂无独立图标**:纯文字+牌面变体表达,没有用 game-icons.net 的图标素材
    (`docs/credits.md` 标了"未做")。对 MVP 影响不大,视觉丰富度的加分项而非必需品。
 6. **`src/ui/BootScene.ts` 是死代码**:未在 `src/main.ts` 的场景数组里注册,是 Phase 2 早期
    的遗留文件,不影响运行,但如果做全局搜索替换时注意它是不活跃的,别浪费时间改它。
@@ -236,7 +236,7 @@ v3 是我"手感判断"下调的,**没有再让真人测过这版是否刚好**�
    "禁止运行任何 git 命令(add/commit/checkout/clean/stash/rm)"**。你要是继续用子代理
    模式开发,这条纪律不能松。
 2. **共享工作区并行写有风险,注册表类文件由总控独写**。比如 `src/engine/relics/index.ts`
-   (40个遗物的注册表)——多个 content 子代理并行产出遗物文件时,不会同时改这个文件
+  (当前遗物注册表)——多个 content 子代理并行产出遗物文件时,不会同时改这个文件
    (各自只管自己的 `R11_xxx.ts`),等它们都交回来,由总控统一把 import + 注册表那几行
    加上去。同理 `run.ts`/`events.ts` 这种"多个任务都想碰"的核心文件,尽量只派一个任务改。
 3. **Boss 规则数组顺序不能被测试的固定 seed 隐性依赖**——见第 6 节第 1 条,这是刚踩的坑,
@@ -255,31 +255,28 @@ v3 是我"手感判断"下调的,**没有再让真人测过这版是否刚好**�
 cd wordwitch
 npm install          # 首次/依赖变化后
 npm run dev          # Vite 开发服务器(默认端口随 vite 分配;项目常用 --port 5199 --strictPort --host)
-npm test             # Vitest,~1-2秒,512个测试
+npm test             # Vitest,~2-3秒,当前 585+ 个测试
 npm run lint         # ESLint(含架构铁律检查:禁 phaser import / 禁 Math.random)
 npm run build        # tsc --noEmit && vite build
 npm run build-dict   # 重新编译词典(改了词典逻辑才需要)
 npm run sim -- --runs 1000 --seedBase 1   # 平衡模拟器(纯脚本,不花 token)
 ```
 
-**当前没有存活的 dev server**(写这份交接文档时检查过,5199 端口没有进程在跑)。
-接手后第一次想玩游戏,要自己跑 `npm run dev`(建议加 `-- --host` 这样手机同 WiFi 也能连)。
+dev server 状态是会变的,不要相信本文的历史快照。接手后用 `lsof -i :5199` 或浏览器当前 URL
+确认;需要启动时跑 `npm run dev -- --host 0.0.0.0 --port 5199 --strictPort`。
 
 ### 7.4 建议的接手步骤
 
-1. `git status` + `git diff src/engine/boss.ts tests/runStructure.test.ts` —— 看第 6 节第 1 条
-   提到的未提交改动是否完整。跑 `npm test`,如果全绿就直接 `git add`+`commit`;如果还有
-   失败的测试,判断是继续做完还是先 `git stash` 放一边(**别用 `git checkout --`/`git clean`
-   直接丢弃**,那是别人的工作,哪怕不完整也可能有价值)。
+1. `git status`。如果有未提交改动,先判断是否是用户/后台任务留下的工作,不要用
+   `git checkout --`/`git clean` 直接丢弃。
 2. 跑一遍 `npm test && npm run lint && npm run build` 确认基线是绿的。
 3. 读 `ROADMAP.md` 找 `T28`(唯一未完成项)和"剩余全部为[人工]/[环境]/[真人校准]"那段,
    了解还剩什么。
 4. 如果用户带着新一轮 playtest 反馈来找你,**优先处理反馈**,参考第 5 节的模式:
    先复现/理解反馈 → 判断是数值问题还是交互问题 → 改动 → 补/跑测试 → 提交 → 说清楚改了什么
    和为什么(用户很在意"我这波反馈有没有用",回复里要体现"我理解了你的意思,原因是 xxx"）。
-5. Capacitor 打包(T28)需要真实的 Xcode/Android Studio 环境——如果 Codex 运行环境有这些
-   工具,可以真正推进;如果没有,只能先把 `capacitor.config.ts` 之类的配置准备好,`npx cap add`
-   留给用户在自己电脑上跑。
+5. Capacitor 壳工程已经生成并通过模拟器/assembleDebug 级别验证;剩余是账号、签名、真机触控/
+   刘海/返回键和提审这些真实设备/发行环境事项。
 
 ---
 

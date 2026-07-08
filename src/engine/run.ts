@@ -98,8 +98,6 @@ export class Run {
   private moneyValue = 0;
   private blindOptionsValue: readonly BlindOption[];
   private roundValue: Round | null = null;
-  private unsubRoundEnd: (() => void) | null = null;
-  private unsubScore: (() => void) | null = null;
   private pendingClearReward = 0;
   private readonly ownedValue: Relic[] = [];
   private readonly playedWordsThisRunValue = new Set<string>();
@@ -141,6 +139,12 @@ export class Run {
     this.tomeLevelValue = tomeLevel;
     this.demoValue = demo;
     this.levels = demo ? LEVELS.slice(0, DEMO_LEVEL_COUNT) : LEVELS;
+    this.bus.on('onRoundEnd', (payload) => {
+      this.handleRoundEnd(payload.won);
+    });
+    this.bus.on('onScore', (payload) => {
+      if (this.statusValue === 'playing') this.moneyValue += payload.goldEarned;
+    });
 
     this.blindOptionsValue = blindOptionsFor(this.levels[this.levelIndexValue]);
     if (!skipInitialBlindEmit) {
@@ -346,13 +350,6 @@ export class Run {
     this.statusValue = 'playing';
     this.pendingClearReward = option.clearReward;
     if (this.currentBossValue) this.lastBossRuleId = this.currentBossValue.id;
-
-    this.unsubRoundEnd = this.bus.on('onRoundEnd', (payload) => {
-      this.handleRoundEnd(payload.won);
-    });
-    this.unsubScore = this.bus.on('onScore', (payload) => {
-      this.moneyValue += payload.goldEarned;
-    });
   }
 
   leaveShop(): void {
@@ -363,10 +360,7 @@ export class Run {
   // ---- 内部 ----
 
   private handleRoundEnd(won: boolean): void {
-    this.unsubRoundEnd?.();
-    this.unsubRoundEnd = null;
-    this.unsubScore?.();
-    this.unsubScore = null;
+    if (this.statusValue !== 'playing') return;
 
     if (won) {
       const round = this.roundValue;
@@ -409,11 +403,7 @@ export class Run {
 
   // ---- 存档/读档(docs/save.md T18) ----
 
-  /**
-   * 序列化为纯数据快照(SaveData)。playing 中途保存时,mid-round 快照属于 stretch
-   * (round 字段留空);status 原样存为 'playing',真正的"从头重打该关"降级发生在
-   * deserialize 侧——这样 serialize 端保持忠实记录当前状态,不提前丢信息。
-   */
+  /** 序列化为纯数据快照(SaveData)。playing 中途保存时会带上 Round 快照用于精确恢复。 */
   serialize(): SaveData {
     return {
       version: SAVE_VERSION,
@@ -428,20 +418,16 @@ export class Run {
       masterTiles: this.masterTiles,
       bossId: this.currentBossValue?.id ?? null,
       rngState: this.rng.state(),
-      round: undefined, // MVP 恒为 undefined,见 docs/save.md
+      pendingClearReward: this.pendingClearReward,
+      round: this.statusValue === 'playing' ? this.roundValue?.serialize() : undefined,
     };
   }
 
   /**
    * 从 SaveData 重建 Run。
    *
-   * playing 恢复策略(MVP,docs/save.md 明确二选一里选的一个):
-   * 若 data.status==='playing'(且没有 round 快照,T18 从不产出 round 快照),
-   * 降级为 'blind'——即该关重新走一次盲注选择、从头重打,而不是尝试恢复
-   * 手牌/弃牌堆/连击等 mid-round 细节(mid-round 快照留给 stretch)。
-   * 好处:实现简单、状态一致性有保证;代价:关卡进度会丢一小段(重选盲注+重打
-   * 这一关),但 levelIndex/money/owned/masterTiles 等"进入该关前"的进度完整保留。
-   * blind/shop/won/lost 这几种状态本身就是安全的恢复点,原样还原即可。
+   * 旧存档若 data.status==='playing' 且没有 round 快照,仍按原 MVP 策略降级为 blind;
+   * 新存档带 round 快照时恢复 hand/slot/弃牌堆/剩余次数/连击/卷轴 pending buff 等 mid-round 状态。
    */
   static deserialize(data: SaveData, dict: Dict, bus: EventBus): Run {
     const run = new Run(data.seed, data.masterTiles, dict, bus, true, data.tomeLevel ?? 0);
@@ -467,10 +453,20 @@ export class Run {
 
     run.rng = makeRngFromState(data.rngState);
 
-    // playing 且无 round 快照 → 降级为 blind,重选盲注重打该关(见上方策略说明)。
+    // playing 且无 round 快照 → 降级为 blind,重选盲注重打该关(旧 v1 存档兼容)。
     const restoredStatus: RunStatus = data.status === 'playing' && !data.round ? 'blind' : data.status;
     run.statusValue = restoredStatus;
-    run.roundValue = null;
+    run.pendingClearReward = data.pendingClearReward ?? 0;
+    run.roundValue = restoredStatus === 'playing' && data.round
+      ? Round.deserialize(
+        data.round,
+        dict,
+        bus,
+        run.ownedValue,
+        run.playedWordsThisRunValue,
+        run.currentBossValue ?? undefined,
+      )
+      : null;
     run.blindOptionsValue = blindOptionsFor(run.levels[run.levelIndexValue]);
 
     if (restoredStatus === 'blind') {

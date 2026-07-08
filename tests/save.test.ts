@@ -220,28 +220,61 @@ describe('Run 往返序列化', () => {
     expect(restored.tomeLevel).toBe(0);
   });
 
-  it('playing 中途 serialize→deserialize 降级为 blind(该关重打),levelIndex/money/owned 保留', () => {
+  it('playing 中途 serialize→deserialize 精确恢复 hand/slot/次数/临时 buff', () => {
     const { run, dict } = makeRunHarness(WINNING_SEED);
     const [relicId] = pickTwoRelicIds();
     run.addRelic(RELICS[relicId]);
-    run.addScroll('S14');
+    run.addScroll('S03'); // ignite:下一次出词倍率×2,用于验证临时 pending buff 恢复
 
     run.chooseBlind('safe');
     expect(run.status).toBe('playing');
+    expect(run.useScroll('S03').ok).toBe(true);
+
+    const word = pickBestWord(run.round!.hand, WIN_WORDS);
+    if (!word) throw new Error('当前手牌在 WIN_WORDS 词池里找不到可拼词');
+    const usedIds = new Set<string>();
+    for (const letter of word.toUpperCase().split('')) {
+      const tile = run.round!.hand.find((t) => t.letter === letter && !usedIds.has(t.id));
+      if (!tile) throw new Error(`手牌里找不到 ${letter}`);
+      usedIds.add(tile.id);
+      run.round!.select(tile.id);
+    }
 
     const data = run.serialize();
-    expect(data.status).toBe('playing'); // serialize 端忠实记录当前状态,不提前降级
-    expect(data.round).toBeUndefined();
+    expect(data.status).toBe('playing');
+    expect(data.round).toBeDefined();
 
     const bus2 = makeEventBus();
     const restored = Run.deserialize(data, dict, bus2);
 
-    // deserialize 侧按 MVP 策略降级为 blind:重选盲注重打该关。
-    expect(restored.status).toBe('blind');
+    expect(restored.status).toBe('playing');
     expect(restored.levelIndex).toBe(data.levelIndex);
     expect(restored.money).toBe(data.money);
     expect(restored.owned.map((r) => r.id)).toEqual([relicId]);
-    expect(restored.scrolls).toEqual(['S14']);
+    expect(restored.scrolls).toEqual([]);
+    expect(restored.round).not.toBeNull();
+    expect(restored.round!.hand.map((t) => t.id)).toEqual(run.round!.hand.map((t) => t.id));
+    expect(restored.round!.slot.map((t) => t.id)).toEqual(run.round!.slot.map((t) => t.id));
+    expect(restored.round!.currentWord).toBe(run.round!.currentWord);
+    expect(restored.round!.playsLeft).toBe(run.round!.playsLeft);
+    expect(restored.round!.redrawsLeft).toBe(run.round!.redrawsLeft);
+    expect(restored.round!.totalScore).toBe(run.round!.totalScore);
+    expect(restored.round!.pendingMultTimes).toBe(2);
+    expect(restored.round!.preview()).toEqual(run.round!.preview());
+  });
+
+  it('兼容旧 playing 存档缺 round 快照时降级为 blind', () => {
+    const { run, dict } = makeRunHarness(WINNING_SEED);
+    run.chooseBlind('safe');
+
+    const legacy = run.serialize();
+    delete legacy.round;
+
+    const restored = Run.deserialize(legacy, dict, makeEventBus());
+
+    expect(restored.status).toBe('blind');
+    expect(restored.levelIndex).toBe(legacy.levelIndex);
+    expect(restored.money).toBe(legacy.money);
     expect(restored.round).toBeNull();
   });
 

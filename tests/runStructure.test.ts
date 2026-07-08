@@ -332,6 +332,22 @@ describe('打赢一关 → shop', () => {
     expect(shopEnters[0].money).toBe(run.money);
     expect(shopEnters[0].level).toBe(0);
   });
+
+  it('外部流程控制器在 onRoundEnd 中看到的 Run 已完成结算并进入 shop', () => {
+    const { run, bus } = makeRunHarness(WINNING_SEED);
+    let observed: { status: string; money: number; won: boolean } | null = null;
+
+    // 模拟 RunScene:Run 构造之后才订阅 onRoundEnd,但回调里会立刻启动商店并读取 run.money。
+    bus.on('onRoundEnd', (payload) => {
+      observed = { status: run.status, money: run.money, won: payload.won };
+    });
+
+    run.chooseBlind('safe');
+    winRound(run);
+
+    expect(observed).toEqual({ status: 'shop', money: run.money, won: true });
+    expect(observed!.money).toBeGreaterThan(0);
+  });
 });
 
 describe('leaveShop', () => {

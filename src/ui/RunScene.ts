@@ -245,6 +245,7 @@ export class RunScene extends Phaser.Scene {
       for (const letter of payload.word.toUpperCase()) {
         if (RARE_LETTER_IDS.has(letter)) this.rareLettersPlayed.push(letter);
       }
+      this.persistRunSave(false);
     });
 
     this.bus.on('onRoundEnd', (payload) => {
@@ -261,6 +262,9 @@ export class RunScene extends Phaser.Scene {
     });
 
     this.bus.on('onShopEnter', () => this.persistRunSave());
+    this.bus.on('onDraw', () => this.persistRunSave(false));
+    this.bus.on('onDiscard', () => this.persistRunSave(false));
+    this.bus.on('onWordCheck', () => this.persistRunSave(false));
     void this.setupNativeBackButton();
 
     // 首帧:Run 构造时已经 emit 过一次 onBlind(构造器里发的),这里补渲染。
@@ -358,10 +362,10 @@ export class RunScene extends Phaser.Scene {
     return next;
   }
 
-  private persistRunSave(): void {
+  private persistRunSave(showToast = true): void {
     try {
       writeSave(this.run.serialize());
-      this.showSaveToast();
+      if (showToast) this.showSaveToast();
     } catch {
       // localStorage 不可用时不阻塞游戏流程。
     }

@@ -4,18 +4,37 @@
  * 纯逻辑层文件:禁止 import 'phaser',禁止 Math.random()(此文件本身不产生随机数)。
  */
 import type { RunStatus } from './run';
+import type { RoundConfig, RoundStatus } from './round';
 import type { Tile } from './tiles';
 
 /** 存档格式版本号。结构变更时递增,读档时用于校验/迁移(见 src/save/storage.ts)。 */
 export const SAVE_VERSION = 1;
 
-/**
- * mid-round 快照(hand/slot/弃牌堆顺序/剩余次数/连击等)——stretch,不在 T18 范围内。
- * 预留字段类型占位,MVP 阶段不产出任何值,只是让 SaveData.round 有类型可挂。
- */
+export interface DeckSnapshot {
+  drawPile: Tile[];
+  discardPile: Tile[];
+  rngState: number;
+}
+
+/** mid-round 快照(hand/slot/弃牌堆顺序/剩余次数/连击等),只包含可 JSON 化的纯数据。 */
 export interface RoundSnapshot {
-  // stretch:结构留待后续任务设计,T18 不使用。
-  [key: string]: unknown;
+  config: RoundConfig;
+  deck: DeckSnapshot;
+  handTiles: Tile[];
+  slotTiles: Tile[];
+  playsLeft: number;
+  redrawsLeft: number;
+  totalScore: number;
+  streakLevel: number;
+  status: RoundStatus;
+  playedThisRound: string[];
+  pendingMultTimes: number;
+  pendingFlatBonus: number;
+  skipDictNext: boolean;
+  pendingSameLengthMultAdd: number;
+  lastPlayedWord: string;
+  lastPlayedScore: number;
+  dupeCounter: number;
 }
 
 export interface SaveData {
@@ -31,5 +50,6 @@ export interface SaveData {
   masterTiles: Tile[]; // 直接存(Tile 是纯数据:id/letter/baseScore/bonusScore/mult/enchants/asLetter)
   bossId?: string | null; // 当前关 boss(若有)
   rngState: number; // rng.state()
-  round?: RoundSnapshot; // stretch,MVP 恒为 undefined
+  pendingClearReward?: number; // playing 中途恢复时用于结算本关奖励;旧存档缺失按 0
+  round?: RoundSnapshot; // playing 中途保存时存在;安全点存档为 undefined
 }

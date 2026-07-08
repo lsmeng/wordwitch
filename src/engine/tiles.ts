@@ -1,4 +1,6 @@
 import type { Rng } from './rng';
+import { makeRngFromState } from './rng';
+import type { DeckSnapshot } from './save';
 
 /**
  * 字母牌类型(全项目共用)。见 docs/tiles.md。
@@ -72,7 +74,7 @@ export function makeStartingDeck(): Tile[] {
 export class Deck {
   private drawPile: Tile[];
   private discardPile: Tile[] = [];
-  private readonly rng: Rng;
+  private rng: Rng;
 
   constructor(tiles: Tile[], rng: Rng) {
     this.rng = rng;
@@ -119,6 +121,24 @@ export class Deck {
    */
   peekTop(n: number): Tile[] {
     return this.drawPile.slice(0, n);
+  }
+
+  /** 存档用:完整记录抽牌堆/弃牌堆与 rng 内部状态。 */
+  serialize(): DeckSnapshot {
+    return {
+      drawPile: this.drawPile.map((tile) => ({ ...tile, enchants: [...tile.enchants] })),
+      discardPile: this.discardPile.map((tile) => ({ ...tile, enchants: [...tile.enchants] })),
+      rngState: this.rng.state(),
+    };
+  }
+
+  /** 从存档快照恢复 Deck,不重新洗牌、不抽牌。 */
+  static deserialize(snapshot: DeckSnapshot): Deck {
+    const deck = Object.create(Deck.prototype) as Deck;
+    deck.rng = makeRngFromState(snapshot.rngState);
+    deck.drawPile = snapshot.drawPile.map((tile) => ({ ...tile, enchants: [...tile.enchants] }));
+    deck.discardPile = snapshot.discardPile.map((tile) => ({ ...tile, enchants: [...tile.enchants] }));
+    return deck;
   }
 
   /** 把弃牌堆洗回牌库(用注入 rng),弃牌堆清空。 */

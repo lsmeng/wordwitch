@@ -7,6 +7,7 @@ import type { Tile } from './tiles';
 import { Deck } from './tiles';
 import type { Dict } from './dict';
 import type { EventBus } from './events';
+import type { RoundSnapshot } from './save';
 import { scoreWordBreakdown, type ScoreBreakdown } from './scoring';
 import { applyEnchant, hasEnchant, type EnchantId } from './enchants';
 import { aggregateScoreMods } from './relics/index';
@@ -38,13 +39,13 @@ export interface PreviewResult {
 }
 
 export class Round {
-  private readonly config: RoundConfig;
-  private readonly deck: Deck;
-  private readonly dict: Dict;
-  private readonly bus: EventBus;
-  private readonly owned: readonly Relic[];
-  private readonly playedWordsThisRun: Set<string>;
-  private readonly boss: BossRule | undefined;
+  private config: RoundConfig;
+  private deck: Deck;
+  private dict: Dict;
+  private bus: EventBus;
+  private owned: readonly Relic[];
+  private playedWordsThisRun: Set<string>;
+  private boss: BossRule | undefined;
 
   private handTiles: Tile[] = [];
   private slotTiles: Tile[] = [];
@@ -53,7 +54,7 @@ export class Round {
   private totalScoreValue = 0;
   private streakLevelValue = 0;
   private statusValue: RoundStatus = 'playing';
-  private readonly playedThisRound = new Set<string>();
+  private playedThisRound = new Set<string>();
 
   /** 卷轴用:下次 play 计分时的额外乘/加(T16,docs/scrolls.md 第一节),play 后重置。 */
   private pendingMultTimesValue = 1;
@@ -89,6 +90,62 @@ export class Round {
 
     this.handTiles = this.deck.draw(this.config.handSize);
     this.bus.emit('onDraw', { tiles: this.hand as Tile[], remaining: this.deck.remaining() });
+  }
+
+  serialize(): RoundSnapshot {
+    return {
+      config: this.config,
+      deck: this.deck.serialize(),
+      handTiles: this.handTiles.map((tile) => ({ ...tile, enchants: [...tile.enchants] })),
+      slotTiles: this.slotTiles.map((tile) => ({ ...tile, enchants: [...tile.enchants] })),
+      playsLeft: this.playsLeftCount,
+      redrawsLeft: this.redrawsLeftCount,
+      totalScore: this.totalScoreValue,
+      streakLevel: this.streakLevelValue,
+      status: this.statusValue,
+      playedThisRound: [...this.playedThisRound],
+      pendingMultTimes: this.pendingMultTimesValue,
+      pendingFlatBonus: this.pendingFlatBonusValue,
+      skipDictNext: this.skipDictNextValue,
+      pendingSameLengthMultAdd: this.pendingSameLengthMultAddValue,
+      lastPlayedWord: this.lastPlayedWordValue,
+      lastPlayedScore: this.lastPlayedScoreValue,
+      dupeCounter: this.dupeCounter,
+    };
+  }
+
+  static deserialize(
+    snapshot: RoundSnapshot,
+    dict: Dict,
+    bus: EventBus,
+    owned: readonly Relic[] = [],
+    playedWordsThisRun?: Set<string>,
+    boss?: BossRule,
+  ): Round {
+    const round = Object.create(Round.prototype) as Round;
+    round.boss = boss;
+    round.config = snapshot.config;
+    round.deck = Deck.deserialize(snapshot.deck);
+    round.dict = dict;
+    round.bus = bus;
+    round.owned = owned;
+    round.playedWordsThisRun = playedWordsThisRun ?? new Set<string>();
+    round.handTiles = snapshot.handTiles.map((tile) => ({ ...tile, enchants: [...tile.enchants] }));
+    round.slotTiles = snapshot.slotTiles.map((tile) => ({ ...tile, enchants: [...tile.enchants] }));
+    round.playsLeftCount = snapshot.playsLeft;
+    round.redrawsLeftCount = snapshot.redrawsLeft;
+    round.totalScoreValue = snapshot.totalScore;
+    round.streakLevelValue = snapshot.streakLevel;
+    round.statusValue = snapshot.status;
+    round.playedThisRound = new Set(snapshot.playedThisRound);
+    round.pendingMultTimesValue = snapshot.pendingMultTimes;
+    round.pendingFlatBonusValue = snapshot.pendingFlatBonus;
+    round.skipDictNextValue = snapshot.skipDictNext;
+    round.pendingSameLengthMultAddValue = snapshot.pendingSameLengthMultAdd;
+    round.lastPlayedWordValue = snapshot.lastPlayedWord;
+    round.lastPlayedScoreValue = snapshot.lastPlayedScore;
+    round.dupeCounter = snapshot.dupeCounter;
+    return round;
   }
 
   // ---- 只读快照 ----
