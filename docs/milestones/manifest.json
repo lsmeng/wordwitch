@@ -9,7 +9,7 @@
       "owner": "controller",
       "report": "docs/milestones/reports/M0.md",
       "reportMinimumBytes": 2500,
-      "maxRevisions": 5,
+      "maxRevisions": 8,
       "allowedWritePrefixes": [
         "docs/wordwitch2/",
         "docs/milestones/reports/M0.md"
