@@ -31,3 +31,11 @@ Scrabble × Balatro 单词爆分肉鸽,手机竖屏单手,网页 Demo → Capaci
   进度清单在根目录 `ROADMAP.md`,进度日志在 `PROGRESS.md`。
 - 只改任务范围内的文件,不擅自扩大改动范围;发现规格矛盾先在返回里说明,不自行猜测大改。
 - 素材署名逐条记入 `docs/credits.md`。
+
+## Wordwitch 2 里程碑门禁
+
+- 开工先跑 `npm run milestone:status`;只处理当前 active milestone。
+- 允许写入范围和必交证据以 `docs/milestones/manifest.json` 为准。
+- 完成报告必须通过 `npm run milestone:check -- Mx`,然后停止等待 Codex 审核。
+- 代理禁止编辑 `docs/milestones/reviews/`、运行 `milestone:review` 或自行进入下一阶段。
+- 完整流程和报告模板见 `docs/milestones/README.md`。

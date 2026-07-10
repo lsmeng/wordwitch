@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "enabled": true,
+  "reviewAuthority": "codex",
+  "milestones": [
+    {
+      "id": "M0",
+      "title": "Product Constitution",
+      "owner": "opus",
+      "report": "docs/milestones/reports/M0.md",
+      "reportMinimumBytes": 2500,
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "docs/wordwitch2/",
+        "docs/milestones/reports/M0.md"
+      ],
+      "requiredArtifacts": [
+        "docs/wordwitch2/PRODUCT_BRIEF.md",
+        "docs/wordwitch2/COMBAT_2_SPEC.md",
+        "docs/wordwitch2/BUILD_MATRIX.md",
+        "docs/wordwitch2/ART_BIBLE.md",
+        "docs/wordwitch2/MIGRATION_ORACLE.md",
+        "docs/wordwitch2/SYSTEM_GLOSSARY.md"
+      ],
+      "artifactRules": {
+        "docs/wordwitch2/PRODUCT_BRIEF.md": {
+          "minimumBytes": 5000,
+          "requiredText": ["## Product Pillars", "## Anti-Pillars", "## Greenlight Metrics", "## Decisions Needed"]
+        },
+        "docs/wordwitch2/COMBAT_2_SPEC.md": {
+          "minimumBytes": 9000,
+          "requiredText": ["## State Machine", "## Save and Resume", "## Edge Cases", "## End-to-End Example"]
+        },
+        "docs/wordwitch2/BUILD_MATRIX.md": {
+          "minimumBytes": 7000,
+          "requiredText": ["## Short-Word Chain", "## Long-Word Letterpress", "## Rare-Letter Manipulation", "## Cross-Archetype Matrix"]
+        },
+        "docs/wordwitch2/ART_BIBLE.md": {
+          "minimumBytes": 6000,
+          "requiredText": ["## Visual Thesis", "## Mobile Layout Rules", "## Animation Grammar", "## M1 Asset Budget"]
+        },
+        "docs/wordwitch2/MIGRATION_ORACLE.md": {
+          "minimumBytes": 7000,
+          "requiredText": ["## Golden Fixture Schema", "## Named Golden Cases", "## M1 Go/No-Go", "## Rollback Plan"]
+        },
+        "docs/wordwitch2/SYSTEM_GLOSSARY.md": {
+          "minimumBytes": 2500,
+          "requiredText": ["## Canonical Terms", "## State Names", "## Event Names", "## Forbidden Synonyms"]
+        }
+      }
+    },
+    {
+      "id": "M1",
+      "title": "Godot Proof Slice",
+      "owner": "sonnet",
+      "report": "docs/milestones/reports/M1.md",
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "wordwitch-godot/",
+        "tests/fixtures/wordwitch2/",
+        "scripts/export-wordwitch2-fixtures.mjs",
+        "artifacts/milestones/M1/",
+        "docs/milestones/reports/M1.md"
+      ],
+      "requiredArtifacts": [
+        "wordwitch-godot/project.godot",
+        "wordwitch-godot/scenes/combat/combat_slice.tscn",
+        "wordwitch-godot/tests/test_golden_oracle.gd",
+        "artifacts/milestones/M1/android-build.txt",
+        "artifacts/milestones/M1/ios-simulator-build.txt",
+        "artifacts/milestones/M1/375x667.png",
+        "artifacts/milestones/M1/390x844.png",
+        "artifacts/milestones/M1/cold-start-to-reward.mp4"
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "Combat 2.0",
+      "owner": "sonnet",
+      "report": "docs/milestones/reports/M2.md",
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "wordwitch-godot/",
+        "docs/wordwitch2/COMBAT_2_IMPLEMENTATION.md",
+        "artifacts/milestones/M2/",
+        "docs/milestones/reports/M2.md"
+      ],
+      "requiredArtifacts": [
+        "docs/wordwitch2/COMBAT_2_IMPLEMENTATION.md",
+        "artifacts/milestones/M2/combat-loop.mp4",
+        "artifacts/milestones/M2/golden-tests.txt"
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "Map-Driven Run",
+      "owner": "sonnet",
+      "report": "docs/milestones/reports/M3.md",
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "wordwitch-godot/",
+        "docs/wordwitch2/RUN_STATE_MACHINE.md",
+        "artifacts/milestones/M3/",
+        "docs/milestones/reports/M3.md"
+      ],
+      "requiredArtifacts": [
+        "docs/wordwitch2/RUN_STATE_MACHINE.md",
+        "artifacts/milestones/M3/full-act.mp4",
+        "artifacts/milestones/M3/save-restore.txt"
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "Art and Mobile Production",
+      "owner": "sonnet",
+      "report": "docs/milestones/reports/M4.md",
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "wordwitch-godot/",
+        "docs/wordwitch2/MOBILE_QA_MATRIX.md",
+        "artifacts/milestones/M4/",
+        "docs/milestones/reports/M4.md"
+      ],
+      "requiredArtifacts": [
+        "docs/wordwitch2/MOBILE_QA_MATRIX.md",
+        "artifacts/milestones/M4/375x667.png",
+        "artifacts/milestones/M4/360x740.png",
+        "artifacts/milestones/M4/390x844.png",
+        "artifacts/milestones/M4/412x915.png",
+        "artifacts/milestones/M4/performance.txt"
+      ]
+    },
+    {
+      "id": "M5",
+      "title": "Closed Playtest Greenlight",
+      "owner": "opus",
+      "report": "docs/milestones/reports/M5.md",
+      "maxRevisions": 3,
+      "allowedWritePrefixes": [
+        "docs/wordwitch2/PLAYTEST_SUMMARY.md",
+        "docs/wordwitch2/GREENLIGHT_DECISION.md",
+        "artifacts/milestones/M5/",
+        "docs/milestones/reports/M5.md"
+      ],
+      "requiredArtifacts": [
+        "docs/wordwitch2/PLAYTEST_SUMMARY.md",
+        "docs/wordwitch2/GREENLIGHT_DECISION.md",
+        "artifacts/milestones/M5/anonymized-results.csv"
+      ]
+    }
+  ]
+}

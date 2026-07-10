@@ -6,25 +6,72 @@
       "Bash(npm install:*)",
       "Bash(npx vitest:*)",
       "Bash(npx tsc:*)",
+      "Bash(rg:*)",
+      "Bash(cat:*)",
+      "Bash(sed -n:*)",
+      "Bash(ls:*)",
+      "Bash(wc:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(find:*)",
+      "Bash(godot:*)",
+      "Bash(godot4:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(./gradlew:*)",
+      "Bash(adb:*)",
+      "Bash(sips -g:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git diff:*)",
       "Bash(git status)",
+      "Bash(git status:*)",
       "Bash(git log:*)",
       "Edit",
       "Write"
     ],
     "deny": [
       "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(git clean:*)",
+      "Bash(git stash:*)",
       "Bash(rm -rf:*)",
+      "Bash(npm run milestone:review:*)",
+      "Bash(node scripts/milestone-gate.mjs review:*)",
       "WebFetch",
       "Bash(curl:*)"
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/milestone-gate.mjs hook-session"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/milestone-gate.mjs hook-pretool"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/milestone-gate.mjs hook-stop"
+          },
           {
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && npm test --silent 2>&1 | tail -5"
