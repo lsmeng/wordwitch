@@ -392,6 +392,10 @@ function status() {
   const manifest = loadManifest();
   const active = activeMilestone(manifest);
   console.log(`active milestone: ${active?.id ?? 'ALL COMPLETE'}`);
+  if (manifest.reviewMode === 'bypass') {
+    console.log('review mode: user bypass; no Codex reviews will run');
+    return;
+  }
   const state = loadState();
   const retries = Object.values(state.attempts).filter((item) => item?.lastError);
   if (retries.length > 0) {
