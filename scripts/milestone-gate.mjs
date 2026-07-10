@@ -23,7 +23,20 @@ function readJson(path) {
 
 function loadManifest() {
   if (!existsSync(MANIFEST_PATH)) throw new Error('Missing docs/milestones/manifest.json');
-  return readJson(MANIFEST_PATH);
+  const worktree = readFileSync(MANIFEST_PATH, 'utf8');
+  try {
+    const committed = execFileSync('git', ['show', 'HEAD:docs/milestones/manifest.json'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    if (worktree !== committed) {
+      throw new Error('Milestone manifest differs from Git HEAD. Only Codex may change and commit gate policy; controller self-authorization is blocked.');
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Milestone manifest differs')) throw error;
+    throw new Error('Cannot verify milestone manifest against Git HEAD.');
+  }
+  return JSON.parse(worktree);
 }
 
 function reviewPath(milestone) {
