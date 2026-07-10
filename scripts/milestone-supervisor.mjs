@@ -26,6 +26,7 @@ const STATE_PATH = resolve(RUNTIME_DIR, 'state.json');
 const SCHEMA_PATH = resolve(RUNTIME_DIR, 'review.schema.json');
 const RESULT_PATH = resolve(RUNTIME_DIR, 'review-result.json');
 const DEFAULT_REVIEW_MODEL = 'gpt-5.4';
+const DEFAULT_SETTLE_SECONDS = 60;
 
 const REVIEW_SCHEMA = {
   type: 'object',
@@ -255,6 +256,16 @@ function tick({ dryRun = false } = {}) {
 
   const fingerprint = contentFingerprint(milestone);
   const state = loadState();
+  state.observations ??= {};
+  const settleMs = Math.max(5, Number(process.env.WORDWITCH_REVIEW_SETTLE_SECONDS ?? DEFAULT_SETTLE_SECONDS)) * 1000;
+  const observation = state.observations[milestone.id];
+  if (!observation || observation.fingerprint !== fingerprint) {
+    state.observations[milestone.id] = { fingerprint, stableSince: Date.now() };
+    saveState(state);
+    log(`${milestone.id} submission observed; waiting ${settleMs / 1000}s for content stability before review.`);
+    return;
+  }
+  if (Date.now() - observation.stableSince < settleMs) return;
   const attemptState = state.attempts[fingerprint] ?? { count: 0, nextRetryAt: 0 };
   if (Date.now() < attemptState.nextRetryAt) return;
   if (dryRun) {
@@ -269,12 +280,20 @@ function tick({ dryRun = false } = {}) {
     const currentManifest = loadManifest();
     const current = currentManifest.milestones.find((item) => item.id === milestone.id);
     if (!current || contentFingerprint(current) !== before) {
+      if (current) {
+        state.observations[milestone.id] = {
+          fingerprint: contentFingerprint(current),
+          stableSince: Date.now(),
+        };
+        saveState(state);
+      }
       log(`${milestone.id} changed during review; discarding stale verdict and scheduling a fresh review.`);
       return;
     }
     const output = recordReview(milestone, result);
     log(`${milestone.id} Codex verdict: ${result.verdict}. ${output.replace(/\s+/g, ' ')}`);
     delete state.attempts[fingerprint];
+    delete state.observations[milestone.id];
     saveState(state);
   } catch (error) {
     const count = attemptState.count + 1;
@@ -374,6 +393,10 @@ function status() {
     const latest = retries.at(-1);
     console.log(`review retry count: ${latest.count}; next retry: ${new Date(latest.nextRetryAt).toISOString()}`);
     console.log(`last review error: ${latest.lastError}`);
+  }
+  const observation = active ? state.observations?.[active.id] : null;
+  if (observation) {
+    console.log(`submission stable since: ${new Date(observation.stableSince).toISOString()}`);
   }
 }
 
