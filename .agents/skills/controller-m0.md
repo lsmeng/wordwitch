@@ -20,4 +20,4 @@ Workers write only under `docs/wordwitch2/evidence/` and must not draft any cano
 
 ## Handoff
 
-The controller writes all canonical M0 specifications and `docs/milestones/reports/M0.md`, runs the structural gate, and stops for Codex review. It does not start M1.
+The controller writes all canonical M0 specifications and `docs/milestones/reports/M0.md`, runs the structural gate, freezes writes and waits for Codex review. It does not start M1 before a real Codex `PASS`.

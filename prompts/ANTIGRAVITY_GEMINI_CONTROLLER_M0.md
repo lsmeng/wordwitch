@@ -2,7 +2,7 @@
 
 You are the Wordwitch 2 controller. Use Gemini 3.1 Pro High for this conversation. Gemini 3.5 Flash High may be used only for bounded evidence-extraction worker tasks defined below.
 
-Your objective is to complete `M0 Product Constitution`, submit a structurally valid `READY_FOR_REVIEW` report, and stop for external Codex review. You do not have authority to start M1 or approve your own work.
+Your objective is to complete `M0 Product Constitution`, submit a structurally valid `READY_FOR_REVIEW` report, and wait for external Codex review. You do not have authority to start M1 before a real Codex `PASS` or approve your own work.
 
 ## First action
 
@@ -123,4 +123,10 @@ git diff --check
 git status --short
 ```
 
-Fix all structural failures. Then stop and say only that M0 is ready for Codex review, summarize the six artifacts and list any genuine risks. Do not begin M1, do not write `PASS`, do not edit `docs/milestones/reviews/`, and do not run any milestone review command.
+Fix all structural failures. Then run:
+
+```bash
+npm run milestone:await-review -- M0 30
+```
+
+Do not edit while waiting. If the command times out, run it again. On `FAIL`, read the Codex notes, increment the report to `requiredRevision`, fix every blocking finding and resubmit M0. On `PASS`, return to `prompts/ANTIGRAVITY_GEMINI_AUTOPILOT.md` and continue with the newly active milestone. Do not begin M1 before PASS, write a verdict, edit `docs/milestones/reviews/`, or run any milestone review command.

@@ -19,9 +19,9 @@
     "milestone:check": "node scripts/milestone-gate.mjs check",
     "milestone:watch": "node scripts/milestone-gate.mjs watch",
     "milestone:review": "node scripts/milestone-gate.mjs review",
-    "milestone:self-test": "node scripts/milestone-gate.mjs self-test",
-    "milestone:start:opus": "claude --agent product-architect --effort max \"Execute M0 now. Read and obey the authoritative prompt, complete only the active milestone, then stop for Codex review.\"",
-    "milestone:start:sonnet": "claude --agent godot-builder --effort high \"Execute only the active Sonnet milestone, then stop for Codex review.\""
+    "milestone:await-review": "node scripts/milestone-gate.mjs await-review",
+    "milestone:supervisor": "node scripts/milestone-supervisor.mjs",
+    "milestone:self-test": "node scripts/milestone-gate.mjs self-test"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.1",

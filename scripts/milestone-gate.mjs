@@ -74,8 +74,8 @@ function bashAllowed(command, milestone) {
     /^find\b/,
     /^git\s+(status|diff|log|show|rev-parse)\b/,
     /^npm\s+test\b/,
-    /^npm\s+run\s+(milestone:(status|check|self-test)|lint|build)\b/,
-    /^node\s+scripts\/milestone-gate\.mjs\s+(status|check|self-test)\b/,
+    /^npm\s+run\s+(milestone:(status|check|self-test|await-review)|lint|build)\b/,
+    /^node\s+scripts\/milestone-gate\.mjs\s+(status|check|self-test|await-review)\b/,
   ];
   const implementationCommands = [
     /^godot(4)?\b/,
@@ -382,9 +382,39 @@ function selfTest(manifest) {
   if (!bashAllowed('git status --short', specificationMilestone)) throw new Error('Safe Bash read self-test failed.');
   if (bashAllowed('echo bad > src/engine/run.ts', specificationMilestone)) throw new Error('Bash redirection self-test failed.');
   if (bashAllowed('git commit -am bad', specificationMilestone)) throw new Error('Git mutation self-test failed.');
+  if (!bashAllowed('npm run milestone:await-review -- M0 30', specificationMilestone)) throw new Error('Review wait Bash self-test failed.');
+  if (bashAllowed('npm run milestone:review -- M0 PASS', specificationMilestone)) throw new Error('Review authority Bash self-test failed.');
   if (bashAllowed('godot --headless --path wordwitch-godot', specificationMilestone)) throw new Error('Milestone Bash scope self-test failed.');
   if (!bashAllowed('godot --headless --path wordwitch-godot', implementationMilestone)) throw new Error('Godot Bash self-test failed.');
   console.log(`milestone gate self-test passed (${manifest.milestones.length} milestones)`);
+}
+
+function awaitReview(manifest, args) {
+  const id = args[0] ?? activeMilestone(manifest)?.id;
+  const milestone = milestoneById(manifest, id);
+  const intervalArg = args.find((arg, index) => index > 0 && /^\d+$/.test(arg));
+  const intervalSeconds = Math.max(5, Number(intervalArg ?? 30));
+  const inspection = inspectMilestone(manifest, milestone);
+  if (!inspection.ready) {
+    printInspection(inspection);
+    throw new Error(`${id} is not ready for review.`);
+  }
+  const submittedRevision = Number(inspection.frontmatter.revision);
+  console.log(`Waiting for Codex review of ${id} revision ${submittedRevision}; polling every ${intervalSeconds}s.`);
+  while (true) {
+    const review = loadReview(milestone);
+    if (review && Number(review.reportRevision) === submittedRevision) {
+      console.log(JSON.stringify({
+        milestone: id,
+        verdict: review.verdict,
+        notes: review.notes,
+        requiredRevision: review.requiredRevision,
+        nextActive: activeMilestone(manifest)?.id ?? null,
+      }, null, 2));
+      return;
+    }
+    execFileSync('sleep', [String(intervalSeconds)]);
+  }
 }
 
 function watch(manifest, args) {
@@ -437,6 +467,9 @@ try {
       break;
     case 'watch':
       watch(manifest, args);
+      break;
+    case 'await-review':
+      awaitReview(manifest, args);
       break;
     case 'self-test':
       selfTest(manifest);

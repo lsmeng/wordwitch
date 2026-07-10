@@ -40,15 +40,26 @@ Agents must not run review commands or edit `docs/milestones/reviews/`.
 
 ## Antigravity entry
 
-Open this repository as an Antigravity workspace, select Gemini 3.1 Pro High for the controller conversation, and invoke:
+Open this repository as an Antigravity workspace, select Gemini 3.1 Pro High for the controller conversation, start the external reviewer, and invoke:
 
-```text
-/wordwitch-m0
+```bash
+npm run milestone:supervisor -- start --interval 30
 ```
 
-The workflow is registered by `.agents/workflows/wordwitch-m0.md`. It may delegate at most three evidence packets to Gemini 3.5 Flash High. Model selection is an Antigravity runtime setting; Markdown role files do not prove that the requested model was actually used, so confirm the model in Agent Manager before starting each controller or worker conversation.
+```text
+/wordwitch-autopilot
+```
 
-If the workflow menu has not refreshed, paste `prompts/ANTIGRAVITY_GEMINI_CONTROLLER_M0.md` into a new Gemini 3.1 Pro High conversation instead.
+The workflow is registered by `.agents/workflows/wordwitch-autopilot.md`. The background supervisor polls every 30 seconds and launches a read-only, schema-constrained Codex review whenever the active report becomes structurally ready. Gemini waits for that verdict and may continue only after `PASS`. Model selection is an Antigravity runtime setting; Markdown role files do not prove that the requested model was actually used, so confirm the model in Agent Manager before starting each controller or worker conversation.
+
+If the workflow menu has not refreshed, paste `prompts/ANTIGRAVITY_GEMINI_AUTOPILOT.md` into a new Gemini 3.1 Pro High conversation instead.
+
+Supervisor controls:
+
+```bash
+npm run milestone:supervisor -- status
+npm run milestone:supervisor -- stop
+```
 
 ## Codex review procedure
 

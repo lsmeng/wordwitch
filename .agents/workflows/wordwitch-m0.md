@@ -10,5 +10,5 @@ Act as `@controller` using Gemini 3.1 Pro High.
 4. Execute the prompt exactly. Use no more than three Gemini 3.5 Flash High evidence workers and obey their task/output contract.
 5. Produce all M0 artifacts and the controller-owned completion report.
 6. Run `npm run milestone:check -- M0` and `git diff --check`.
-7. Fix structural failures, then stop with M0 `READY_FOR_REVIEW`.
-8. Do not run M1, do not write a review verdict and do not ask the user for intermediate approval.
+7. Fix structural failures, then run `npm run milestone:await-review -- M0 30` without editing while waiting.
+8. On `FAIL`, fix the reported blockers and resubmit the required revision. On `PASS`, return control to `/wordwitch-autopilot` for M1. Do not write a review verdict or ask the user for intermediate approval.

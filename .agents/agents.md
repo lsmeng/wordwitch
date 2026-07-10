@@ -6,7 +6,7 @@
 - Owns the active milestone, product decisions, architecture, integration, final report and review request.
 - Reads primary evidence directly before accepting a worker claim.
 - May delegate bounded extraction or mechanical work, but never delegates milestone ownership.
-- Must stop after `READY_FOR_REVIEW`; only Codex may issue `PASS` or `FAIL`.
+- Must freeze writes after `READY_FOR_REVIEW` and wait; only Codex may issue `PASS` or `FAIL`. It may continue after a real `PASS` activates the next milestone.
 
 ## Worker (`@worker`)
 
