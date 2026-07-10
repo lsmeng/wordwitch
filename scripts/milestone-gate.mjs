@@ -187,6 +187,7 @@ function inspectMilestone(manifest, milestone) {
 function pendingReview(inspection) {
   if (!inspection.ready) return false;
   if (!inspection.review) return true;
+  if (inspection.review.escalated) return false;
   if (inspection.review.verdict === 'FAIL') {
     return Number(inspection.frontmatter.revision) >= Number(inspection.review.requiredRevision ?? Infinity);
   }
@@ -333,9 +334,7 @@ function writeReview(manifest, args) {
   }
   const reportRevision = Number(inspection.frontmatter.revision ?? 0);
   const maxRevisions = milestone.maxRevisions ?? 3;
-  if (verdict === 'FAIL' && reportRevision >= maxRevisions) {
-    throw new Error(`${id} has reached revision ${reportRevision}. Stop automated rework and escalate to the user.`);
-  }
+  const escalated = verdict === 'FAIL' && reportRevision >= maxRevisions;
   const review = {
     milestone: id,
     verdict,
@@ -344,6 +343,7 @@ function writeReview(manifest, args) {
     reviewedCommit: gitHead(),
     reportRevision,
     requiredRevision: verdict === 'FAIL' ? reportRevision + 1 : reportRevision,
+    escalated,
     notes: rest.join(' ').trim() || (verdict === 'PASS' ? 'Accepted.' : 'See reviewer findings.'),
   };
   const path = reviewPath(milestone);
@@ -353,6 +353,8 @@ function writeReview(manifest, args) {
   if (verdict === 'PASS') {
     const next = activeMilestone(manifest);
     console.log(`next active milestone: ${next?.id ?? 'ALL COMPLETE'}`);
+  } else if (escalated) {
+    console.log(`revision limit reached at ${reportRevision}; automated rework is stopped and user review is required`);
   } else {
     console.log(`required report revision: ${review.requiredRevision}`);
   }
@@ -409,6 +411,7 @@ function awaitReview(manifest, args) {
         verdict: review.verdict,
         notes: review.notes,
         requiredRevision: review.requiredRevision,
+        escalated: Boolean(review.escalated),
         nextActive: activeMilestone(manifest)?.id ?? null,
       }, null, 2));
       return;

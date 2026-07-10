@@ -129,4 +129,4 @@ Fix all structural failures. Then run:
 npm run milestone:await-review -- M0 30
 ```
 
-Do not edit while waiting. If the command times out, run it again. On `FAIL`, read the Codex notes, increment the report to `requiredRevision`, fix every blocking finding and resubmit M0. On `PASS`, return to `prompts/ANTIGRAVITY_GEMINI_AUTOPILOT.md` and continue with the newly active milestone. Do not begin M1 before PASS, write a verdict, edit `docs/milestones/reviews/`, or run any milestone review command.
+Do not edit while waiting. If the command times out, run it again. On `FAIL`, stop immediately when `escalated` is `true`; otherwise read the Codex notes, increment the report to `requiredRevision`, fix every blocking finding and resubmit M0. On `PASS`, return to `prompts/ANTIGRAVITY_GEMINI_AUTOPILOT.md` and continue with the newly active milestone. Do not begin M1 before PASS, write a verdict, edit `docs/milestones/reviews/`, or run any milestone review command.

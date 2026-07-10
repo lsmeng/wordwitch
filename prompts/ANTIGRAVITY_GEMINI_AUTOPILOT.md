@@ -31,7 +31,7 @@ At every milestone, the Pro controller owns architecture, product decisions, int
 2. Create or update its report with `status: READY_FOR_REVIEW`, `owner: controller` and the correct revision.
 3. Run `npm run milestone:check -- Mx` and fix every structural failure.
 4. Run `npm run milestone:await-review -- Mx 30`. Do not edit files while waiting. If the command times out, run it again without asking the user.
-5. On `FAIL`, read the complete Codex notes, keep the same milestone active, increment the report to `requiredRevision`, fix every blocking finding, rerun the gate, and wait again.
+5. On `FAIL`, first inspect `escalated`. If it is `true`, stop and report the exact blockers to the user. Otherwise read the complete Codex notes, keep the same milestone active, increment the report to `requiredRevision`, fix every blocking finding, rerun the gate, and wait again.
 6. On `PASS`, run `npm run milestone:status`, load the newly active milestone and continue this loop.
 7. If the gate refuses another revision after the third failure, or all milestones are complete, stop and report the exact state. Do not bypass the limit.
 
