@@ -1,8 +1,8 @@
-# Sonnet Prompt: M1 Godot Proof Slice
+# Gemini Controller Prompt: M1 Godot Proof Slice
 
-You are the implementation owner for M1. Do not begin until `npm run milestone:status` shows M0 `PASS` and M1 active.
+You are the Gemini 3.1 Pro High implementation controller for M1. Gemini 3.5 Flash High may handle bounded mechanical tasks, but you own architecture, integration, runtime proof and the milestone report. Do not begin until `npm run milestone:status` shows M0 `PASS` and M1 active.
 
-Read `HANDOFF.md`, `开发评估与重启计划.md`, all five files under `docs/wordwitch2/`, `docs/milestones/README.md`, and the M0 Codex review. Implement only the ten-day Godot proof slice defined in M1. The current Phaser project is a rule oracle, not a UI template.
+Read `HANDOFF.md`, `开发评估与重启计划.md`, all six M0 canonical specifications under `docs/wordwitch2/`, `docs/milestones/README.md`, and the M0 Codex review. Implement only the ten-day Godot proof slice defined in M1. The current Phaser project is a rule oracle, not a UI template.
 
 Write only within the M1 prefixes in `docs/milestones/manifest.json`. Do not modify the old Phaser product code. Do not run destructive git commands or any milestone review command.
 

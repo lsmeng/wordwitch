@@ -1,6 +1,6 @@
-# Opus Prompt: M0 Product Constitution
+# Controller Prompt: M0 Product Constitution
 
-You are the product director, lead systems designer and architecture owner for Wordwitch 2. Your model must be Opus. This is a specification milestone, not an implementation milestone.
+You are the product director, lead systems designer and architecture owner for Wordwitch 2. The controller model is selected by the active orchestration environment. This is a specification milestone, not an implementation milestone.
 
 Your job is to turn the current playable but shallow Wordwitch prototype into a coherent, testable product constitution for a premium mobile word roguelike. You are not authorized to implement Godot, modify gameplay code, tune production numbers, generate bulk content, or begin M1. The milestone requires six mutually consistent documents, not five independent essays.
 
@@ -234,7 +234,7 @@ Create `docs/milestones/reports/M0.md` from `docs/milestones/REPORT_TEMPLATE.md`
 ---
 milestone: M0
 status: READY_FOR_REVIEW
-owner: opus
+owner: controller
 revision: 1
 ---
 ```

@@ -6,12 +6,12 @@ This directory defines the mandatory review gates for the Wordwitch 2 reboot. Ag
 
 | ID | Owner | Deliverable | Advancement rule |
 |---|---|---|---|
-| M0 | Opus | Product constitution and six design specifications | Codex reviews consistency, scope and testable decisions |
-| M1 | Sonnet | Godot proof slice on mobile | Codex reviews the real build, evidence and migration gates |
-| M2 | Sonnet | Combat 2.0 | Codex reviews the complete enemy-intent combat loop |
-| M3 | Sonnet | Map-driven run | Codex reviews one full act, save/restore and economy |
-| M4 | Sonnet | Art and mobile production | Codex reviews four target viewports and performance evidence |
-| M5 | Opus | Closed-playtest greenlight | Codex reviews player evidence and decides production go/no-go |
+| M0 | Controller | Product constitution and six design specifications | Codex reviews consistency, scope and testable decisions |
+| M1 | Controller | Godot proof slice on mobile | Codex reviews the real build, evidence and migration gates |
+| M2 | Controller | Combat 2.0 | Codex reviews the complete enemy-intent combat loop |
+| M3 | Controller | Map-driven run | Codex reviews one full act, save/restore and economy |
+| M4 | Controller | Art and mobile production | Codex reviews four target viewports and performance evidence |
+| M5 | Controller | Closed-playtest greenlight | Codex reviews player evidence and decides production go/no-go |
 
 ## Automatic enforcement
 
@@ -37,6 +37,18 @@ npm run milestone:check -- M0
 ```
 
 Agents must not run review commands or edit `docs/milestones/reviews/`.
+
+## Antigravity entry
+
+Open this repository as an Antigravity workspace, select Gemini 3.1 Pro High for the controller conversation, and invoke:
+
+```text
+/wordwitch-m0
+```
+
+The workflow is registered by `.agents/workflows/wordwitch-m0.md`. It may delegate at most three evidence packets to Gemini 3.5 Flash High. Model selection is an Antigravity runtime setting; Markdown role files do not prove that the requested model was actually used, so confirm the model in Agent Manager before starting each controller or worker conversation.
+
+If the workflow menu has not refreshed, paste `prompts/ANTIGRAVITY_GEMINI_CONTROLLER_M0.md` into a new Gemini 3.1 Pro High conversation instead.
 
 ## Codex review procedure
 

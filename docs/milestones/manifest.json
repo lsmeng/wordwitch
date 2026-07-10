@@ -6,7 +6,7 @@
     {
       "id": "M0",
       "title": "Product Constitution",
-      "owner": "opus",
+      "owner": "controller",
       "report": "docs/milestones/reports/M0.md",
       "reportMinimumBytes": 2500,
       "maxRevisions": 3,
@@ -52,7 +52,8 @@
     {
       "id": "M1",
       "title": "Godot Proof Slice",
-      "owner": "sonnet",
+      "owner": "controller",
+      "allowImplementationCommands": true,
       "report": "docs/milestones/reports/M1.md",
       "maxRevisions": 3,
       "allowedWritePrefixes": [
@@ -76,7 +77,8 @@
     {
       "id": "M2",
       "title": "Combat 2.0",
-      "owner": "sonnet",
+      "owner": "controller",
+      "allowImplementationCommands": true,
       "report": "docs/milestones/reports/M2.md",
       "maxRevisions": 3,
       "allowedWritePrefixes": [
@@ -94,7 +96,8 @@
     {
       "id": "M3",
       "title": "Map-Driven Run",
-      "owner": "sonnet",
+      "owner": "controller",
+      "allowImplementationCommands": true,
       "report": "docs/milestones/reports/M3.md",
       "maxRevisions": 3,
       "allowedWritePrefixes": [
@@ -112,7 +115,8 @@
     {
       "id": "M4",
       "title": "Art and Mobile Production",
-      "owner": "sonnet",
+      "owner": "controller",
+      "allowImplementationCommands": true,
       "report": "docs/milestones/reports/M4.md",
       "maxRevisions": 3,
       "allowedWritePrefixes": [
@@ -133,7 +137,7 @@
     {
       "id": "M5",
       "title": "Closed Playtest Greenlight",
-      "owner": "opus",
+      "owner": "controller",
       "report": "docs/milestones/reports/M5.md",
       "maxRevisions": 3,
       "allowedWritePrefixes": [

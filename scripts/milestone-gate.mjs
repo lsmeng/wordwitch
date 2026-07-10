@@ -85,7 +85,7 @@ function bashAllowed(command, milestone) {
     /^adb\b/,
     /^sips\s+-g\b/,
   ];
-  const allowed = milestone.owner === 'sonnet' ? [...safeReaders, ...implementationCommands] : safeReaders;
+  const allowed = milestone.allowImplementationCommands ? [...safeReaders, ...implementationCommands] : safeReaders;
   return allowed.some((pattern) => pattern.test(value));
 }
 
@@ -377,14 +377,13 @@ function selfTest(manifest) {
   if (pathAllowed('src/engine/run.ts', ['docs/wordwitch2/'])) {
     throw new Error('Path escape self-test failed.');
   }
-  const opusMilestone = manifest.milestones.find((milestone) => milestone.owner === 'opus');
-  const sonnetMilestone = manifest.milestones.find((milestone) => milestone.owner === 'sonnet');
-  if (!opusMilestone || !sonnetMilestone) throw new Error('Owner coverage self-test failed.');
-  if (!bashAllowed('git status --short', opusMilestone)) throw new Error('Safe Bash read self-test failed.');
-  if (bashAllowed('echo bad > src/engine/run.ts', opusMilestone)) throw new Error('Bash redirection self-test failed.');
-  if (bashAllowed('git commit -am bad', opusMilestone)) throw new Error('Git mutation self-test failed.');
-  if (bashAllowed('godot --headless --path wordwitch-godot', opusMilestone)) throw new Error('Owner Bash scope self-test failed.');
-  if (!bashAllowed('godot --headless --path wordwitch-godot', sonnetMilestone)) throw new Error('Godot Bash self-test failed.');
+  const specificationMilestone = milestoneById(manifest, 'M0');
+  const implementationMilestone = milestoneById(manifest, 'M1');
+  if (!bashAllowed('git status --short', specificationMilestone)) throw new Error('Safe Bash read self-test failed.');
+  if (bashAllowed('echo bad > src/engine/run.ts', specificationMilestone)) throw new Error('Bash redirection self-test failed.');
+  if (bashAllowed('git commit -am bad', specificationMilestone)) throw new Error('Git mutation self-test failed.');
+  if (bashAllowed('godot --headless --path wordwitch-godot', specificationMilestone)) throw new Error('Milestone Bash scope self-test failed.');
+  if (!bashAllowed('godot --headless --path wordwitch-godot', implementationMilestone)) throw new Error('Godot Bash self-test failed.');
   console.log(`milestone gate self-test passed (${manifest.milestones.length} milestones)`);
 }
 
