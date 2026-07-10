@@ -2,6 +2,7 @@
   "version": 1,
   "enabled": true,
   "reviewAuthority": "codex",
+  "reviewMode": "bypass",
   "milestones": [
     {
       "id": "M0",

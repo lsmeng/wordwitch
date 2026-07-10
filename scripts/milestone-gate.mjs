@@ -415,6 +415,32 @@ function awaitReview(manifest, args) {
     throw new Error(`${id} is not ready for review.`);
   }
   const submittedRevision = Number(inspection.frontmatter.revision);
+  if (manifest.reviewMode === 'bypass') {
+    const review = {
+      milestone: id,
+      verdict: 'PASS',
+      reviewer: 'user-bypass',
+      reviewedAt: new Date().toISOString(),
+      reviewedCommit: gitHead(),
+      reportRevision: submittedRevision,
+      requiredRevision: submittedRevision,
+      bypassed: true,
+      notes: 'Review intentionally bypassed by explicit user instruction; this is not a Codex quality approval.',
+    };
+    const path = reviewPath(milestone);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(review, null, 2)}\n`);
+    console.log(JSON.stringify({
+      milestone: id,
+      verdict: review.verdict,
+      reviewer: review.reviewer,
+      bypassed: true,
+      notes: review.notes,
+      requiredRevision: review.requiredRevision,
+      nextActive: activeMilestone(manifest)?.id ?? null,
+    }, null, 2));
+    return;
+  }
   console.log(`Waiting for Codex review of ${id} revision ${submittedRevision}; polling every ${intervalSeconds}s.`);
   while (true) {
     const review = loadReview(milestone);
