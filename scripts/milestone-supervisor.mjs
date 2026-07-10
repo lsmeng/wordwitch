@@ -242,6 +242,7 @@ function tick({ dryRun = false } = {}) {
     log('Milestone gate is disabled; no review attempted.');
     return;
   }
+  if (manifest.reviewMode === 'bypass') return;
   const milestone = activeMilestone(manifest);
   if (!milestone) {
     log('All milestones have Codex PASS reviews. Supervisor is idle.');
@@ -376,7 +377,11 @@ function stop() {
     if (existsSync(PID_PATH)) unlinkSync(PID_PATH);
     return;
   }
-  process.kill(pid, 'SIGTERM');
+  try {
+    process.kill(-pid, 'SIGTERM');
+  } catch {
+    process.kill(pid, 'SIGTERM');
+  }
   console.log(`Wordwitch supervisor stopped (pid ${pid}).`);
 }
 
