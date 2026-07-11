@@ -1,0 +1,114 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/build_summary/build_summary_scene.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.105, 0.082, 0.07, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.38, 0.17, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+
+[node name="BuildSummaryScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.055, 0.043, 0.06, 1)
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 32.0
+offset_right = -28.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainColumn" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="SafeArea/MainColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.89, 0.74, 0.4, 1)
+theme_override_font_sizes/font_size = 34
+text = "BUILD SUMMARY"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="SafeArea/MainColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.67, 0.59, 0.52, 1)
+theme_override_font_sizes/font_size = 16
+text = "The current shape of your forbidden press"
+horizontal_alignment = 1
+
+[node name="StatsPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="StatsLabel" type="Label" parent="SafeArea/MainColumn/StatsPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.59, 1)
+theme_override_font_sizes/font_size = 20
+text = "LIFE 30 / 30     GOLD 150"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RelicPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 480)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="RelicMargin" type="MarginContainer" parent="SafeArea/MainColumn/RelicPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="RelicList" type="VBoxContainer" parent="SafeArea/MainColumn/RelicPanel/RelicMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="UpgradePanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="UpgradeLabel" type="Label" parent="SafeArea/MainColumn/UpgradePanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.67, 0.44, 1)
+theme_override_font_sizes/font_size = 19
+text = "LETTERPRESS ENGRAVING"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BackButton" type="Button" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "RETURN TO MAP"

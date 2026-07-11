@@ -1,0 +1,26 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="Wordwitch2"
+run/main_scene="res://scenes/map/map_scene.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+RunSession="*res://scripts/run_session.gd"
+AppSettings="*res://scripts/app_settings.gd"
+MobileLayout="*res://scripts/mobile_layout.gd"
+PerformanceOverlay="*res://scripts/performance_overlay.gd"
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/size/resizable=false
+window/handheld/orientation=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="mobile"

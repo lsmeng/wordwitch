@@ -1,0 +1,272 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/combat_scene.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.105, 0.082, 0.07, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.38, 0.17, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="SpellPanel"]
+bg_color = Color(0.08, 0.055, 0.045, 0.98)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.72, 0.52, 0.2, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0.55, 0.2, 0.55, 0.22)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="ButtonPrimary"]
+bg_color = Color(0.56, 0.34, 0.12, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.88, 0.69, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="ButtonSecondary"]
+bg_color = Color(0.16, 0.12, 0.11, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.49, 0.36, 0.22, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="CombatScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.055, 0.043, 0.06, 1)
+mouse_filter = 2
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 36.0
+offset_right = -28.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainColumn" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TopRow" type="HBoxContainer" parent="SafeArea/MainColumn"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="SafeArea/MainColumn/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.88, 0.73, 0.38, 1)
+theme_override_font_sizes/font_size = 24
+text = "WORDWITCH"
+
+[node name="TurnLabel" type="Label" parent="SafeArea/MainColumn/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.67, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+text = "TURN 1"
+
+[node name="EnemyPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="EnemyColumn" type="VBoxContainer" parent="SafeArea/MainColumn/EnemyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="EnemyName" type="Label" parent="SafeArea/MainColumn/EnemyPanel/EnemyColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.78, 0.53, 1)
+theme_override_font_sizes/font_size = 30
+text = "INK GOLEM"
+horizontal_alignment = 1
+
+[node name="EnemyGlyph" type="Label" parent="SafeArea/MainColumn/EnemyPanel/EnemyColumn"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.22, 0.32, 1)
+theme_override_font_sizes/font_size = 110
+text = "W"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EnemyHPBar" type="ProgressBar" parent="SafeArea/MainColumn/EnemyPanel/EnemyColumn"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+max_value = 40.0
+value = 40.0
+show_percentage = false
+
+[node name="EnemyHPLabel" type="Label" parent="SafeArea/MainColumn/EnemyPanel/EnemyColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.72, 0.61, 1)
+text = "40 / 40"
+horizontal_alignment = 1
+
+[node name="IntentLabel" type="Label" parent="SafeArea/MainColumn/EnemyPanel/EnemyColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.4, 0.39, 1)
+theme_override_font_sizes/font_size = 18
+text = "INTENT ATTACK 5"
+horizontal_alignment = 1
+
+[node name="PlayerPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="PlayerColumn" type="VBoxContainer" parent="SafeArea/MainColumn/PlayerPanel"]
+layout_mode = 2
+
+[node name="PlayerHPBar" type="ProgressBar" parent="SafeArea/MainColumn/PlayerPanel/PlayerColumn"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+max_value = 30.0
+value = 30.0
+show_percentage = false
+
+[node name="PlayerHPLabel" type="Label" parent="SafeArea/MainColumn/PlayerPanel/PlayerColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 0.72, 0.6, 1)
+text = "LIFE 30 / 30"
+horizontal_alignment = 1
+
+[node name="ResourceLabel" type="Label" parent="SafeArea/MainColumn/PlayerPanel/PlayerColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.65, 0.36, 1)
+text = "PLAYS 3     REDRAWS 2"
+horizontal_alignment = 1
+
+[node name="RelicPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="RelicLabel" type="Label" parent="SafeArea/MainColumn/RelicPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.66, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "RELICS  NONE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpellPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+theme_override_styles/panel = SubResource("SpellPanel")
+
+[node name="SpellColumn" type="VBoxContainer" parent="SafeArea/MainColumn/SpellPanel"]
+layout_mode = 2
+
+[node name="SpellCaption" type="Label" parent="SafeArea/MainColumn/SpellPanel/SpellColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.46, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "COMPOSING STICK"
+horizontal_alignment = 1
+
+[node name="SlotLabel" type="Label" parent="SafeArea/MainColumn/SpellPanel/SpellColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.91, 0.72, 0.34, 1)
+theme_override_font_sizes/font_size = 28
+text = "TAP BRASS BLOCKS TO SET TYPE"
+horizontal_alignment = 1
+
+[node name="HandPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 135)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="HandMargin" type="MarginContainer" parent="SafeArea/MainColumn/HandPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 10
+
+[node name="HandContainer" type="HBoxContainer" parent="SafeArea/MainColumn/HandPanel/HandMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="ActionRow" type="HBoxContainer" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RedrawButton" type="Button" parent="SafeArea/MainColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.76, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("ButtonSecondary")
+text = "REDRAW"
+
+[node name="CastButton" type="Button" parent="SafeArea/MainColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.11, 0.07, 0.03, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("ButtonPrimary")
+text = "STAMP"
+
+[node name="EndTurnButton" type="Button" parent="SafeArea/MainColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.87, 0.76, 0.58, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("ButtonSecondary")
+text = "YIELD"
+
+[node name="StatusLabel" type="Label" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.69, 0.62, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "The press is ready."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2

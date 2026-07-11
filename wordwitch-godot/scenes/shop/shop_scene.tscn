@@ -1,0 +1,114 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/shop/shop_scene.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.105, 0.082, 0.07, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.38, 0.17, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+
+[node name="ShopScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.055, 0.043, 0.052, 1)
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 50
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 36
+
+[node name="MainColumn" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="SafeArea/MainColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.72, 0.36, 1)
+theme_override_font_sizes/font_size = 34
+text = "THE BRASS MERCHANT"
+horizontal_alignment = 1
+
+[node name="Header" type="HBoxContainer" parent="SafeArea/MainColumn"]
+layout_mode = 2
+
+[node name="GoldLabel" type="Label" parent="SafeArea/MainColumn/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "GOLD 150"
+
+[node name="HPLabel" type="Label" parent="SafeArea/MainColumn/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "LIFE 30 / 30"
+horizontal_alignment = 2
+
+[node name="RelicPanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="RelicMargin" type="MarginContainer" parent="SafeArea/MainColumn/RelicPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="RelicList" type="VBoxContainer" parent="SafeArea/MainColumn/RelicPanel/RelicMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ServicePanel" type="PanelContainer" parent="SafeArea/MainColumn"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="ServiceMargin" type="MarginContainer" parent="SafeArea/MainColumn/ServicePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="ServiceList" type="VBoxContainer" parent="SafeArea/MainColumn/ServicePanel/ServiceMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatusLabel" type="Label" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.66, 0.56, 1)
+theme_override_font_sizes/font_size = 17
+text = "The merchant waits without blinking."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="LeaveButton" type="Button" parent="SafeArea/MainColumn"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "RETURN TO THE PATH"
