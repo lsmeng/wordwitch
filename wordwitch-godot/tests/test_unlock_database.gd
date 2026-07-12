@@ -33,7 +33,7 @@ func _init() -> void:
 	assert(not profile.unlock("missing:content"))
 
 	var serialized := profile.serialize()
-	assert(serialized["version"] == 2)
+	assert(serialized["version"] == 3)
 	assert(serialized.has("unlocks"))
 	assert(not serialized.has("unlocked_relics"))
 
@@ -52,7 +52,7 @@ func _init() -> void:
 	assert(migrated.is_relic_unlocked("long-tail"))
 	assert(migrated.is_chapter_unlocked(2))
 	assert(migrated.is_feature_unlocked("run-history"))
-	assert(migrated.serialize()["version"] == 2)
+	assert(migrated.serialize()["version"] == 3)
 
 	profile.reset_profile()
 	migrated.reset_profile()

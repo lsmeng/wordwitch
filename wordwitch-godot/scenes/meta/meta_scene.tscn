@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/meta/meta_scene.gd" id="1"]
 
@@ -15,6 +15,18 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 shadow_color = Color(0, 0, 0, 0.5)
 shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="AccentPanel"]
+bg_color = Color(0.14, 0.098, 0.065, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.72, 0.48, 0.2, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
 
 [node name="MetaScene" type="Control"]
 layout_mode = 3
@@ -36,86 +48,181 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 70
-theme_override_constants/margin_right = 48
-theme_override_constants/margin_bottom = 54
+theme_override_constants/margin_left = 42
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 42
+theme_override_constants/margin_bottom = 40
 
-[node name="Stack" type="VBoxContainer" parent="SafeArea"]
+[node name="RootStack" type="VBoxContainer" parent="SafeArea"]
 layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
+theme_override_constants/separation = 12
 
-[node name="Kicker" type="Label" parent="SafeArea/Stack"]
+[node name="Kicker" type="Label" parent="SafeArea/RootStack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.48, 0.2, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "A BRASSBOUND WORD ROGUELIKE"
 horizontal_alignment = 1
 
-[node name="Title" type="Label" parent="SafeArea/Stack"]
+[node name="Title" type="Label" parent="SafeArea/RootStack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.82, 0.56, 1)
-theme_override_font_sizes/font_size = 56
+theme_override_font_sizes/font_size = 48
 text = "WORDWITCH"
 horizontal_alignment = 1
 
-[node name="ProgressLabel" type="Label" parent="SafeArea/Stack"]
+[node name="HeaderStats" type="HBoxContainer" parent="SafeArea/RootStack"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="ProgressLabel" type="Label" parent="SafeArea/RootStack/HeaderStats"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.72, 0.67, 0.61, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 text = "RUNS 0  •  WINS 0  •  ARCANE INK 0"
 horizontal_alignment = 1
 
-[node name="ChapterPanel" type="PanelContainer" parent="SafeArea/Stack"]
-custom_minimum_size = Vector2(0, 200)
+[node name="CompletionLabel" type="Label" parent="SafeArea/RootStack/HeaderStats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.69, 0.3, 1)
+theme_override_font_sizes/font_size = 17
+text = "50% COMPLETE"
+horizontal_alignment = 2
+
+[node name="MainPanel" type="VBoxContainer" parent="SafeArea/RootStack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="ChapterPanel" type="PanelContainer" parent="SafeArea/RootStack/MainPanel"]
+custom_minimum_size = Vector2(0, 210)
 layout_mode = 2
 theme_override_styles/panel = SubResource("Panel")
 
-[node name="ChapterLabel" type="Label" parent="SafeArea/Stack/ChapterPanel"]
+[node name="ChapterLabel" type="Label" parent="SafeArea/RootStack/MainPanel/ChapterPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.77, 0.51, 1)
-theme_override_font_sizes/font_size = 28
-text = "CHAPTER I — THE FORBIDDEN INDEX\nAWAITING YOUR FIRST VICTORY"
+theme_override_font_sizes/font_size = 22
+text = "CHAPTER I — THE FORBIDDEN INDEX\nAWAITING YOUR FIRST VICTORY\n\nCHAPTER II — THE HOLLOW LEXICON\nLOCKED"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="RelicPanel" type="PanelContainer" parent="SafeArea/Stack"]
-custom_minimum_size = Vector2(0, 150)
+[node name="LatestUnlockPanel" type="PanelContainer" parent="SafeArea/RootStack/MainPanel"]
+custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
-theme_override_styles/panel = SubResource("Panel")
+theme_override_styles/panel = SubResource("AccentPanel")
 
-[node name="RelicsLabel" type="Label" parent="SafeArea/Stack/RelicPanel"]
+[node name="LatestUnlockLabel" type="Label" parent="SafeArea/RootStack/MainPanel/LatestUnlockPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.69, 0.58, 1)
-theme_override_font_sizes/font_size = 21
-text = "UNLOCKED RELICS\nTiny Titan"
+theme_override_colors/font_color = Color(0.88, 0.69, 0.3, 1)
+theme_override_font_sizes/font_size = 19
+text = "LATEST UNLOCK\nNONE YET"
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 2
 
-[node name="ContinueButton" type="Button" parent="SafeArea/Stack"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 78)
+[node name="PrimaryButtons" type="HBoxContainer" parent="SafeArea/RootStack/MainPanel"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "CONTINUE RUN"
+theme_override_constants/separation = 12
 
-[node name="NewRunButton" type="Button" parent="SafeArea/Stack"]
+[node name="ContinueButton" type="Button" parent="SafeArea/RootStack/MainPanel/PrimaryButtons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
-text = "BEGIN NEW RUN"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "CONTINUE"
 
-[node name="SaveLabel" type="Label" parent="SafeArea/Stack"]
+[node name="NewRunButton" type="Button" parent="SafeArea/RootStack/MainPanel/PrimaryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "NEW RUN"
+
+[node name="SecondaryButtons" type="GridContainer" parent="SafeArea/RootStack/MainPanel"]
+layout_mode = 2
+columns = 2
+
+[node name="CollectionButton" type="Button" parent="SafeArea/RootStack/MainPanel/SecondaryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "COLLECTION"
+
+[node name="ProgressButton" type="Button" parent="SafeArea/RootStack/MainPanel/SecondaryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "PROGRESS"
+
+[node name="SettingsButton" type="Button" parent="SafeArea/RootStack/MainPanel/SecondaryButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "SETTINGS"
+
+[node name="SaveLabel" type="Label" parent="SafeArea/RootStack/MainPanel/SecondaryButtons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.49, 0.56, 0.45, 1)
 theme_override_font_sizes/font_size = 16
 text = "AUTOSAVE READY"
 horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DetailPanel" type="VBoxContainer" parent="SafeArea/RootStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="DetailCard" type="PanelContainer" parent="SafeArea/RootStack/DetailPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="DetailStack" type="VBoxContainer" parent="SafeArea/RootStack/DetailPanel/DetailCard"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="DetailTitle" type="Label" parent="SafeArea/RootStack/DetailPanel/DetailCard/DetailStack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.82, 0.56, 1)
+theme_override_font_sizes/font_size = 30
+text = "PROGRESS ARCHIVE"
+horizontal_alignment = 1
+
+[node name="DetailBody" type="Label" parent="SafeArea/RootStack/DetailPanel/DetailCard/DetailStack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.78, 0.69, 0.58, 1)
+theme_override_font_sizes/font_size = 19
+text = "No completed runs yet."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="BackButton" type="Button" parent="SafeArea/RootStack/DetailPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "BACK TO HUB"
