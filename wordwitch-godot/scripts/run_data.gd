@@ -1,6 +1,8 @@
 class_name RunData
 extends RefCounted
 
+const EncounterCatalogScript = preload("res://scripts/encounter_catalog.gd")
+
 var run_seed: int = 0
 var current_node_id: int = 0
 var map_topology: Dictionary = {}
@@ -25,6 +27,10 @@ func start_combat() -> CombatData:
 	c_data.player_hp = current_hp
 	c_data.player_max_hp = max_hp
 	c_data.combat_seed = run_seed + current_node_id
+	var node: Dictionary = map_topology.get(str(current_node_id), {})
+	var encounter_id: String = node.get("encounter_id", "")
+	if not encounter_id.is_empty():
+		EncounterCatalogScript.apply_to_combat(c_data, encounter_id)
 	return c_data
 
 func resolve_combat(c_data: CombatData, victory: bool) -> void:

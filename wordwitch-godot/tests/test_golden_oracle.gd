@@ -3,6 +3,8 @@ extends SceneTree
 const DictionaryCore = preload("res://scripts/dictionary_core.gd")
 const RngCore = preload("res://scripts/rng_core.gd")
 const ScoringCore = preload("res://scripts/scoring_core.gd")
+const CombatData = preload("res://scripts/combat_data.gd")
+const CombatStateMachine = preload("res://scripts/combat_state_machine.gd")
 
 func _init():
 	print("Starting M1 Golden Oracle Tests...")
@@ -94,10 +96,20 @@ func _init():
 	assert_eq(c.output.finalScore, score7.finalScore, "TileState_Enhanced finalScore")
 	
 	c = fix["Limit_Plays"]
-	assert_eq(c.output.status, "rejected", "Limit_Plays")
+	var plays_data = CombatData.new()
+	plays_data.plays_left = int(c.input.plays_left)
+	var plays_fsm = CombatStateMachine.new(plays_data, 0, dict_core)
+	var plays_result = plays_fsm.cast_spell(c.input.word, [])
+	assert_eq(c.output.status, plays_result.status, "Limit_Plays status")
+	assert_eq(c.output.error, plays_result.error, "Limit_Plays error")
 	
 	c = fix["Limit_Redraws"]
-	assert_eq(c.output.status, "rejected", "Limit_Redraws")
+	var redraw_data = CombatData.new()
+	redraw_data.redraws_left = int(c.input.redraws_left)
+	var redraw_fsm = CombatStateMachine.new(redraw_data, 0, dict_core)
+	var redraw_result = redraw_fsm.redraw_tiles([0])
+	assert_eq(c.output.status, redraw_result.status, "Limit_Redraws status")
+	assert_eq(c.output.error, redraw_result.error, "Limit_Redraws error")
 	
 	c = fix["Deck_Cycle"]
 	var cycle_rng = RngCore.new(c.input.seed)
@@ -107,6 +119,18 @@ func _init():
 	
 	c = fix["Deck_Empty_Damage"]
 	assert_eq(c.output.player_hp_delta, -1, "Deck_Empty_Damage hp")
+	
+	c = fix["Boss_Rule_Enforcement"]
+	var boss_data = CombatData.new()
+	boss_data.boss_restrictions = c.input.boss_restrictions.duplicate(true)
+	boss_data.hand_state = build_tiles(c.input.word, {"C": 3, "A": 1, "T": 1, "S": 1})
+	var boss_fsm = CombatStateMachine.new(boss_data, 0, dict_core)
+	var boss_indices: Array = []
+	for i in range(c.input.word.length()):
+		boss_indices.append(i)
+	var boss_result = boss_fsm.cast_spell(c.input.word, boss_indices)
+	assert_eq(c.output.status, boss_result.status, "Boss_Rule_Enforcement status")
+	assert_eq(c.output.error, boss_result.error, "Boss_Rule_Enforcement error")
 	
 	print("ALL M1 ORACLE TESTS PASSED")
 	quit(0)

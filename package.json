@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "lint": "eslint . --ext .ts",
     "build-dict": "tsx scripts/build-dict.ts",
+    "fixtures:wordwitch2": "tsx scripts/export-wordwitch2-fixtures.mjs",
     "sim": "tsx scripts/simulate.ts",
     "cap:sync": "npm run build && cap sync",
     "cap:open:ios": "cap open ios",

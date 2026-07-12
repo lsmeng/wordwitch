@@ -38,14 +38,10 @@ func begin_current_combat() -> RefCounted:
 	ensure_run()
 	if active_combat != null:
 		return active_combat
-	var combat = CombatDataScript.new()
-	combat.player_hp = int(run_data.current_hp)
-	combat.player_max_hp = int(run_data.max_hp)
-	combat.active_relics = run_data.global_relics.duplicate(true)
-	combat.combat_seed = int(run_data.run_seed) + int(run_data.current_node_id)
+	var combat = run_data.start_combat()
 	combat.deck_state = _build_letterpress_deck()
 	var node_info: Dictionary = run_data.map_topology.get(str(run_data.current_node_id), {})
-	if str(node_info.get("type", "combat")) == "boss":
+	if str(node_info.get("type", "combat")) == "boss" and not combat.is_boss:
 		_configure_chapter_boss(combat)
 	active_combat = combat
 	run_data.run_state = "COMBAT_ENCOUNTER"
@@ -60,9 +56,13 @@ func resolve_active_combat(victory: bool) -> void:
 	var node_type := str(node_info.get("type", "combat"))
 	run_data.resolve_combat(active_combat, victory)
 	if victory:
-		var reward := 45 if node_type == "boss" else 25
+		var reward := int(active_combat.status_counters.get("reward_gold", 45 if node_type == "boss" else 25))
 		run_data.gold += reward
 		run_data.run_state = "RUN_WON" if node_type == "boss" else "MAP_IDLE"
+		if node_type == "boss":
+			MetaProfile.record_run_end(true, 1)
+	else:
+		MetaProfile.record_run_end(false, 1)
 	active_combat = null
 	save_run()
 
@@ -106,7 +106,7 @@ func buy_letter_upgrade(price: int) -> bool:
 	save_run()
 	return true
 
-func apply_event_choice(choice_id: String) -> Dictionary:
+func apply_event_choice(choice_id: String, event_id: String = "sealed_folio") -> Dictionary:
 	ensure_run()
 	match choice_id:
 		"blood_ink":
@@ -125,6 +125,25 @@ func apply_event_choice(choice_id: String) -> Dictionary:
 			run_data.global_relics.append("tiny-titan")
 			run_data.current_hp = max(1, int(run_data.current_hp) - 3)
 			return {"accepted": true, "message": "You bind the Tiny Titan. Its weight costs three life."}
+		"library_relic":
+			if event_id != "old_library":
+				return {"accepted": false, "message": "That page does not belong here."}
+			if int(run_data.current_hp) <= 5:
+				return {"accepted": false, "message": "The forbidden index would finish you."}
+			if run_data.global_relics.has("long-tail"):
+				return {"accepted": false, "message": "You already carry the Long Tail inscription."}
+			run_data.current_hp -= 5
+			run_data.global_relics.append("long-tail")
+			return {"accepted": true, "message": "Five life stains the index. Long Tail binds itself to your press."}
+		"library_gold":
+			if event_id != "old_library":
+				return {"accepted": false, "message": "There is no brass clasp here."}
+			run_data.gold += 28
+			return {"accepted": true, "message": "The clasp sells for twenty-eight gold."}
+		"library_leave":
+			if event_id != "old_library":
+				return {"accepted": false, "message": "The folio remains closed."}
+			return {"accepted": true, "message": "You close the old book before it learns your name."}
 		_:
 			return {"accepted": false, "message": "The folio remains closed."}
 

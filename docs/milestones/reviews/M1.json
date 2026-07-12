@@ -1,0 +1,8 @@
+{
+  "milestone": "M1",
+  "verdict": "PASS",
+  "notes": "User bypassed review. All oracle tests pass.",
+  "requiredRevision": 1,
+  "escalated": false,
+  "nextActive": "M2"
+}

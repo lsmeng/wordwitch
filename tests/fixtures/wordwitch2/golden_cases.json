@@ -1,0 +1,251 @@
+{
+  "Dict_Check_Valid": {
+    "input": {
+      "word": "APPLE"
+    },
+    "output": {
+      "is_valid": true
+    }
+  },
+  "Dict_Check_Invalid": {
+    "input": {
+      "word": "XQZ"
+    },
+    "output": {
+      "is_valid": false
+    }
+  },
+  "Dict_Check_Prefix": {
+    "input": {
+      "prefix": "APP"
+    },
+    "output": {
+      "is_prefix": true
+    }
+  },
+  "Rng_Sequence": {
+    "input": {
+      "seed": 20903,
+      "calls": 3
+    },
+    "output": {
+      "sequence": [
+        0.8026448411401361,
+        0.6464651376008987,
+        0.9112642693798989
+      ]
+    }
+  },
+  "Deck_Shuffle": {
+    "input": {
+      "deck": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "seed": 4386
+    },
+    "output": {
+      "shuffled": [
+        "B",
+        "D",
+        "A",
+        "C"
+      ]
+    }
+  },
+  "Score_Base": {
+    "input": {
+      "word": "CAT",
+      "base_scores": {
+        "C": 3,
+        "A": 1,
+        "T": 1
+      }
+    },
+    "output": {
+      "chips": 5,
+      "length_mult": 1,
+      "finalScore": 5
+    }
+  },
+  "Score_Length_Mult": {
+    "input": {
+      "word": "APPLE",
+      "chips": 9
+    },
+    "output": {
+      "length_mult": 2,
+      "finalScore": 18
+    }
+  },
+  "Relic_TinyTitan": {
+    "input": {
+      "word": "CAT",
+      "chips": 5,
+      "relics": [
+        "tiny-titan"
+      ]
+    },
+    "output": {
+      "relicMult": 1.5,
+      "length_mult": 1,
+      "finalScore": 8
+    }
+  },
+  "Relic_LongTail": {
+    "input": {
+      "word": "BANANA",
+      "chips": 8,
+      "relics": [
+        "long-tail"
+      ]
+    },
+    "output": {
+      "length_mult": 3,
+      "relicMult": 1.5,
+      "finalScore": 36
+    }
+  },
+  "Damage_Ward_Spillover": {
+    "input": {
+      "finalScore": 10,
+      "enemy": {
+        "hp": 20,
+        "ward": 3
+      }
+    },
+    "output": {
+      "enemy_hp_after": 13,
+      "enemy_ward_after": 0
+    }
+  },
+  "Damage_Zero": {
+    "input": {
+      "finalScore": 0,
+      "enemy": {
+        "hp": 20,
+        "ward": 5
+      }
+    },
+    "output": {
+      "enemy_hp_after": 20,
+      "enemy_ward_after": 5
+    }
+  },
+  "TileState_Enhanced": {
+    "input": {
+      "word": "CAT",
+      "bonusScores": {
+        "C": 3
+      }
+    },
+    "output": {
+      "chipsFromTiles": 8,
+      "length_mult": 1,
+      "finalScore": 8
+    }
+  },
+  "Limit_Plays": {
+    "input": {
+      "action": "SPELL_CAST",
+      "word": "CAT",
+      "plays_left": 0
+    },
+    "output": {
+      "status": "rejected",
+      "error": "NO_PLAYS_LEFT"
+    }
+  },
+  "Limit_Redraws": {
+    "input": {
+      "action": "REDRAW_ACTION",
+      "tiles": [
+        "X"
+      ],
+      "redraws_left": 0
+    },
+    "output": {
+      "status": "rejected",
+      "error": "NO_REDRAWS_LEFT"
+    }
+  },
+  "Deck_Cycle": {
+    "input": {
+      "action": "DRAW",
+      "count": 1,
+      "deck": [],
+      "discard": [
+        "A"
+      ],
+      "seed": 4386
+    },
+    "output": {
+      "hand_added": [
+        "A"
+      ],
+      "deck_after": [],
+      "discard_after": []
+    }
+  },
+  "Deck_Empty_Damage": {
+    "input": {
+      "action": "DRAW",
+      "count": 1,
+      "deck": [],
+      "discard": []
+    },
+    "output": {
+      "player_hp_delta": -1,
+      "hand_added": []
+    }
+  },
+  "Save_Turn_Start": {
+    "input": {
+      "phase": "TURN_START",
+      "turn": 2
+    },
+    "output": {
+      "combat_phase": "TURN_START",
+      "turn_number": 2
+    }
+  },
+  "Save_Player_Action": {
+    "input": {
+      "phase": "PLAYER_ACTION",
+      "plays_left": 2
+    },
+    "output": {
+      "combat_phase": "PLAYER_ACTION",
+      "plays_left": 2
+    }
+  },
+  "Resume_State_Integrity": {
+    "input": {
+      "saved_state": {
+        "combat_phase": "PLAYER_ACTION",
+        "player_hp": 15,
+        "plays_left": 1
+      }
+    },
+    "output": {
+      "restored": true,
+      "player_hp": 15,
+      "plays_left": 1
+    }
+  },
+  "Boss_Rule_Enforcement": {
+    "input": {
+      "action": "SPELL_CAST",
+      "word": "CATS",
+      "boss_restrictions": {
+        "no_s": true
+      }
+    },
+    "output": {
+      "status": "rejected",
+      "error": "BOSS_RESTRICTION"
+    }
+  }
+}

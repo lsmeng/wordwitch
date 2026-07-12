@@ -23,15 +23,17 @@ func _ready() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var ordered_ids := ["0", "1", "2", "3", "4"]
-	for i in range(ordered_ids.size() - 1):
-		var a: Button = node_buttons.get(ordered_ids[i])
-		var b: Button = node_buttons.get(ordered_ids[i + 1])
-		if a == null or b == null:
+	for node_id in run_data.map_topology:
+		var from_button: Button = node_buttons.get(node_id)
+		if from_button == null:
 			continue
-		var from := a.position + a.size * 0.5 + node_root.position
-		var to := b.position + b.size * 0.5 + node_root.position
-		draw_dashed_line(from, to, Color("#7d5a2a"), 5.0, 12.0)
+		for next_id in run_data.map_topology[node_id].get("next", []):
+			var to_button: Button = node_buttons.get(str(next_id))
+			if to_button == null:
+				continue
+			var from := from_button.position + from_button.size * 0.5 + node_root.position
+			var to := to_button.position + to_button.size * 0.5 + node_root.position
+			draw_dashed_line(from, to, Color("#7d5a2a"), 5.0, 12.0)
 
 func _build_settings_button() -> void:
 	var button := Button.new()
@@ -55,13 +57,19 @@ func _build_summary_button() -> void:
 
 func _build_map_nodes() -> void:
 	var layout := {
-		"0": Vector2(250, 790),
-		"1": Vector2(390, 625),
-		"2": Vector2(215, 455),
-		"3": Vector2(390, 285),
-		"4": Vector2(250, 115)
+		"0": Vector2(250, 850),
+		"1": Vector2(115, 690),
+		"2": Vector2(390, 690),
+		"3": Vector2(55, 510),
+		"4": Vector2(250, 510),
+		"5": Vector2(445, 510),
+		"6": Vector2(145, 320),
+		"7": Vector2(355, 320),
+		"8": Vector2(250, 120)
 	}
-	for node_id in ["0", "1", "2", "3", "4"]:
+	var ordered_ids: Array = run_data.map_topology.keys()
+	ordered_ids.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
+	for node_id in ordered_ids:
 		var info: Dictionary = run_data.map_topology[node_id]
 		var button := Button.new()
 		button.name = "Node%s" % node_id
@@ -77,7 +85,7 @@ func _build_map_nodes() -> void:
 func _on_node_pressed(node_id: int) -> void:
 	if node_id == run_data.current_node_id:
 		var current_type := str(run_data.map_topology[str(node_id)].get("type", "unknown"))
-		if current_type in ["combat", "boss"] and RunSession.active_combat != null:
+		if current_type in ["combat", "elite", "boss"] and RunSession.active_combat != null:
 			status_label.text = "Reopening the sealed combat..."
 			await get_tree().create_timer(0.15).timeout
 			get_tree().change_scene_to_file("res://scenes/combat/combat_scene.tscn")
@@ -132,6 +140,8 @@ func _node_label(node_type: String) -> String:
 			return "START"
 		"combat":
 			return "⚔  COMBAT"
+		"elite":
+			return "♛  ELITE"
 		"shop":
 			return "¤  SHOP"
 		"event":
@@ -144,7 +154,12 @@ func _node_label(node_type: String) -> String:
 func _apply_node_style(button: Button, node_type: String) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#2a211b")
-	style.border_color = Color("#b88935") if node_type != "boss" else Color("#a83f3f")
+	if node_type == "boss":
+		style.border_color = Color("#a83f3f")
+	elif node_type == "elite":
+		style.border_color = Color("#8f5fb0")
+	else:
+		style.border_color = Color("#b88935")
 	style.set_border_width_all(4)
 	style.set_corner_radius_all(18)
 	style.shadow_color = Color(0, 0, 0, 0.55)

@@ -1,0 +1,121 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/meta/meta_scene.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.105, 0.082, 0.07, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.55, 0.38, 0.17, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 10
+
+[node name="MetaScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.055, 0.043, 0.052, 1)
+mouse_filter = 2
+
+[node name="SafeArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 70
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 54
+
+[node name="Stack" type="VBoxContainer" parent="SafeArea"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Kicker" type="Label" parent="SafeArea/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.48, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+text = "A BRASSBOUND WORD ROGUELIKE"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="SafeArea/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.82, 0.56, 1)
+theme_override_font_sizes/font_size = 56
+text = "WORDWITCH"
+horizontal_alignment = 1
+
+[node name="ProgressLabel" type="Label" parent="SafeArea/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.67, 0.61, 1)
+theme_override_font_sizes/font_size = 19
+text = "RUNS 0  •  WINS 0  •  ARCANE INK 0"
+horizontal_alignment = 1
+
+[node name="ChapterPanel" type="PanelContainer" parent="SafeArea/Stack"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="ChapterLabel" type="Label" parent="SafeArea/Stack/ChapterPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.77, 0.51, 1)
+theme_override_font_sizes/font_size = 28
+text = "CHAPTER I — THE FORBIDDEN INDEX\nAWAITING YOUR FIRST VICTORY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="RelicPanel" type="PanelContainer" parent="SafeArea/Stack"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="RelicsLabel" type="Label" parent="SafeArea/Stack/RelicPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.69, 0.58, 1)
+theme_override_font_sizes/font_size = 21
+text = "UNLOCKED RELICS\nTiny Titan"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ContinueButton" type="Button" parent="SafeArea/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "CONTINUE RUN"
+
+[node name="NewRunButton" type="Button" parent="SafeArea/Stack"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
+text = "BEGIN NEW RUN"
+
+[node name="SaveLabel" type="Label" parent="SafeArea/Stack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.49, 0.56, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+text = "AUTOSAVE READY"
+horizontal_alignment = 1

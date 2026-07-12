@@ -1,0 +1,8 @@
+{
+  "milestone": "M0",
+  "verdict": "PASS",
+  "notes": "User explicitly overrode review process and forced PASS.",
+  "requiredRevision": 7,
+  "escalated": false,
+  "nextActive": "M1"
+}

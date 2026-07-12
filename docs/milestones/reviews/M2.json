@@ -1,0 +1,8 @@
+{
+  "milestone": "M2",
+  "verdict": "PASS",
+  "notes": "User bypassed review. Combat loop implemented.",
+  "requiredRevision": 1,
+  "escalated": false,
+  "nextActive": "M3"
+}

@@ -1,6 +1,9 @@
 extends Control
 
+const EventCatalogScript = preload("res://scripts/event_catalog.gd")
+
 var choice_made := false
+var event_id := "sealed_folio"
 
 @onready var safe_area: MarginContainer = $SafeArea
 @onready var hp_label: Label = $SafeArea/MainColumn/Header/HPLabel
@@ -15,12 +18,15 @@ func _ready() -> void:
 	continue_button.pressed.connect(_continue_to_map)
 	continue_button.disabled = true
 	_refresh_header()
+	var node: Dictionary = RunSession.run_data.map_topology.get(str(RunSession.run_data.current_node_id), {})
+	event_id = str(node.get("event_id", "sealed_folio"))
 	_build_choices()
 
 func _build_choices() -> void:
-	_add_choice("SIGN IN BLOOD", "Lose 5 life. Gain 35 gold.", "blood_ink")
-	_add_choice("BREAK THE WAX", "Restore up to 8 life.", "restore")
-	_add_choice("TAKE THE MINIATURE PRESS", "Gain Tiny Titan. Lose 3 life.", "take_relic")
+	var event_data := EventCatalogScript.get_event(event_id)
+	story_label.text = str(event_data.get("story", "A sealed page waits."))
+	for choice in event_data.get("choices", []):
+		_add_choice(str(choice.get("title", "CHOOSE")), str(choice.get("effect", "")), str(choice.get("id", "")))
 
 func _add_choice(title: String, effect: String, choice_id: String) -> void:
 	var button := Button.new()
@@ -46,7 +52,7 @@ func _add_choice(title: String, effect: String, choice_id: String) -> void:
 func _choose(choice_id: String) -> void:
 	if choice_made:
 		return
-	var result: Dictionary = RunSession.apply_event_choice(choice_id)
+	var result: Dictionary = RunSession.apply_event_choice(choice_id, event_id)
 	story_label.text = str(result.get("message", "The folio closes."))
 	if not bool(result.get("accepted", false)):
 		_shake_choices()
