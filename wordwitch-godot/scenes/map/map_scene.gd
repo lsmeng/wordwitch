@@ -16,10 +16,13 @@ func _ready() -> void:
 	RunSession.ensure_run()
 	run_data = RunSession.run_data
 	run_manager = RunSession.run_manager
+	_recover_invalid_map_state()
 	_build_settings_button()
 	_build_summary_button()
 	_build_map_nodes()
 	_refresh_map()
+	get_viewport().size_changed.connect(_on_viewport_size_changed)
+	call_deferred("_layout_map_nodes")
 	queue_redraw()
 
 func _draw() -> void:
@@ -56,24 +59,12 @@ func _build_summary_button() -> void:
 	add_child(button)
 
 func _build_map_nodes() -> void:
-	var layout := {
-		"0": Vector2(250, 850),
-		"1": Vector2(115, 690),
-		"2": Vector2(390, 690),
-		"3": Vector2(55, 510),
-		"4": Vector2(250, 510),
-		"5": Vector2(445, 510),
-		"6": Vector2(145, 320),
-		"7": Vector2(355, 320),
-		"8": Vector2(250, 120)
-	}
 	var ordered_ids: Array = run_data.map_topology.keys()
 	ordered_ids.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
 	for node_id in ordered_ids:
 		var info: Dictionary = run_data.map_topology[node_id]
 		var button := Button.new()
 		button.name = "Node%s" % node_id
-		button.position = layout[node_id]
 		button.size = Vector2(170, 92)
 		button.text = _node_label(str(info.get("type", "unknown")))
 		button.add_theme_font_size_override("font_size", 20)
@@ -81,6 +72,7 @@ func _build_map_nodes() -> void:
 		_apply_node_style(button, str(info.get("type", "unknown")))
 		node_root.add_child(button)
 		node_buttons[node_id] = button
+	_layout_map_nodes()
 
 func _on_node_pressed(node_id: int) -> void:
 	if node_id == run_data.current_node_id:
@@ -115,6 +107,45 @@ func _on_node_pressed(node_id: int) -> void:
 		_:
 			status_label.text = "The path continues."
 
+func _recover_invalid_map_state() -> void:
+	var current_key := str(run_data.current_node_id)
+	var current_info: Dictionary = run_data.map_topology.get(current_key, {})
+	if run_data.map_topology.is_empty() or current_info.is_empty():
+		run_manager.initialize_run(int(run_data.run_seed))
+		RunSession.save_run()
+		return
+	if run_data.current_node_id == 0 and run_data.get_next_available_nodes().is_empty():
+		run_manager.initialize_run(int(run_data.run_seed))
+		RunSession.save_run()
+
+func _on_viewport_size_changed() -> void:
+	call_deferred("_layout_map_nodes")
+
+func _layout_map_nodes() -> void:
+	if node_root == null or node_buttons.is_empty():
+		return
+	var available := node_root.size
+	if available.x < 100.0 or available.y < 100.0:
+		available = get_viewport_rect().size - Vector2(80, 220)
+	var design := {
+		"0": Vector2(0.50, 0.86),
+		"1": Vector2(0.28, 0.70),
+		"2": Vector2(0.72, 0.70),
+		"3": Vector2(0.18, 0.52),
+		"4": Vector2(0.50, 0.52),
+		"5": Vector2(0.82, 0.52),
+		"6": Vector2(0.32, 0.33),
+		"7": Vector2(0.68, 0.33),
+		"8": Vector2(0.50, 0.13)
+	}
+	var button_size := Vector2(clampf(available.x * 0.24, 150.0, 220.0), clampf(available.y * 0.085, 76.0, 104.0))
+	for node_id in node_buttons:
+		var button: Button = node_buttons[node_id]
+		var normalized: Vector2 = design.get(str(node_id), Vector2(0.5, 0.5))
+		button.size = button_size
+		button.position = Vector2(available.x * normalized.x, available.y * normalized.y) - button_size * 0.5
+	queue_redraw()
+
 func _refresh_map() -> void:
 	gold_label.text = "GOLD  %d" % int(run_data.gold)
 	hp_label.text = "LIFE  %d / %d" % [int(run_data.current_hp), int(run_data.max_hp)]
@@ -122,10 +153,17 @@ func _refresh_map() -> void:
 	for node_id in node_buttons:
 		var button: Button = node_buttons[node_id]
 		var id_int := int(node_id)
-		button.disabled = id_int != run_data.current_node_id and not _array_has_int(reachable, id_int)
-		button.modulate = Color.WHITE if not button.disabled else Color(0.48, 0.45, 0.42, 0.72)
-		if id_int == run_data.current_node_id:
+		var is_current := id_int == run_data.current_node_id
+		var is_reachable := _array_has_int(reachable, id_int)
+		button.disabled = not is_current and not is_reachable
+		button.modulate = Color.WHITE if not button.disabled else Color(0.62, 0.58, 0.54, 0.82)
+		if is_current:
 			button.text = "◆  " + _node_label(str(run_data.map_topology[node_id].get("type", "unknown")))
+		elif is_reachable:
+			button.text = "▶  " + _node_label(str(run_data.map_topology[node_id].get("type", "unknown")))
+		else:
+			button.text = _node_label(str(run_data.map_topology[node_id].get("type", "unknown")))
+	status_label.text = "Choose a glowing ▶ node to continue."
 	queue_redraw()
 
 func _array_has_int(values: Array, target: int) -> bool:
