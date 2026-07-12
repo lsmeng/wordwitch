@@ -5,11 +5,11 @@ var run_manager: RefCounted
 var node_buttons: Dictionary = {}
 
 @onready var safe_area: MarginContainer = $SafeArea
-@onready var path_layer: Control = $PathLayer
-@onready var gold_label: Label = $SafeArea/Header/GoldLabel
-@onready var hp_label: Label = $SafeArea/Header/HPLabel
-@onready var status_label: Label = $SafeArea/StatusPanel/StatusLabel
-@onready var node_root: Control = $SafeArea/NodeRoot
+@onready var board: Control = $SafeArea/Board
+@onready var gold_label: Label = $SafeArea/Board/Header/GoldLabel
+@onready var hp_label: Label = $SafeArea/Board/Header/HPLabel
+@onready var status_label: Label = $SafeArea/Board/StatusPanel/StatusLabel
+@onready var node_root: Control = $SafeArea/Board/NodeRoot
 
 func _ready() -> void:
 	MobileLayout.apply_safe_area(safe_area)
@@ -42,21 +42,22 @@ func _build_settings_button() -> void:
 	var button := Button.new()
 	button.text = "⚙"
 	button.tooltip_text = "Settings"
-	button.position = Vector2(624, 16)
+	button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	button.position = Vector2(-72, 8)
 	button.size = Vector2(64, 56)
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/settings/settings_scene.tscn"))
-	add_child(button)
+	board.add_child(button)
 
 func _build_summary_button() -> void:
 	var button := Button.new()
 	button.text = "RELICS"
 	button.tooltip_text = "Build Summary"
-	button.position = Vector2(24, 16)
+	button.position = Vector2(8, 8)
 	button.size = Vector2(120, 56)
 	button.add_theme_font_size_override("font_size", 16)
 	button.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/build_summary/build_summary_scene.tscn"))
-	add_child(button)
+	board.add_child(button)
 
 func _build_map_nodes() -> void:
 	var ordered_ids: Array = run_data.map_topology.keys()
@@ -153,8 +154,8 @@ func _refresh_map() -> void:
 	for node_id in node_buttons:
 		var button: Button = node_buttons[node_id]
 		var id_int := int(node_id)
-		var is_current := id_int == run_data.current_node_id
-		var is_reachable := _array_has_int(reachable, id_int)
+		var is_current: bool = id_int == int(run_data.current_node_id)
+		var is_reachable: bool = _array_has_int(reachable, id_int)
 		button.disabled = not is_current and not is_reachable
 		button.modulate = Color.WHITE if not button.disabled else Color(0.62, 0.58, 0.54, 0.82)
 		if is_current:

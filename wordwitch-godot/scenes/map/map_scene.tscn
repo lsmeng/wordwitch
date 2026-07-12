@@ -31,72 +31,77 @@ anchor_bottom = 1.0
 color = Color(0.055, 0.043, 0.052, 1)
 mouse_filter = 2
 
-[node name="PathLayer" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-
 [node name="SafeArea" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/margin_left = 34
-theme_override_constants/margin_top = 48
+theme_override_constants/margin_top = 36
 theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 36
+theme_override_constants/margin_bottom = 30
 
-[node name="Header" type="HBoxContainer" parent="SafeArea"]
+[node name="Board" type="Control" parent="SafeArea"]
+custom_minimum_size = Vector2(652, 1214)
 layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="SafeArea/Board"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 72.0
 alignment = 1
 
-[node name="HPLabel" type="Label" parent="SafeArea/Header"]
+[node name="HPLabel" type="Label" parent="SafeArea/Board/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.88, 0.69, 0.3, 1)
 theme_override_font_sizes/font_size = 22
 text = "LIFE 30 / 30"
+vertical_alignment = 1
 
-[node name="Title" type="Label" parent="SafeArea/Header"]
+[node name="Title" type="Label" parent="SafeArea/Board/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.91, 0.8, 0.56, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 text = "THE FORBIDDEN INDEX"
 horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="GoldLabel" type="Label" parent="SafeArea/Header"]
+[node name="GoldLabel" type="Label" parent="SafeArea/Board/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.88, 0.69, 0.3, 1)
 theme_override_font_sizes/font_size = 22
 text = "GOLD 150"
 horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="NodeRoot" type="Control" parent="SafeArea"]
-layout_mode = 2
+[node name="NodeRoot" type="Control" parent="SafeArea/Board"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 86.0
+offset_bottom = -126.0
 mouse_filter = 1
 
-[node name="StatusPanel" type="PanelContainer" parent="SafeArea"]
+[node name="StatusPanel" type="PanelContainer" parent="SafeArea/Board"]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -110.0
+offset_top = -108.0
 theme_override_styles/panel = SubResource("StatusPanel")
 
-[node name="StatusLabel" type="Label" parent="SafeArea/StatusPanel"]
+[node name="StatusLabel" type="Label" parent="SafeArea/Board/StatusPanel"]
 custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.68, 0.61, 1)
+theme_override_colors/font_color = Color(0.82, 0.74, 0.65, 1)
 theme_override_font_sizes/font_size = 18
-text = "Choose the next imprint in your path."
+text = "Choose a glowing ▶ node to continue."
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
