@@ -1,18 +1,19 @@
 extends Node
 
 const SAVE_PATH := "user://wordwitch_profile.json"
-const VERSION := 1
+const VERSION := 2
+const UnlockDatabaseScript = preload("res://scripts/unlock_database.gd")
 
 var tutorial_completed: bool = false
 var total_runs: int = 0
 var victories: int = 0
 var highest_chapter: int = 1
 var arcane_ink: int = 0
-var unlocked_relics: Array[String] = ["tiny-titan"]
-var unlocked_chapters: Array[int] = [1]
+var unlocks: Array[String] = []
 
 func _ready() -> void:
-	load_profile()
+	if not load_profile():
+		unlocks = UnlockDatabaseScript.get_default_unlocks()
 
 func record_run_end(victory: bool, chapter: int = 1) -> void:
 	total_runs += 1
@@ -20,10 +21,14 @@ func record_run_end(victory: bool, chapter: int = 1) -> void:
 		victories += 1
 		arcane_ink += 25
 		highest_chapter = max(highest_chapter, chapter)
-		_unlock_chapter(chapter + 1)
-		_unlock_relic("long-tail")
+		unlock(UnlockDatabaseScript.make_key(UnlockDatabaseScript.TYPE_CHAPTER, chapter + 1))
+		for entry in UnlockDatabaseScript.get_entries_by_type(UnlockDatabaseScript.TYPE_RELIC):
+			var condition: Dictionary = entry.get("unlock_condition", {})
+			if str(condition.get("kind", "")) == "chapter_clear" and int(condition.get("chapter", -1)) <= chapter:
+				unlock(str(entry.get("key", "")))
 	else:
 		arcane_ink += 5
+	_unlock_progress_features()
 	save_profile()
 
 func mark_tutorial_completed() -> void:
@@ -33,11 +38,30 @@ func mark_tutorial_completed() -> void:
 	arcane_ink += 5
 	save_profile()
 
+func unlock(key: String) -> bool:
+	if not UnlockDatabaseScript.has_entry(key) or unlocks.has(key):
+		return false
+	unlocks.append(key)
+	unlocks.sort()
+	return true
+
+func is_unlocked(key: String) -> bool:
+	return unlocks.has(key)
+
 func is_relic_unlocked(relic_id: String) -> bool:
-	return unlocked_relics.has(relic_id)
+	return is_unlocked(UnlockDatabaseScript.make_key(UnlockDatabaseScript.TYPE_RELIC, relic_id))
 
 func is_chapter_unlocked(chapter: int) -> bool:
-	return unlocked_chapters.has(chapter)
+	return is_unlocked(UnlockDatabaseScript.make_key(UnlockDatabaseScript.TYPE_CHAPTER, chapter))
+
+func is_feature_unlocked(feature_id: String) -> bool:
+	return is_unlocked(UnlockDatabaseScript.make_key(UnlockDatabaseScript.TYPE_FEATURE, feature_id))
+
+func has_entitlement(entitlement_id: String) -> bool:
+	return is_unlocked(UnlockDatabaseScript.make_key(UnlockDatabaseScript.TYPE_ENTITLEMENT, entitlement_id))
+
+func get_unlocked_content_ids(entry_type: String) -> Array:
+	return UnlockDatabaseScript.keys_to_content_ids(unlocks, entry_type)
 
 func progress_summary() -> String:
 	return "RUNS %d  •  WINS %d  •  ARCANE INK %d" % [total_runs, victories, arcane_ink]
@@ -50,28 +74,18 @@ func serialize() -> Dictionary:
 		"victories": victories,
 		"highest_chapter": highest_chapter,
 		"arcane_ink": arcane_ink,
-		"unlocked_relics": unlocked_relics.duplicate(),
-		"unlocked_chapters": unlocked_chapters.duplicate()
+		"unlocks": unlocks.duplicate()
 	}
 
 func deserialize(payload: Dictionary) -> bool:
-	if int(payload.get("version", -1)) != VERSION:
+	var version := int(payload.get("version", -1))
+	if version == 1:
+		return _deserialize_v1(payload)
+	if version != VERSION:
 		return false
-	tutorial_completed = bool(payload.get("tutorial_completed", false))
-	total_runs = max(0, int(payload.get("total_runs", 0)))
-	victories = clampi(int(payload.get("victories", 0)), 0, total_runs)
-	highest_chapter = max(1, int(payload.get("highest_chapter", 1)))
-	arcane_ink = max(0, int(payload.get("arcane_ink", 0)))
-	unlocked_relics.clear()
-	for relic_id in payload.get("unlocked_relics", ["tiny-titan"]):
-		unlocked_relics.append(str(relic_id))
-	if not unlocked_relics.has("tiny-titan"):
-		unlocked_relics.append("tiny-titan")
-	unlocked_chapters.clear()
-	for chapter in payload.get("unlocked_chapters", [1]):
-		unlocked_chapters.append(int(chapter))
-	if not unlocked_chapters.has(1):
-		unlocked_chapters.append(1)
+	_apply_common_fields(payload)
+	unlocks = UnlockDatabaseScript.normalize_unlocks(payload.get("unlocks", []))
+	_unlock_progress_features()
 	return true
 
 func save_profile() -> bool:
@@ -94,7 +108,10 @@ func load_profile() -> bool:
 	file.close()
 	if error != OK or not json.data is Dictionary:
 		return false
-	return deserialize(json.data)
+	var loaded := deserialize(json.data)
+	if loaded and int(json.data.get("version", -1)) != VERSION:
+		save_profile()
+	return loaded
 
 func reset_profile() -> void:
 	tutorial_completed = false
@@ -102,15 +119,28 @@ func reset_profile() -> void:
 	victories = 0
 	highest_chapter = 1
 	arcane_ink = 0
-	unlocked_relics = ["tiny-titan"]
-	unlocked_chapters = [1]
+	unlocks = UnlockDatabaseScript.get_default_unlocks()
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
 
-func _unlock_relic(relic_id: String) -> void:
-	if not unlocked_relics.has(relic_id):
-		unlocked_relics.append(relic_id)
+func _deserialize_v1(payload: Dictionary) -> bool:
+	_apply_common_fields(payload)
+	unlocks = UnlockDatabaseScript.legacy_to_keys(
+		payload.get("unlocked_relics", ["tiny-titan"]),
+		payload.get("unlocked_chapters", [1])
+	)
+	_unlock_progress_features()
+	return true
 
-func _unlock_chapter(chapter: int) -> void:
-	if chapter > 0 and not unlocked_chapters.has(chapter):
-		unlocked_chapters.append(chapter)
+func _apply_common_fields(payload: Dictionary) -> void:
+	tutorial_completed = bool(payload.get("tutorial_completed", false))
+	total_runs = max(0, int(payload.get("total_runs", 0)))
+	victories = clampi(int(payload.get("victories", 0)), 0, total_runs)
+	highest_chapter = max(1, int(payload.get("highest_chapter", 1)))
+	arcane_ink = max(0, int(payload.get("arcane_ink", 0)))
+
+func _unlock_progress_features() -> void:
+	for entry in UnlockDatabaseScript.get_entries_by_type(UnlockDatabaseScript.TYPE_FEATURE):
+		var condition: Dictionary = entry.get("unlock_condition", {})
+		if str(condition.get("kind", "")) == "runs_completed" and total_runs >= int(condition.get("count", 0)):
+			unlock(str(entry.get("key", "")))

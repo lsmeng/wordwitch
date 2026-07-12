@@ -60,11 +60,16 @@ func resolve_active_combat(victory: bool) -> void:
 		run_data.gold += reward
 		run_data.run_state = "RUN_WON" if node_type == "boss" else "MAP_IDLE"
 		if node_type == "boss":
-			MetaProfile.record_run_end(true, 1)
+			_record_meta_run_end(true, 1)
 	else:
-		MetaProfile.record_run_end(false, 1)
+		_record_meta_run_end(false, 1)
 	active_combat = null
 	save_run()
+
+func _record_meta_run_end(victory: bool, chapter: int) -> void:
+	var profile := get_node_or_null("/root/MetaProfile")
+	if profile != null:
+		profile.record_run_end(victory, chapter)
 
 func abandon_active_combat() -> void:
 	active_combat = null
